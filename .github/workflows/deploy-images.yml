@@ -1,0 +1,52 @@
+# Every deploy image is built on a PR that touches what it copies or imports (krizaka-internal#5359): a new import outside
+# the paths a Dockerfile copies fails here, before a deploy. deploy/docker is also smoke-tested by ci.yml; the build is cheap.
+name: Deploy images
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "deploy/**"
+      - "apps/web/**"
+      - "packages/core/**"
+      - "docs/privacy/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "package.json"
+      - ".github/workflows/deploy-images.yml"
+  merge_group:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [backup, docker, schema-drift]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build deploy/${{ matrix.image }}/Dockerfile from the repository root
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: docker build -f "deploy/${IMAGE}/Dockerfile" -t "deploy-${IMAGE}:ci" .
+  # A new deploy/*/Dockerfile must join the matrix above.
+  matrix-complete:
+    name: Every deploy Dockerfile is in the matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/check-deploy-images-matrix.sh
