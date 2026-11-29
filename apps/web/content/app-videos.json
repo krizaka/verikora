@@ -6,66 +6,66 @@
       "platform": "android",
       "flow": "documents-en",
       "seconds": 5.9,
-      "capturedAt": "2026-11-28T14:24:38.265Z",
+      "capturedAt": "2026-11-29T14:27:46.724Z",
       "files": {
-        "webm": "sites/verikora/download/android-documents-en.8a9b171f44.webm",
-        "mp4": "sites/verikora/download/android-documents-en.4bf43213ed.mp4",
-        "poster": "sites/verikora/download/android-documents-en.cc47e38b40.jpg"
+        "webm": "sites/verikora/download/android-documents-en.1ce48ff591.webm",
+        "mp4": "sites/verikora/download/android-documents-en.cacf70cee6.mp4",
+        "poster": "sites/verikora/download/android-documents-en.a0a6e8692a.jpg"
       }
     },
     {
       "platform": "mac",
       "flow": "library-fr",
-      "seconds": 5.6,
-      "capturedAt": "2026-11-28T14:24:43.000Z",
+      "seconds": 6.2,
+      "capturedAt": "2026-11-29T14:27:58.815Z",
       "files": {
-        "webm": "sites/verikora/download/mac-library-fr.b8e71ba3bc.webm",
-        "mp4": "sites/verikora/download/mac-library-fr.aa17a92c12.mp4",
-        "poster": "sites/verikora/download/mac-library-fr.e009b9a8b7.jpg"
+        "webm": "sites/verikora/download/mac-library-fr.b08a372447.webm",
+        "mp4": "sites/verikora/download/mac-library-fr.041b78aa36.mp4",
+        "poster": "sites/verikora/download/mac-library-fr.d809889bb9.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "binder-en",
-      "seconds": 4.4,
-      "capturedAt": "2026-11-28T14:24:09.857Z",
+      "seconds": 4.6,
+      "capturedAt": "2026-11-29T14:27:20.598Z",
       "files": {
-        "webm": "sites/verikora/download/web-binder-en.74fc183df4.webm",
-        "mp4": "sites/verikora/download/web-binder-en.92989ab439.mp4",
-        "poster": "sites/verikora/download/web-binder-en.1456645f8e.jpg"
+        "webm": "sites/verikora/download/web-binder-en.c312dbab39.webm",
+        "mp4": "sites/verikora/download/web-binder-en.8f1e7cf777.mp4",
+        "poster": "sites/verikora/download/web-binder-en.7266f950cf.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "binder-fr",
-      "seconds": 5,
-      "capturedAt": "2026-11-28T14:24:15.337Z",
+      "seconds": 4.9,
+      "capturedAt": "2026-11-29T14:27:28.364Z",
       "files": {
-        "webm": "sites/verikora/download/web-binder-fr.44d5e9daa9.webm",
-        "mp4": "sites/verikora/download/web-binder-fr.266c91b0e0.mp4",
-        "poster": "sites/verikora/download/web-binder-fr.ebb4a40942.jpg"
+        "webm": "sites/verikora/download/web-binder-fr.63ae88adee.webm",
+        "mp4": "sites/verikora/download/web-binder-fr.a05c697938.mp4",
+        "poster": "sites/verikora/download/web-binder-fr.6e25aa777e.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "report-en",
-      "seconds": 3.3,
-      "capturedAt": "2026-11-28T14:24:19.521Z",
+      "seconds": 3.1,
+      "capturedAt": "2026-11-29T14:27:33.386Z",
       "files": {
-        "webm": "sites/verikora/download/web-report-en.f1df39b371.webm",
-        "mp4": "sites/verikora/download/web-report-en.1d6511d5c5.mp4",
-        "poster": "sites/verikora/download/web-report-en.9fef122948.jpg"
+        "webm": "sites/verikora/download/web-report-en.f5f602831f.webm",
+        "mp4": "sites/verikora/download/web-report-en.5ec15ab42b.mp4",
+        "poster": "sites/verikora/download/web-report-en.2923004fcd.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "report-fr",
-      "seconds": 2.9,
-      "capturedAt": "2026-11-28T14:24:28.063Z",
+      "seconds": 3.2,
+      "capturedAt": "2026-11-29T14:27:37.311Z",
       "files": {
-        "webm": "sites/verikora/download/web-report-fr.ea842fecc7.webm",
-        "mp4": "sites/verikora/download/web-report-fr.bcbdc5af06.mp4",
-        "poster": "sites/verikora/download/web-report-fr.d9258bd0ed.jpg"
+        "webm": "sites/verikora/download/web-report-fr.58dff8da3b.webm",
+        "mp4": "sites/verikora/download/web-report-fr.21aef8fc8d.mp4",
+        "poster": "sites/verikora/download/web-report-fr.5a9f9ba8ee.jpg"
       }
     }
   ]
