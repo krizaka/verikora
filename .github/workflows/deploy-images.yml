@@ -1,5 +1,5 @@
 # Every deploy image is built on a PR that touches what it copies or imports (krizaka-internal#5359): a new import outside
-# the paths a Dockerfile copies fails here, before a deploy. deploy/docker is also smoke-tested by ci.yml; the build is cheap.
+# the paths a Dockerfile copies fails here, before a deploy. deploy/docker is built (and smoke-tested) by ci.yml.
 name: Deploy images
 
 on:
@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [backup, docker, schema-drift]
+        image: [backup, schema-drift]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

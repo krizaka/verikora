@@ -17,10 +17,14 @@ describe("the deploy images", () => {
     assert.match(read("deploy/schema-drift/Dockerfile"), /^COPY docs\/privacy\/transfers\.json /m);
   });
 
-  it("every deploy/*/Dockerfile is built by the deploy-images workflow", () => {
-    const workflow = read(".github/workflows/deploy-images.yml");
+  it("every deploy/*/Dockerfile is built by deploy-images.yml or by the container job of ci.yml", () => {
+    const matrix = read(".github/workflows/deploy-images.yml");
+    const ci = read(".github/workflows/ci.yml");
     for (const name of dockerfiles) {
-      assert.match(workflow, new RegExp(`image: \\[[^\\]]*\\b${name}\\b`), `${name} is not in the matrix`);
+      const built =
+        new RegExp(`image: \\[[^\\]]*\\b${name}\\b`).test(matrix) ||
+        ci.includes(`container-dockerfile: deploy/${name}/Dockerfile`);
+      assert.ok(built, `${name} is built by no workflow`);
     }
     execFileSync("bash", [new URL("./check-deploy-images-matrix.sh", import.meta.url).pathname]);
   });
