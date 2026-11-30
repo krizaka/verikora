@@ -5,67 +5,67 @@
     {
       "platform": "android",
       "flow": "documents-en",
-      "seconds": 5.9,
-      "capturedAt": "2026-11-29T14:27:46.724Z",
+      "seconds": 6.8,
+      "capturedAt": "2026-11-30T17:10:56.101Z",
       "files": {
-        "webm": "sites/verikora/download/android-documents-en.1ce48ff591.webm",
-        "mp4": "sites/verikora/download/android-documents-en.cacf70cee6.mp4",
-        "poster": "sites/verikora/download/android-documents-en.a0a6e8692a.jpg"
+        "webm": "sites/verikora/download/android-documents-en.1bfc142802.webm",
+        "mp4": "sites/verikora/download/android-documents-en.883149678a.mp4",
+        "poster": "sites/verikora/download/android-documents-en.988f8897cc.jpg"
       }
     },
     {
       "platform": "mac",
       "flow": "library-fr",
-      "seconds": 6.2,
-      "capturedAt": "2026-11-29T14:27:58.815Z",
+      "seconds": 6.9,
+      "capturedAt": "2026-11-30T17:11:01.580Z",
       "files": {
-        "webm": "sites/verikora/download/mac-library-fr.b08a372447.webm",
-        "mp4": "sites/verikora/download/mac-library-fr.041b78aa36.mp4",
-        "poster": "sites/verikora/download/mac-library-fr.d809889bb9.jpg"
+        "webm": "sites/verikora/download/mac-library-fr.688530294e.webm",
+        "mp4": "sites/verikora/download/mac-library-fr.07696ecb2b.mp4",
+        "poster": "sites/verikora/download/mac-library-fr.0555e8f02e.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "binder-en",
-      "seconds": 4.6,
-      "capturedAt": "2026-11-29T14:27:20.598Z",
+      "seconds": 4.8,
+      "capturedAt": "2026-11-30T17:10:29.863Z",
       "files": {
-        "webm": "sites/verikora/download/web-binder-en.c312dbab39.webm",
-        "mp4": "sites/verikora/download/web-binder-en.8f1e7cf777.mp4",
-        "poster": "sites/verikora/download/web-binder-en.7266f950cf.jpg"
+        "webm": "sites/verikora/download/web-binder-en.ec0c8f2988.webm",
+        "mp4": "sites/verikora/download/web-binder-en.2a022e0a9e.mp4",
+        "poster": "sites/verikora/download/web-binder-en.7cb1d95d59.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "binder-fr",
-      "seconds": 4.9,
-      "capturedAt": "2026-11-29T14:27:28.364Z",
+      "seconds": 4.8,
+      "capturedAt": "2026-11-30T17:10:34.645Z",
       "files": {
-        "webm": "sites/verikora/download/web-binder-fr.63ae88adee.webm",
-        "mp4": "sites/verikora/download/web-binder-fr.a05c697938.mp4",
-        "poster": "sites/verikora/download/web-binder-fr.6e25aa777e.jpg"
+        "webm": "sites/verikora/download/web-binder-fr.2243205c7f.webm",
+        "mp4": "sites/verikora/download/web-binder-fr.f6337e76ee.mp4",
+        "poster": "sites/verikora/download/web-binder-fr.d4b00a93f7.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "report-en",
-      "seconds": 3.1,
-      "capturedAt": "2026-11-29T14:27:33.386Z",
+      "seconds": 2.8,
+      "capturedAt": "2026-11-30T17:10:39.514Z",
       "files": {
-        "webm": "sites/verikora/download/web-report-en.f5f602831f.webm",
-        "mp4": "sites/verikora/download/web-report-en.5ec15ab42b.mp4",
-        "poster": "sites/verikora/download/web-report-en.2923004fcd.jpg"
+        "webm": "sites/verikora/download/web-report-en.ede3d19acf.webm",
+        "mp4": "sites/verikora/download/web-report-en.bfe8b33ba3.mp4",
+        "poster": "sites/verikora/download/web-report-en.fc55186991.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "report-fr",
-      "seconds": 3.2,
-      "capturedAt": "2026-11-29T14:27:37.311Z",
+      "seconds": 3.3,
+      "capturedAt": "2026-11-30T17:10:45.017Z",
       "files": {
-        "webm": "sites/verikora/download/web-report-fr.58dff8da3b.webm",
-        "mp4": "sites/verikora/download/web-report-fr.21aef8fc8d.mp4",
-        "poster": "sites/verikora/download/web-report-fr.5a9f9ba8ee.jpg"
+        "webm": "sites/verikora/download/web-report-fr.560a9aae36.webm",
+        "mp4": "sites/verikora/download/web-report-fr.297f340b2f.mp4",
+        "poster": "sites/verikora/download/web-report-fr.1253448eb0.jpg"
       }
     }
   ]
