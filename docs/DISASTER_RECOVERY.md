@@ -5,11 +5,11 @@ Issue krizaka/verikora#513 (split from #17, ADR-0012). Code: `deploy/backup/`. I
 
 ## What is protected, and where it is
 
-| What | Where it lives | Protected by |
-| :--- | :--- | :--- |
-| Metadata, extracted text, accounts, audit | Managed PostgreSQL (DigitalOcean `tor`) | the provider's own backups **and** our nightly encrypted dump below |
-| A document's bytes | The admin's default provider for « documents » (ADR-0012, encrypted with the object key) | the provider's durability; versioning off by design (a purge must delete) |
-| Keys | The vault (`MEDIA_VAULT_KEY`, `MEDIA_DOCUMENTS_ENCRYPTION_KEY`, the age **private** key) | an offline copy, outside the cloud account |
+| What                                      | Where it lives                                                                           | Protected by                                                              |
+| :---------------------------------------- | :--------------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
+| Metadata, extracted text, accounts, audit | Managed PostgreSQL (DigitalOcean `tor`)                                                  | the provider's own backups **and** our nightly encrypted dump below       |
+| A document's bytes                        | The admin's default provider for « documents » (ADR-0012, encrypted with the object key) | the provider's durability; versioning off by design (a purge must delete) |
+| Keys                                      | The vault (`MEDIA_VAULT_KEY`, `MEDIA_DOCUMENTS_ENCRYPTION_KEY`, the age **private** key) | an offline copy, outside the cloud account                                |
 
 Losing `MEDIA_VAULT_KEY` loses the storage credentials; losing the object key loses every stored document; losing the age private
 key loses every off-site dump. Keep an offline copy of each (two places, two people).
@@ -26,6 +26,7 @@ A scheduled job **inside the DigitalOcean app** (no IP rule to open: krizaka-inf
 4. Uploads to the admin's default provider for **« backups »** (Administration → Storage → « Use for the nightly backups »): it
    must be verified and in a Canadian region (`NOT_CANADA`, never a guess in Canada's favour). The object is read back and its
    SHA-256 compared (`UPLOAD_MISMATCH`), then a manifest (`…manifest.json`: SHA-256, size, row counts, drill result) is written.
+   When `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID` and `BACKUP_S3_SECRET_ACCESS_KEY` are set on the web, the start declares that bucket as the default for « backups » when none exists (tested first; an admin's choice is never replaced), so a rebuilt dev database keeps its destination.
 5. Retention: copies older than 30 days are deleted, the newest 7 are **always** kept; names that are not ours are never touched.
 
 A second job, `backup-freshness` (08:45), fails when the newest backup is missing or older than 36 hours (`NO_BACKUP`, `STALE`).
