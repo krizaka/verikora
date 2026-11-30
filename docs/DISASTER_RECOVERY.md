@@ -5,11 +5,11 @@ Issue krizaka/verikora#513 (split from #17, ADR-0012). Code: `deploy/backup/`. I
 
 ## What is protected, and where it is
 
-| What | Where it lives | Protected by |
-| :--- | :--- | :--- |
-| Metadata, extracted text, accounts, audit | Managed PostgreSQL (DigitalOcean `tor`) | the provider's own backups **and** our nightly encrypted dump below |
-| A document's bytes | The admin's default provider for « documents » (ADR-0012, encrypted with the object key) | the provider's durability; versioning off by design (a purge must delete) |
-| Keys | The vault (`MEDIA_VAULT_KEY`, `MEDIA_DOCUMENTS_ENCRYPTION_KEY`, the age **private** key) | an offline copy, outside the cloud account |
+| What                                      | Where it lives                                                                           | Protected by                                                              |
+| :---------------------------------------- | :--------------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
+| Metadata, extracted text, accounts, audit | Managed PostgreSQL (DigitalOcean `tor`)                                                  | the provider's own backups **and** our nightly encrypted dump below       |
+| A document's bytes                        | The admin's default provider for « documents » (ADR-0012, encrypted with the object key) | the provider's durability; versioning off by design (a purge must delete) |
+| Keys                                      | The vault (`MEDIA_VAULT_KEY`, `MEDIA_DOCUMENTS_ENCRYPTION_KEY`, the age **private** key) | an offline copy, outside the cloud account                                |
 
 Losing `MEDIA_VAULT_KEY` loses the storage credentials; losing the object key loses every stored document; losing the age private
 key loses every off-site dump. Keep an offline copy of each (two places, two people).
