@@ -9,6 +9,8 @@ COPY packages/core/package.json packages/core/package.json
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY apps/web apps/web
 COPY packages/core packages/core
+# apps/web/lib/privacy/transfers.ts bundles the register (../../../../docs/privacy/transfers.json): copy only that file.
+COPY docs/privacy/transfers.json docs/privacy/transfers.json
 RUN pnpm --filter @verikora/web exec esbuild scripts/schema-drift.mts --bundle --platform=node --format=esm --target=node22 \
     --banner:js="import{createRequire}from'node:module';const require=createRequire(import.meta.url);" \
     --outfile=/out/schema-drift.mjs
