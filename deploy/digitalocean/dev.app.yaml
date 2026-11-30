@@ -89,6 +89,13 @@ services:
       - { key: MEDIA_STORAGE_API_KEY, scope: RUN_TIME, type: SECRET, value: "__MEDIA_STORAGE_API_KEY__" }
       - { key: MEDIA_DOCUMENTS_PULL_HOSTNAME, scope: RUN_TIME, value: "yomizaka-docs-dev.b-cdn.net" }
       - { key: MEDIA_DOCUMENTS_TOKEN_KEY, scope: RUN_TIME, type: SECRET, value: "__MEDIA_DOCUMENTS_TOKEN_KEY__" }
+      # The backup destination (Canada, Spaces tor1): declared as the default provider of « backups » at start when the database has none, so a
+      # rebuilt dev database keeps it (the nightly job stops on NO_DESTINATION without it). Values filled at apply time; an admin's choice wins.
+      - { key: BACKUP_S3_ENDPOINT, scope: RUN_TIME, value: "https://tor1.digitaloceanspaces.com" }
+      - { key: BACKUP_S3_REGION, scope: RUN_TIME, value: "tor1" }
+      - { key: BACKUP_S3_BUCKET, scope: RUN_TIME, value: "__BACKUP_S3_BUCKET__" }
+      - { key: BACKUP_S3_ACCESS_KEY_ID, scope: RUN_TIME, type: SECRET, value: "__BACKUP_S3_ACCESS_KEY_ID__" }
+      - { key: BACKUP_S3_SECRET_ACCESS_KEY, scope: RUN_TIME, type: SECRET, value: "__BACKUP_S3_SECRET_ACCESS_KEY__" }
 # The nightly encrypted backup and its restore drill (krizaka/verikora#513, docs/DISASTER_RECOVERY.md). A scheduled job INSIDE the app: it
 # reaches the database with the same trusted connection as the web (no IP rule to open, krizaka-infra#24). It dumps one snapshot,
 # restores it into a scratch database to compare every table's row count, age-encrypts to a PUBLIC key and writes to the admin's default

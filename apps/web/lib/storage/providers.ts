@@ -140,6 +140,49 @@ export function envProvider(e: ProviderEnv) {
 export const bootstrapStorage = (service: ProviderService, e: ProviderEnv): Promise<PublicProvider | null> =>
   service.bootstrap(envProvider(e));
 
+/** Where the nightly backup is written (a Canadian bucket); read once, to declare the default provider of « backups » when the database has none. */
+export interface BackupEnv {
+  BACKUP_S3_ENDPOINT?: string;
+  BACKUP_S3_REGION?: string;
+  BACKUP_S3_BUCKET?: string;
+  BACKUP_S3_ACCESS_KEY_ID?: string;
+  BACKUP_S3_SECRET_ACCESS_KEY?: string;
+}
+
+/** A provider in one of these may become a default. */
+const USABLE_STATUSES: readonly string[] = ["verified", "active"];
+
+const SYSTEM_ACTOR: Actor = { id: null, label: "system" };
+
+/**
+ * Declares the default provider of « backups » from the environment, so a rebuilt or reseeded database keeps its backup destination
+ * (without it the nightly job stops on NO_DESTINATION). Idempotent: nothing is done when a default exists (the admin's choice wins)
+ * or when a value is missing. The provider is tested before it becomes the default; a failed test leaves it a draft and logs.
+ */
+export async function bootstrapBackups(
+  service: Pick<ProviderService, "create" | "test" | "setDefault">,
+  store: Pick<ProviderStore, "defaultFor">,
+  e: BackupEnv,
+): Promise<PublicProvider | null> {
+  if (await store.defaultFor(ORG_SCOPE, DATA_KIND.backups)) return null;
+  const { BACKUP_S3_ENDPOINT: endpoint, BACKUP_S3_REGION: region, BACKUP_S3_BUCKET: bucket } = e;
+  const { BACKUP_S3_ACCESS_KEY_ID: accessKeyId, BACKUP_S3_SECRET_ACCESS_KEY: secretAccessKey } = e;
+  if (!endpoint || !region || !bucket || !accessKeyId || !secretAccessKey) return null;
+  const created = await service.create(SYSTEM_ACTOR, {
+    scope: ORG_SCOPE,
+    kind: STORAGE_KIND.s3,
+    label: `S3 bucket ${bucket} (backups, from the environment)`,
+    coordinates: { endpoint, region, bucket },
+    credentials: { accessKeyId, secretAccessKey },
+  });
+  const tested = await service.test(SYSTEM_ACTOR, created.id);
+  if (!USABLE_STATUSES.includes(tested.status)) {
+    logError(`storage: the backups provider from the environment failed its test (${tested.status})`);
+    return null;
+  }
+  return service.setDefault(SYSTEM_ACTOR, created.id, ORG_SCOPE, DATA_KIND.backups);
+}
+
 /**
  * The store of the default provider for a kind of data, as the product's `DocumentFileStore` (its descriptor says where it is, from the
  * provider's own coordinates), or null when none is set or the provider is not usable: nothing is kept (ADR-0012, 503 STORAGE_NOT_CONFIGURED).

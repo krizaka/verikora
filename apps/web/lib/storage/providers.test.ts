@@ -1,7 +1,15 @@
 import { createProviderService, memoryProviderStore } from "@krizaka/storage/provider-admin";
 import { describe, expect, it } from "vitest";
 
-import { bootstrapStorage, documentsStoreOver, envProvider, type ProviderEnv, vaultFrom } from "./providers";
+import {
+  type BackupEnv,
+  bootstrapBackups,
+  bootstrapStorage,
+  documentsStoreOver,
+  envProvider,
+  type ProviderEnv,
+  vaultFrom,
+} from "./providers";
 
 const KEY_A = Buffer.alloc(32, 1).toString("base64");
 const KEY_B = Buffer.alloc(32, 2).toString("base64");
@@ -113,5 +121,65 @@ describe("the documents store, chosen from the admin's providers", () => {
     const first = await bootstrapStorage(service, bunnyEnv);
     await store.update(first!.id, { status: "disabled" });
     expect(await documentsStoreOver(service, store)).toBeNull();
+  });
+});
+
+describe("the backups destination, declared from the environment", () => {
+  const backupEnv: BackupEnv = {
+    BACKUP_S3_ENDPOINT: "https://tor1.digitaloceanspaces.com",
+    BACKUP_S3_REGION: "tor1",
+    BACKUP_S3_BUCKET: "verikora-backups-dev",
+    BACKUP_S3_ACCESS_KEY_ID: "id",
+    BACKUP_S3_SECRET_ACCESS_KEY: "secret",
+  };
+  /** A service whose connection test is scripted: the real probe writes to a bucket, which a unit test never reaches. */
+  const harness = (testPasses = true) => {
+    const defaults = new Map<string, string>();
+    const calls: string[] = [];
+    const store = { defaultFor: async (_scope: string, kind: string) => defaults.get(kind) ?? null };
+    const record = (status: string) => ({
+      id: "p1",
+      kind: "s3",
+      status,
+      credentials: { accessKeyId: "set", secretAccessKey: "set" },
+    });
+    const service = {
+      create: async (_a: unknown, input: { kind: string }) => (calls.push(`create:${input.kind}`), record("draft")),
+      test: async () => (calls.push("test"), record(testPasses ? "verified" : "draft")),
+      setDefault: async (_a: unknown, _id: string, _scope: string, kind: string) => (
+        calls.push(`default:${kind}`),
+        defaults.set(kind, "p1"),
+        record("active")
+      ),
+    };
+    return { store, service: service as never, calls, defaults };
+  };
+
+  it("creates, tests and makes a provider the default for « backups » when the database has none", async () => {
+    const { service, store, calls } = harness();
+    const made = await bootstrapBackups(service, store, backupEnv);
+    expect(made?.kind).toBe("s3");
+    expect(made?.credentials).toEqual({ accessKeyId: "set", secretAccessKey: "set" });
+    expect(calls).toEqual(["create:s3", "test", "default:backups"]);
+    expect(await store.defaultFor("org", "backups")).toBe("p1");
+  });
+
+  it("is idempotent: a default already there (an admin's choice, a second start) is left alone", async () => {
+    const { service, store, calls, defaults } = harness();
+    defaults.set("backups", "admin-choice");
+    expect(await bootstrapBackups(service, store, backupEnv)).toBeNull();
+    expect(calls).toEqual([]);
+  });
+
+  it("declares nothing when a value is missing", async () => {
+    const { service, store, calls } = harness();
+    expect(await bootstrapBackups(service, store, { ...backupEnv, BACKUP_S3_BUCKET: undefined })).toBeNull();
+    expect(calls).toEqual([]);
+  });
+
+  it("never makes an unverified provider the default", async () => {
+    const { service, store, calls } = harness(false);
+    expect(await bootstrapBackups(service, store, backupEnv)).toBeNull();
+    expect(calls).toEqual(["create:s3", "test"]);
   });
 });

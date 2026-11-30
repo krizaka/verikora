@@ -120,6 +120,12 @@ export const envSchema = z.object({
   MEDIA_S3_BUCKET: z.string().optional(),
   MEDIA_S3_ACCESS_KEY_ID: z.string().optional(),
   MEDIA_S3_SECRET_ACCESS_KEY: z.string().optional(),
+  /** The nightly backup's bucket (Canada: Spaces tor1): read at start to declare the default provider of « backups » when the database has none. */
+  BACKUP_S3_ENDPOINT: z.string().url().optional(),
+  BACKUP_S3_REGION: z.string().optional(),
+  BACKUP_S3_BUCKET: z.string().optional(),
+  BACKUP_S3_ACCESS_KEY_ID: z.string().optional(),
+  BACKUP_S3_SECRET_ACCESS_KEY: z.string().optional(),
   /** Where the analyses run: Sovkora, and only Sovkora. */
   AI_PROVIDER: z.literal("sovkora").default("sovkora"),
   /** Sovkora's edge (`https://dev.sovkora.com/edge`). */

@@ -15,7 +15,14 @@ import { logError } from "@/lib/log";
 import { migrateOwnS3, type OwnProviders } from "@/lib/storage/own-providers";
 import type { DocumentFileStore } from "@/lib/storage/port";
 import type { MoveDeps } from "@/lib/storage/provider-move";
-import { bootstrapStorage, DATA_KIND, documentsStoreOver, ORG_SCOPE, vaultFrom } from "@/lib/storage/providers";
+import {
+  bootstrapBackups,
+  bootstrapStorage,
+  DATA_KIND,
+  documentsStoreOver,
+  ORG_SCOPE,
+  vaultFrom,
+} from "@/lib/storage/providers";
 
 import { systemClock } from "./system-clock";
 
@@ -89,6 +96,15 @@ export async function defaultStore(dataKind: string = DATA_KIND.documents): Prom
   return p ? ((await documentsStoreOver(p.service, p.store, dataKind))?.store ?? null) : null;
 }
 
+/** A failure to declare the backups destination is logged, never fatal: the web must start, and the backup job names the gap itself. */
+async function declareBackups(p: NonNullable<ReturnType<typeof providers>>): Promise<void> {
+  try {
+    await bootstrapBackups(p.service, p.store, env());
+  } catch (error) {
+    logError(`storage: the backups provider could not be declared (${error instanceof Error ? error.name : "error"})`);
+  }
+}
+
 /**
  * At start, after the migrations: imports the environment's provider once and gives the documents already in it their `provider_id`; then
  * moves the settings rows that still keep their own S3 secret into the registry's user scope (`migrateOwnS3`, idempotent).
@@ -102,6 +118,7 @@ export async function bootstrapFromEnvironment(): Promise<string | null> {
       "UPDATE documents SET provider_id = $1 WHERE object_key IS NOT NULL AND provider_id IS NULL AND storage_owner = 'krizaka'",
       [imported.id],
     );
+  await declareBackups(p);
   const moved = await migrateOwnS3(query, p, systemClock.now());
   if (moved.left > 0)
     logError(
