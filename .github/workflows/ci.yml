@@ -19,7 +19,7 @@ jobs:
   # The pipeline is the org's (krizaka/.github docs/standards/ci-and-deploy.md): the changes gate, the pnpm and Playwright
   # caches, parallel legs, the timeouts and the gate that always reports live there. This file says only what is Verikora's.
   ci:
-    uses: krizaka/.github/.github/workflows/node-ci.yml@6544060b6e2e94ede294a97ba317fab1960da2f6 # main (merge queue, layout guard)
+    uses: krizaka/.github/.github/workflows/node-ci.yml@35a531bc0134861443e97bec7605736518b04ebf # main (merge queue, layout guard)
     permissions:
       contents: read
       actions: read  # asked by node-ci.yml (propagate-pins)
