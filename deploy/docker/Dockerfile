@@ -1,5 +1,5 @@
 # Verikora web (Next.js standalone) — built by DigitalOcean App Platform from the repository root.
-FROM node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS build
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS build
 WORKDIR /repo
 RUN corepack enable
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json ./
@@ -27,7 +27,7 @@ RUN find /ocr -path '*/tesseract.js-core@*' -name '*.wasm.js' -delete \
 
 # The runtime starts `node` only: it is Alpine plus the node binary of the build stage's image (musl, same version) and its two
 # libraries. npm, corepack, yarn and the headers (and the dependencies they bundle, flagged by the image scan) are never in a layer.
-FROM alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a AS run
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS run
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=8080 HOSTNAME=0.0.0.0
 RUN apk add --no-cache libstdc++ libgcc && addgroup -S verikora && adduser -S verikora -G verikora
