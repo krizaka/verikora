@@ -30,7 +30,9 @@ RUN find /ocr -path '*/tesseract.js-core@*' -name '*.wasm.js' -delete \
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS run
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=8080 HOSTNAME=0.0.0.0
-RUN apk add --no-cache libstdc++ libgcc && addgroup -S verikora && adduser -S verikora -G verikora
+# `apk upgrade` first: the pinned base can lag the Alpine repository (busybox 1.37.0-r32, OpenSSL 3.5.10, krizaka-internal#5566);
+# drop it when a bumped digest already carries the fixes.
+RUN apk upgrade --no-cache && apk add --no-cache libstdc++ libgcc && addgroup -S verikora && adduser -S verikora -G verikora
 COPY --from=build /usr/local/bin/node /usr/local/bin/node
 COPY --from=build --chown=verikora:verikora /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=verikora:verikora /repo/apps/web/.next/static ./apps/web/.next/static
