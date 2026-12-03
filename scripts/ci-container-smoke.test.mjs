@@ -33,6 +33,11 @@ describe("the container smoke check", () => {
     expect(dockerfile.match(/^FROM alpine:/gm)?.length, "the runtime stage is Alpine (musl) too").toBe(1);
     expect(dockerfile).not.toMatch(/^FROM node:[^ ]*(bookworm|bullseye|slim|jammy)/m);
   });
+  it("the runtime stage upgrades its apk packages, so a base image not yet rebuilt never ships a fixed HIGH (krizaka-internal#5566: busybox, OpenSSL)", () => {
+    const dockerfile = read("deploy/docker/Dockerfile");
+    const run = dockerfile.slice(dockerfile.indexOf(" AS run"));
+    expect(run).toMatch(/RUN apk upgrade --no-cache && apk add --no-cache libstdc\+\+ libgcc/);
+  });
   it("the runtime stage is a slim Alpine plus the node binary, never the full node image (npm, yarn and the headers made 35 MB nobody runs)", () => {
     const dockerfile = read("deploy/docker/Dockerfile");
     const run = dockerfile.slice(dockerfile.indexOf(" AS run") - 120);
