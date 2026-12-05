@@ -38,7 +38,7 @@ jobs:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: krizaka/.github/.github/workflows/tauri-macos.yml@35a531bc0134861443e97bec7605736518b04ebf # main
+    uses: krizaka/.github/.github/workflows/tauri-macos.yml@72cd08367d845b77043d421a410ea6231f7e0084 # main
     with:
       working-directory: apps/desktop
       product-name: Verikora
@@ -74,7 +74,7 @@ jobs:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     permissions:
       contents: write # this job writes to the repository
-    uses: krizaka/.github/.github/workflows/tauri-macos.yml@35a531bc0134861443e97bec7605736518b04ebf # main
+    uses: krizaka/.github/.github/workflows/tauri-macos.yml@72cd08367d845b77043d421a410ea6231f7e0084 # main
     with:
       working-directory: apps/desktop
       product-name: Verikora

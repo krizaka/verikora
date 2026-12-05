@@ -25,6 +25,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: krizaka/.github/actions/expo-sdk@35a531bc0134861443e97bec7605736518b04ebf # main
+      - uses: krizaka/.github/actions/expo-sdk@72cd08367d845b77043d421a410ea6231f7e0084 # main
         with:
           working-directory: apps/mobile
