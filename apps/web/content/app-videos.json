@@ -5,67 +5,67 @@
     {
       "platform": "android",
       "flow": "documents-en",
-      "seconds": 7.4,
-      "capturedAt": "2026-12-05T14:37:15.132Z",
+      "seconds": 6.4,
+      "capturedAt": "2026-12-06T14:39:48.038Z",
       "files": {
-        "webm": "sites/verikora/download/android-documents-en.80ad9a268e.webm",
-        "mp4": "sites/verikora/download/android-documents-en.8855fbf9a8.mp4",
-        "poster": "sites/verikora/download/android-documents-en.835adb5276.jpg"
+        "webm": "sites/verikora/download/android-documents-en.4a081a6ec4.webm",
+        "mp4": "sites/verikora/download/android-documents-en.89b03a2368.mp4",
+        "poster": "sites/verikora/download/android-documents-en.d0eb2f339e.jpg"
       }
     },
     {
       "platform": "mac",
       "flow": "library-fr",
       "seconds": 6.2,
-      "capturedAt": "2026-12-05T14:37:20.856Z",
+      "capturedAt": "2026-12-06T14:39:55.424Z",
       "files": {
-        "webm": "sites/verikora/download/mac-library-fr.e31ea1e8af.webm",
-        "mp4": "sites/verikora/download/mac-library-fr.0debe3c237.mp4",
-        "poster": "sites/verikora/download/mac-library-fr.ddb92b159c.jpg"
+        "webm": "sites/verikora/download/mac-library-fr.e14bacafee.webm",
+        "mp4": "sites/verikora/download/mac-library-fr.48f088dfb5.mp4",
+        "poster": "sites/verikora/download/mac-library-fr.e009b9a8b7.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "binder-en",
       "seconds": 4.8,
-      "capturedAt": "2026-12-05T14:36:49.813Z",
+      "capturedAt": "2026-12-06T14:39:09.515Z",
       "files": {
-        "webm": "sites/verikora/download/web-binder-en.16f8d3c1c0.webm",
-        "mp4": "sites/verikora/download/web-binder-en.f8997746b2.mp4",
-        "poster": "sites/verikora/download/web-binder-en.69f6dd9d74.jpg"
+        "webm": "sites/verikora/download/web-binder-en.60758a4431.webm",
+        "mp4": "sites/verikora/download/web-binder-en.16a23d65a0.mp4",
+        "poster": "sites/verikora/download/web-binder-en.32c13305bb.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "binder-fr",
-      "seconds": 5,
-      "capturedAt": "2026-12-05T14:36:55.299Z",
+      "seconds": 4.9,
+      "capturedAt": "2026-12-06T14:39:25.441Z",
       "files": {
-        "webm": "sites/verikora/download/web-binder-fr.b7d8fd6dbf.webm",
-        "mp4": "sites/verikora/download/web-binder-fr.c49ccae7a3.mp4",
-        "poster": "sites/verikora/download/web-binder-fr.7a01776154.jpg"
+        "webm": "sites/verikora/download/web-binder-fr.fb86dba3cd.webm",
+        "mp4": "sites/verikora/download/web-binder-fr.383f530e7b.mp4",
+        "poster": "sites/verikora/download/web-binder-fr.53ec5bdb30.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "report-en",
-      "seconds": 2.8,
-      "capturedAt": "2026-12-05T14:36:58.614Z",
+      "seconds": 2.7,
+      "capturedAt": "2026-12-06T14:39:29.143Z",
       "files": {
-        "webm": "sites/verikora/download/web-report-en.d782fdb7c8.webm",
-        "mp4": "sites/verikora/download/web-report-en.6770426731.mp4",
-        "poster": "sites/verikora/download/web-report-en.1ae5000954.jpg"
+        "webm": "sites/verikora/download/web-report-en.a075cc7ad2.webm",
+        "mp4": "sites/verikora/download/web-report-en.648bbc1d6e.mp4",
+        "poster": "sites/verikora/download/web-report-en.abf9928f13.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "report-fr",
-      "seconds": 2.6,
-      "capturedAt": "2026-12-05T14:37:02.352Z",
+      "seconds": 3.1,
+      "capturedAt": "2026-12-06T14:39:38.231Z",
       "files": {
-        "webm": "sites/verikora/download/web-report-fr.8f1ccaaa30.webm",
-        "mp4": "sites/verikora/download/web-report-fr.4075e510a0.mp4",
-        "poster": "sites/verikora/download/web-report-fr.1096a399fd.jpg"
+        "webm": "sites/verikora/download/web-report-fr.56a68a789a.webm",
+        "mp4": "sites/verikora/download/web-report-fr.6d4594e264.mp4",
+        "poster": "sites/verikora/download/web-report-fr.80fe82c832.jpg"
       }
     }
   ]
