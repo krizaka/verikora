@@ -19,7 +19,7 @@ jobs:
   rust:
     permissions:
       contents: read
-    uses: krizaka/.github/.github/workflows/rust-quality.yml@35a531bc0134861443e97bec7605736518b04ebf # main
+    uses: krizaka/.github/.github/workflows/rust-quality.yml@461ff46a47b256596aff831442c58c5f41c81490 # main
     with:
       working-directory: apps/desktop/src-tauri
       timeout-minutes: 30

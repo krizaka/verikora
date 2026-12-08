@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   journeys:
-    uses: krizaka/.github/.github/workflows/visual-regression.yml@35a531bc0134861443e97bec7605736518b04ebf # main (group-suffix, .github#434)
+    uses: krizaka/.github/.github/workflows/visual-regression.yml@461ff46a47b256596aff831442c58c5f41c81490 # main (group-suffix, .github#434)
     permissions:
       contents: read
     with:
