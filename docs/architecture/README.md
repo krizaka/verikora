@@ -10,7 +10,7 @@ system's C1 and C2, current and target, a model in its home repository. This fol
   `metadata { repo 'verikora'\n path 'apps/web' }`.
   The relationships say how the parts talk.
 - The **target**: an element or a relationship tagged `#planned` exists only in the target, one tagged `#retiring` only in
-  the current state. Each carries the ADR (`adr 'ADR-032'`) or the issue (`issue 'krizaka-internal#2136'`) that
+  the current state. Each carries the ADR (`adr 'ADR-032'`) or the issue (`issue 'krizaka-internal#5929'`) that
   decides it. An untagged element is current and target.
 
 ## Generated, never written here
