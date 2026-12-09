@@ -5,7 +5,14 @@ import { dirname, join, relative } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { checkNoPricingLinks, checkRoutes, exportDirOf, GUARD_BIN, guardArgs, routeOf } from "../../scripts/check-public-export.mjs";
+import {
+  checkNoPricingLinks,
+  checkRoutes,
+  exportDirOf,
+  GUARD_BIN,
+  guardArgs,
+  routeOf,
+} from "../../scripts/check-public-export.mjs";
 import { PUBLIC_ROUTES } from "./routes.mjs";
 
 /** The export check of the public build (krizaka-internal#4148): a clean export passes; each way out of the list fails. */
@@ -55,7 +62,16 @@ describe("the export check", () => {
     expect(checkRoutes(dir)).toEqual([]);
   });
 
-  it.each(["fr/sign-in", "en/download", "fr/terms", "en/app", "fr/rapport/abc", "fr/pricing", "en/pricing", "fr/tarifs"])("fails on the route /%s", (route) => {
+  it.each([
+    "fr/sign-in",
+    "en/download",
+    "fr/terms",
+    "en/app",
+    "fr/rapport/abc",
+    "fr/pricing",
+    "en/pricing",
+    "fr/tarifs",
+  ])("fails on the route /%s", (route) => {
     cleanExport();
     put(`${route}/index.html`);
     expect(checkRoutes(dir)).toContain(`route outside the public list: /${route}`);

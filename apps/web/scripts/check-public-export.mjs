@@ -71,14 +71,7 @@ export function guardArgs(dir, orgModule) {
   const status = orgModule.org.products.find((p) => p.id === "verikora")?.status;
   if (!status) throw new Error("verikora has no status in @krizaka/org");
   const codeNames = Object.keys(orgModule.CODE_NAMES).flatMap((name) => ["--code-name", name]);
-  return [
-    `./${dir}`,
-    "--product",
-    "verikora",
-    "--status",
-    status,
-    ...codeNames,
-  ];
+  return [`./${dir}`, "--product", "verikora", "--status", status, ...codeNames];
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
