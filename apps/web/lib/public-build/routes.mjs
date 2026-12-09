@@ -8,7 +8,7 @@ import { join } from "node:path";
 export const PUBLIC_LOCALES = ["fr", "en"];
 
 /** The page folders under `app/[locale]/` that are exported ("" is the home). */
-export const PUBLIC_PAGES = ["", "docs", "pricing", "contact", "privacy"];
+export const PUBLIC_PAGES = ["", "docs", "contact", "privacy"];
 
 /** The routes the export holds, as the check reads them in the output folder (`/fr`, `/fr/docs`, …). */
 export const PUBLIC_ROUTES = PUBLIC_LOCALES.flatMap((locale) =>

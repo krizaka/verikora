@@ -1,7 +1,7 @@
 // The export check of the public build (krizaka-internal#4148): the routes against lib/public-build/routes.mjs, then the
 // shared guard of @krizaka/config (`krizaka-export-guard`, krizaka-internal#4623) for everything the pages carry.
 import { spawnSync } from "node:child_process";
-import { readdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -39,6 +39,17 @@ export function checkRoutes(dir) {
   return problems;
 }
 
+const PRICING_HREF = /href="([^"]*\/(?:pricing|tarifs)(?:[/?#][^"]*)?)"/g;
+
+/** No page of the export links to a pricing route: no price is shown until sign-ups open (krizaka-internal#6071). */
+export function checkNoPricingLinks(dir) {
+  return files(dir)
+    .filter((f) => f.endsWith(".html"))
+    .flatMap((f) =>
+      [...readFileSync(f, "utf8").matchAll(PRICING_HREF)].map((m) => `pricing link in ${relative(dir, f)}: ${m[1]}`),
+    );
+}
+
 /** The export folder named on the command line, bounded to the app: a path that leaves it is refused, never read. */
 export function exportDirOf(arg, appDir) {
   const dir = resolve(appDir, arg ?? "out-public");
@@ -46,9 +57,6 @@ export function exportDirOf(arg, appDir) {
   if (rel.startsWith("..") || isAbsolute(rel)) throw new Error(`export folder outside the app: ${arg}`);
   return dir;
 }
-
-/** The only price the public pages show: the single file, in both languages (the catalogue's seed, `lib/prices/page.test.ts`). */
-export const SINGLE_FILE_PRICE = ["9,99 $", "$9.99"];
 
 /** The shared guard's bin, in the app's dependencies: run by this node, never looked up on the PATH. */
 export const GUARD_BIN = resolve(
@@ -69,7 +77,6 @@ export function guardArgs(dir, orgModule) {
     "verikora",
     "--status",
     status,
-    ...SINGLE_FILE_PRICE.flatMap((a) => ["--allow-amount", a]),
     ...codeNames,
   ];
 }
@@ -77,7 +84,7 @@ export function guardArgs(dir, orgModule) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const dir = exportDirOf(process.argv[2], appDir);
-  const problems = checkRoutes(dir);
+  const problems = [...checkRoutes(dir), ...checkNoPricingLinks(dir)];
   if (problems.length) {
     console.error(problems.map((p) => `✗ ${p}`).join("\n"));
     process.exit(1);

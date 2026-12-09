@@ -5,7 +5,7 @@ import { dirname, join, relative } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { checkRoutes, exportDirOf, GUARD_BIN, guardArgs, routeOf } from "../../scripts/check-public-export.mjs";
+import { checkNoPricingLinks, checkRoutes, exportDirOf, GUARD_BIN, guardArgs, routeOf } from "../../scripts/check-public-export.mjs";
 import { PUBLIC_ROUTES } from "./routes.mjs";
 
 /** The export check of the public build (krizaka-internal#4148): a clean export passes; each way out of the list fails. */
@@ -29,16 +29,14 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("the exported routes", () => {
-  it("are the six pages in both languages, nothing else", () => {
+  it("are the four pages in both languages, nothing else", () => {
     expect(PUBLIC_ROUTES).toEqual([
       "/fr",
       "/fr/docs",
-      "/fr/pricing",
       "/fr/contact",
       "/fr/privacy",
       "/en",
       "/en/docs",
-      "/en/pricing",
       "/en/contact",
       "/en/privacy",
     ]);
@@ -57,7 +55,7 @@ describe("the export check", () => {
     expect(checkRoutes(dir)).toEqual([]);
   });
 
-  it.each(["fr/sign-in", "en/download", "fr/terms", "en/app", "fr/rapport/abc"])("fails on the route /%s", (route) => {
+  it.each(["fr/sign-in", "en/download", "fr/terms", "en/app", "fr/rapport/abc", "fr/pricing", "en/pricing", "fr/tarifs"])("fails on the route /%s", (route) => {
     cleanExport();
     put(`${route}/index.html`);
     expect(checkRoutes(dir)).toContain(`route outside the public list: /${route}`);
@@ -65,8 +63,21 @@ describe("the export check", () => {
 
   it("fails on a missing public route", () => {
     cleanExport();
-    rmSync(join(dir, "en/pricing"), { recursive: true });
-    expect(checkRoutes(dir)).toContain("missing public route: /en/pricing");
+    rmSync(join(dir, "en/docs"), { recursive: true });
+    expect(checkRoutes(dir)).toContain("missing public route: /en/docs");
+  });
+});
+
+describe("the pricing links check", () => {
+  it.each(["/fr/pricing/", "/en/pricing", "/fr/tarifs"])("fails on a page that links to %s", (href) => {
+    cleanExport();
+    put("fr/index.html", `<html><a href="${href}">Prices</a></html>`);
+    expect(checkNoPricingLinks(dir)).toEqual([`pricing link in ${join("fr", "index.html")}: ${href}`]);
+  });
+
+  it("passes on a clean export", () => {
+    cleanExport();
+    expect(checkNoPricingLinks(dir)).toEqual([]);
   });
 });
 
@@ -110,6 +121,11 @@ describe("the shared export guard", () => {
     const run = await guard(inside);
     expect(run.status).toBe(1);
     expect(run.stderr).toMatch(/sign-in/i);
+  });
+
+  it.each(["9,99 $", "$9.99"])("is red on a page that carries the amount %s", async (amount) => {
+    writeFileSync(join(inside, "fr/index.html"), `<html><p>Un dossier : ${amount}</p></html>`);
+    expect((await guard(inside)).status).toBe(1);
   });
 
   it("is green on a clean export", async () => {

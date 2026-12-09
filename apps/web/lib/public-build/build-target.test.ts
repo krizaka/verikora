@@ -14,17 +14,18 @@ async function underTarget(target: string) {
 }
 
 describe("the public target", () => {
-  it("drops the API section of the docs and the terms and download pages", async () => {
+  it("drops the API section of the docs and the terms, download and pricing pages (no price until sign-ups open)", async () => {
     const { docsSections, isListed } = await underTarget("public");
     expect(docsSections()).toEqual(["check", "data"]);
     expect(isListed("terms")).toBe(false);
     expect(isListed("download")).toBe(false);
-    expect(isListed("pricing")).toBe(true);
+    expect(isListed("pricing")).toBe(false);
   });
 
   it("leaves the dev app as it was", async () => {
     const { docsSections, isListed } = await underTarget("");
     expect(docsSections()).toEqual(["check", "api", "data"]);
     expect(isListed("terms")).toBe(true);
+    expect(isListed("pricing")).toBe(true);
   });
 });
