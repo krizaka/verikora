@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { videoContextOptions } from "@krizaka/page-audit/journey";
 import { expect, test } from "@playwright/test";
 
+import { verifyReportSeal } from "../../../../scripts/lib/recording-kit.mjs";
 import { BASE, markSeededCheck, openAs, SCREENS } from "./session.mjs";
 
 const JOURNEY = JSON.parse(readFileSync(new URL("./journeys.json", import.meta.url), "utf8")).find(
@@ -66,12 +67,11 @@ for (const screen of SCREENS) {
     writeFileSync(fallback, bytes);
     await info.attach("demo-fallback-report.pdf", { path: fallback, contentType: "application/pdf" });
 
-    await page.goto(new URL("/fr/app/verifications/report", BASE).toString());
-    await page
-      .locator('input[type="file"]')
-      .first()
-      .setInputFiles({ name: download.suggestedFilename(), mimeType: "application/pdf", buffer: bytes });
-    await page.locator("form button[type=submit]").first().click();
+    await verifyReportSeal(page, new URL("/fr/app/verifications/report", BASE).toString(), {
+      name: download.suggestedFilename(),
+      mimeType: "application/pdf",
+      buffer: bytes,
+    });
     await expect(page.getByTestId("verify-ok"), "the seal of the fallback report verifies").toBeVisible();
     await shot(page, "3-seal");
     await page.context().close();

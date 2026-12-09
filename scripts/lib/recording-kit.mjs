@@ -65,3 +65,17 @@ export const signedInState = async (
   await auth.close();
   return state;
 };
+
+/** The value of a required environment variable, or a clear refusal (the name only, never the value). */
+export const requiredEnv = (name, env = process.env) => {
+  if (!env[name]) throw new Error(`${name} is required`);
+  return env[name];
+};
+
+/** Drops a downloaded signed report into the seal check and waits for « verified » (the journey and the recording share it). */
+export const verifyReportSeal = async (page, address, file) => {
+  await page.goto(address);
+  await page.locator('input[type="file"]').first().setInputFiles(file);
+  await page.locator("form button[type=submit]").first().click();
+  await page.getByTestId("verify-ok").waitFor({ timeout: 30_000 });
+};
