@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { listChecks } from "./checks";
+import { declaredKindOf, rememberDeclaredKind } from "./documents";
 import { migrate, query } from "./db";
 
 /** The Vérifications list against a real PostgreSQL: every check of the owner, newest first, with the result the library's words give it. */
@@ -95,5 +96,15 @@ describe.runIf(enabled)("the list of checks (Vérifications)", () => {
       expect((await listChecks(query, owner)).map((c) => c.title)).toEqual(first);
     }
     expect(first).toEqual(["A — first by title", "B — second by title"]);
+  });
+
+  it("keeps the kind the person named on a document that held none, and never overwrites a known one (krizaka-internal#3981)", async () => {
+    const owner = await account();
+    const unnamed = await document(owner, "Papier", "other");
+    const known = await document(owner, "Facture", "invoice");
+    await rememberDeclaredKind(owner, unnamed, "lease");
+    await rememberDeclaredKind(owner, known, "lease");
+    expect(await declaredKindOf(owner, unnamed)).toBe("lease");
+    expect(await declaredKindOf(owner, known)).toBe("invoice");
   });
 });

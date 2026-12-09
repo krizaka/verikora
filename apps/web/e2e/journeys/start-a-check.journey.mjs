@@ -102,3 +102,54 @@ for (const screen of SCREENS) {
     await page.context().close();
   });
 }
+
+// krizaka-internal#3981: naming the document starts the check with no second click, and the same file dropped again is not asked twice.
+for (const locale of ["fr", "en"]) {
+  test(`Eric names the document: POST /api/documents/{id} starts the check, a re-drop does not ask again (${locale})`, async ({
+    browser,
+  }, info) => {
+    const screen = SCREENS.find((s) => s.viewport.width >= 1024) ?? SCREENS[0];
+    const page = await openAs({
+      browser,
+      info,
+      persona: "eric",
+      screen,
+      journey: JOURNEY,
+      videoContextOptions,
+      path: `/${locale}/app/check`,
+    });
+    const paper = {
+      name: "papier-sans-titre.txt",
+      mimeType: "text/plain",
+      // A text the engine cannot place, unique per run so it is never a duplicate of an earlier run's file.
+      buffer: Buffer.from(`Un papier sans titre ${Date.now()} ${locale}, que Verikora ne reconnaît pas.`),
+    };
+    const started = page.waitForRequest(
+      (r) => r.method() === "POST" && /\/api\/documents\/[^/]+$/.test(new URL(r.url()).pathname),
+      { timeout: 30_000 },
+    );
+    await page.locator("input[type=file]").first().setInputFiles(paper);
+    const question = page.getByTestId("check-kind-question");
+    await expect(question, "the question is asked for a text nobody recognised").toBeVisible({ timeout: 30_000 });
+    await question.getByRole("radio", { name: locale === "fr" ? /Bail/ : /Lease/ }).click();
+    expect((await started).postDataJSON(), "choosing the type sends the start, no second click").toMatchObject({
+      studio: "compliance-check",
+    });
+    await expect(page).toHaveURL(/\/app\/documents\/[^/]+\/rapport/, { timeout: 30_000 });
+    await expect(
+      page.getByTestId("check-steps").or(page.getByTestId("compliance-report")),
+      "the report shows the running check, or its result",
+    ).toBeVisible({ timeout: 30_000 });
+
+    // The same file again: its type is stored, so the page starts the check without asking.
+    await page.goto(`/${locale}/app/check`);
+    const again = page.waitForRequest(
+      (r) => r.method() === "POST" && /\/api\/documents\/[^/]+$/.test(new URL(r.url()).pathname),
+      { timeout: 30_000 },
+    );
+    await page.locator("input[type=file]").first().setInputFiles(paper);
+    await again;
+    await expect(page.getByTestId("check-kind-question"), "the stored type is not asked again").toHaveCount(0);
+    await page.context().close();
+  });
+}

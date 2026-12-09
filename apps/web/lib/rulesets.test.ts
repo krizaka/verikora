@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isCheckKind, rulesetFor, versionInForce } from "./rulesets";
+import { declaredKindOfRuleset, isCheckKind, rulesetFor, versionInForce } from "./rulesets";
 
 describe("the ruleset of each kind (ADR-089: the kind selects the rules)", () => {
   it("a Québec lease is checked against its ruleset, in the version in force on the check's date", () => {
@@ -62,5 +62,17 @@ describe("a kind with no ruleset in force says so (never the lease's rules)", ()
 
   it("a Québec kind is Québec's whatever jurisdiction is asked: the buildings are in Québec", () => {
     expect(rulesetFor("visit-notice", "FR", "2026-10-24")).toEqual({ verified: true, ruleset: "qc-visit-notice" });
+  });
+});
+
+describe("the document kind a started check implies (krizaka-internal#3981)", () => {
+  it("names the kind of the lease, invoice and contract rulesets, dated or not", () => {
+    expect(declaredKindOfRuleset("qc-residential-lease/2026-10-24")).toBe("lease");
+    expect(declaredKindOfRuleset("qc-invoice")).toBe("invoice");
+    expect(declaredKindOfRuleset("qc-service-contract")).toBe("contract");
+  });
+  it("names none for a notice or an état des lieux, which are not a declared kind", () => {
+    expect(declaredKindOfRuleset("qc-visit-notice")).toBeNull();
+    expect(declaredKindOfRuleset(undefined)).toBeNull();
   });
 });

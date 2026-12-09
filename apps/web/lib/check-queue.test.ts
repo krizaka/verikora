@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { CHECK_STAGES, checkDefaults, checkRows, FLOW_STEPS, flowStep, opensAtOnce, reportHref } from "./check-queue";
+import {
+  CHECK_STAGES,
+  checkDefaults,
+  checkRows,
+  FLOW_STEPS,
+  flowStep,
+  kindOnReupload,
+  opensAtOnce,
+  reportHref,
+} from "./check-queue";
 
 /** The check flow's logic (verikora#326, P9 of the design direction § 5.4). */
 describe("the defaults, named before the drop (Errata 6)", () => {
@@ -79,5 +88,18 @@ describe("the flow's step (krizaka-internal#1899)", () => {
   it("puts the question first: a file waiting for its kind outranks one still running", () => {
     expect(flowStep(rows("reading", "asking"))).toBe("kind");
     expect(flowStep(rows("starting", "started"))).toBe("running");
+  });
+});
+
+describe("the same file again (krizaka-internal#3981): a type already stored is not asked twice", () => {
+  it("reuses the stored type of a duplicate when the person named none", () => {
+    expect(kindOnReupload("auto", { duplicate: true, kind: "lease" })).toBe("lease");
+  });
+  it("keeps what the person names now, and asks when nothing was ever named (other)", () => {
+    expect(kindOnReupload("invoice", { duplicate: true, kind: "lease" })).toBe("invoice");
+    expect(kindOnReupload("auto", { duplicate: true, kind: "other" })).toBe("auto");
+  });
+  it("never reuses the kind of a new file: it was chosen by the engine's reading", () => {
+    expect(kindOnReupload("auto", { duplicate: false, kind: "lease" })).toBe("auto");
   });
 });

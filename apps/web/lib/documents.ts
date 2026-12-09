@@ -199,6 +199,11 @@ export async function isPhotoDocument(ownerId: string, id: string): Promise<bool
   return row?.photo ?? false;
 }
 
+/** The person's answer to « Quel document ? » is kept on a document that holds none yet, so the same file dropped again does not ask twice (krizaka-internal#3981). */
+export async function rememberDeclaredKind(ownerId: string, id: string, kind: DocumentKind): Promise<void> {
+  await query("UPDATE documents SET kind = $3 WHERE owner_id = $1 AND id = $2 AND kind = 'other'", [ownerId, id, kind]);
+}
+
 /** The kind declared on a document (« Quel document ? »): the compliance check never falls back to a lease's rules for `other`. */
 export async function declaredKindOf(ownerId: string, id: string): Promise<DocumentKind | null> {
   const [row] = await query<{ kind: DocumentKind }>("SELECT kind FROM documents WHERE owner_id = $1 AND id = $2", [

@@ -1,4 +1,4 @@
-import type { Jurisdiction } from "@verikora/core";
+import type { DocumentKind, Jurisdiction } from "@verikora/core";
 
 /* Pure (no database, no clock): the client reads it too. Which ruleset a kind of document is checked against, and which version
  * of it is in force on the check's date (ADR-089: the kind selects the rules, the date selects the version). */
@@ -62,3 +62,13 @@ export function rulesetFor(kind: CheckKind, jurisdiction: Jurisdiction, asOf: st
   const version = versions ? versionInForce(versions, asOf) : null;
   return version ? { verified: true, ruleset: version.ref } : { verified: false };
 }
+
+const KIND_OF_RULESET: Readonly<Record<string, DocumentKind>> = {
+  "qc-residential-lease": "lease",
+  "qc-invoice": "invoice",
+  "qc-service-contract": "contract",
+};
+
+/** The declared kind a started ruleset implies (the person's answer to « Quel document ? »), or null when none of the four kinds. */
+export const declaredKindOfRuleset = (ruleset: string | undefined): DocumentKind | null =>
+  (ruleset && KIND_OF_RULESET[rulesetId(ruleset)]) || null;
