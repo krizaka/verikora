@@ -51,7 +51,8 @@
     "status": {
       "label": "Statut",
       "development": "En développement : les inscriptions sont fermées pendant nos essais sur de vrais baux québécois."
-    }
+    },
+    "review": "Les règles québécoises sont écrites à partir de la loi et attendent la revue d'un avocat."
   },
   "stage": {
     "title": "Version de développement",

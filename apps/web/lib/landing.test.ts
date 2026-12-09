@@ -8,7 +8,7 @@ import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
 import { verdictOf } from "./document-face";
-import { HERO_FIGURES, heroFinding } from "./landing";
+import { awaitsLawyerReview, HERO_FIGURES, heroFinding } from "./landing";
 import { recordedRun } from "./recorded-runs";
 import { ruleTitle } from "./rule-text";
 
@@ -170,5 +170,38 @@ describe("the recorded report the home reads from, its figures read from the run
         ),
       ).toEqual([]);
     }
+  });
+});
+
+describe("the Québec rules await a lawyer's review, and the page says so from the data (krizaka-internal#4634)", () => {
+  it("is read from the recorded run's reviewStatus, never typed", () => {
+    expect(recordedRun(HERO.run).report.reviewStatus).toBe("TO_REVIEW_BY_LAWYER");
+    expect(awaitsLawyerReview()).toBe(true);
+    expect(read("lib/landing.ts")).toContain("reviewStatus");
+  });
+
+  it("is a sentence of the catalogue in both languages, shown by the home", () => {
+    expect(fr.landing.review).toMatch(/avocat/i);
+    expect(en.landing.review).toMatch(/lawyer/i);
+    expect(read("app/[locale]/page.tsx")).toContain("awaitsLawyerReview()");
+    expect(read("app/[locale]/page.tsx")).toContain('data-testid="hero-review"');
+  });
+
+  it("promises no compliance and no date, and keeps the vouvoiement", () => {
+    for (const line of [fr.landing.review, en.landing.review]) {
+      expect(line).not.toMatch(/conforme|compliant|garantit|guarantee|\b20\d\d\b|\btu\b|\bton\b|\bta\b/i);
+    }
+  });
+});
+
+describe("the site catalogue says the same scenes in both languages", () => {
+  const keys = (o: unknown, prefix = ""): string[] =>
+    o && typeof o === "object"
+      ? Object.entries(o).flatMap(([k, v]) => (typeof v === "string" ? [`${prefix}${k}`] : keys(v, `${prefix}${k}.`)))
+      : [];
+  it("holds « On the Mac too. » in English as the French holds « Aussi sur le Mac. »", () => {
+    expect(en.productPage.scenes["mac-library"].title).toBe("On the Mac too.");
+    expect(fr.productPage.scenes["mac-library"].title).toBe("Aussi sur le Mac.");
+    expect(keys(en.productPage).sort()).toEqual(keys(fr.productPage).sort());
   });
 });
