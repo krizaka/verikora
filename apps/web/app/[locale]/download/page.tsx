@@ -7,7 +7,8 @@ import Link from "next/link";
 import { AppVideoPlayer } from "@/components/download/AppVideoPlayer";
 import { SiteHeader } from "@/components/SiteChrome";
 import { ProductFooter } from "@/components/SiteFooter";
-import { frameOf, videoId, videosFor, videoUrl, wordsId } from "@/lib/app-videos";
+import { frameOf, FRAMES, videoId, videosFor, videoUrl, wordsId } from "@/lib/app-videos";
+import { leaseReadingFor, leaseReadingUrl } from "@/lib/lease-reading";
 import { DOWNLOAD_STATE, DOWNLOADS, downloadState } from "@/lib/downloads";
 import { asLocale, format, getDictionary } from "@/lib/i18n";
 import { pageMetadata, siteJsonLd } from "@/lib/seo";
@@ -23,6 +24,7 @@ export default async function Download({ params }: Readonly<{ params: Promise<{ 
   const t = getDictionary(locale);
   // The clips of this page's language only, each in its platform's frame (content/video-frames.json: desktop 16:10 for the web and the Mac, a phone for the phone).
   const videos = videosFor(locale);
+  const reading = leaseReadingFor(locale);
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd(locale)) }} />
@@ -61,6 +63,32 @@ export default async function Download({ params }: Readonly<{ params: Promise<{ 
               })}
             </ul>
           </Section>
+          {reading && (
+            <Section divider>
+              <SectionHeading title={t.download.leaseReading.title} lead={t.download.leaseReading.body} />
+              <div data-video="lease-reading" className="flex max-w-3xl flex-col gap-3">
+                <AppVideoPlayer
+                  poster={leaseReadingUrl(reading.files.poster)}
+                  webm={leaseReadingUrl(reading.files.webm)}
+                  mp4={leaseReadingUrl(reading.files.mp4)}
+                  {...FRAMES.desktop}
+                  play={t.download.leaseReading.play}
+                  label={t.download.leaseReading.title}
+                  defaultLang={locale}
+                  captions={[
+                    { lang: "en", label: "English", src: leaseReadingUrl(reading.captions.en) },
+                    { lang: "fr", label: "Français", src: leaseReadingUrl(reading.captions.fr) },
+                  ]}
+                />
+                <p className="text-xs text-fg-muted">
+                  {format(t.download.leaseReading.recorded, {
+                    date: new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(reading.capturedAt)),
+                    seconds: String(Math.round(reading.seconds)),
+                  })}
+                </p>
+              </div>
+            </Section>
+          )}
           {videos.length > 0 && (
             <Section divider>
               <SectionHeading title={t.download.videos.title} lead={t.download.videos.lead} />

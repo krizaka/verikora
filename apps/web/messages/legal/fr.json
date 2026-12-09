@@ -153,6 +153,12 @@
         "body": "Gardez une bibliothèque dans un dossier de votre Mac, glissez-y des documents depuis le Finder. Vos documents ne quittent jamais le dossier."
       }
     },
+    "leaseReading": {
+      "title": "Trois minutes sur un bail témoin",
+      "body": "Un bail fictif, lu du côté du locateur : la clause qui ne tient pas, les articles du Code civil cités, le passage reproduit, le rapport signé. Sous-titres en français et en anglais. C'est une aide à la lecture, pas un avis juridique : un avocat valide.",
+      "play": "Lire la lecture",
+      "recorded": "Enregistré le {date} · {seconds} s, sous-titres seulement"
+    },
     "videos": {
       "title": "Voyez-le fonctionner",
       "lead": "De courts enregistrements faits par nos tests automatiques, sur un personnage de démonstration fictif et des données de démonstration, dans la version en développement. Ils sont refaits à chaque changement : ils montrent l'application telle qu'elle est aujourd'hui.",

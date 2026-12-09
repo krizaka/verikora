@@ -15,3 +15,9 @@ Everything here is fictitious: invented people, addresses (postal codes with a l
 - **URL the founder opens**: `https://dev.verikora.com/fr/sign-in` (the dev deployment, French first), then the library `/fr/app/documents`. The credentials of the persona are the dev deployment's own (`APP_DEMO_ACCOUNT_*` of the seed run); TO VALIDATE by the CTO: the password set on dev for this account. Sign-ups stay closed.
 - **The 20 minutes**: library (one lease) → its report (the finding quotes the clause and cites the Civil Code) → the signed PDF.
 - **Fallback if the app is down**: the signed PDF of that report. The dry-run journey `landlord-demo` (`apps/web/e2e/journeys/landlord-demo.journey.mjs`) downloads it, checks its seal and keeps it as `demo-fallback-report-*.pdf` next to its screenshots (`test-results/journeys`, the CI artifact). A copy sealed by the dev deployment's own key is the one to take to the demo: download it from the report's menu (« Télécharger le PDF ») on the dev deployment the day before.
+
+## The public reading of the sample lease (verikora#4814)
+
+- The download page shows the three-minute reading of the sample lease (landlord side, English and French captions) from `apps/web/content/lease-reading.json`; the list is empty, and so the section is hidden, until a recording is published. The page's language picks the film; both caption files are in the player.
+- Record it with `scripts/record-landlord-demo.mjs` (dev, the `demo-landlord` persona; the `.vtt` captions are written next to each film), upload the files to the media store under `sites/verikora/demo/<name>.<hash10>[.<lang>].<ext>` and add the entry to the manifest (checked by `lib/lease-reading.ts`: 150 to 210 s, hashed paths, both caption languages).
+- The org's `app-videos` workflow keeps clips to 30 s with no captions: it cannot publish this reading.

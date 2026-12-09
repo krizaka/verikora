@@ -3804,6 +3804,12 @@
         "body": "Keep a library in a folder on your Mac, drag documents in from Finder. Your documents never leave the folder."
       }
     },
+    "leaseReading": {
+      "title": "Three minutes on a sample lease",
+      "body": "A fictitious lease, read from the landlord's side: the clause that does not hold, the Civil Code articles it cites, the passage quoted, the signed report. Captions in English and French. It is a reading aid, not legal advice: a lawyer validates.",
+      "play": "Play the reading",
+      "recorded": "Recorded {date} · {seconds} s, captions only"
+    },
     "videos": {
       "title": "See it work",
       "lead": "Short recordings made by our automated tests, on a fictitious demo persona and demo data, in the development build. They are re-recorded on every change, so they show the app as it is today.",
