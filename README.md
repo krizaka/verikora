@@ -93,6 +93,8 @@ accounts there, into `apps/web/out-public/` (plain files: any static host serves
 - **The check**: `build:public` ends with `scripts/check-public-export.mjs` (also `pnpm --filter @verikora/web check:public`),
   covered by `lib/public-build/export-check.test.ts`. It lists the exported HTML pages and fails on any route outside the list,
   on a missing one, and on any `sign-in`, `/api/`, `dev.` host or session cookie code in the output.
+  CI runs both in its build step (`pnpm build:ci`: the app, then the export, then the check), so a red export turns the one
+  required check, `ci / CI gate`, red and the pull request cannot merge; `scripts/ci-public-export.test.mjs` holds the wiring.
 
 ## Tests
 

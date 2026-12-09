@@ -22,7 +22,7 @@ jobs:
     uses: krizaka/.github/.github/workflows/node-ci.yml@461ff46a47b256596aff831442c58c5f41c81490 # main (merge queue, layout guard)
     permissions:
       contents: read
-      actions: read  # asked by node-ci.yml (propagate-pins)
+      actions: read # asked by node-ci.yml (propagate-pins)
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     with:
@@ -45,6 +45,9 @@ jobs:
       package-manager: pnpm
       parallel: true
       typecheck-script: typecheck
+      # The build step also builds the public static export and checks it (krizaka-internal#6070): a red export turns the one
+      # required check, « ci / CI gate », red. The deploys keep `pnpm build` (the app only).
+      build-script: build:ci
       next-cache-paths: apps/web/.next/cache
       postgres-image: postgres:16
       postgres-name: verikora_db
