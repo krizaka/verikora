@@ -2,7 +2,16 @@ import { z } from "zod";
 
 import data from "@/content/media-registry.json";
 
-import { APP_VIDEOS, type AppVideo, frameOf, videosFor, videoUrl, wordsId } from "./app-videos";
+import {
+  APP_VIDEOS,
+  type AppVideo,
+  type ClipTheme,
+  frameOf,
+  themeOf,
+  videosFor,
+  videoUrl,
+  wordsId,
+} from "./app-videos";
 import type { Locale } from "./i18n";
 
 const registry = z.object({
@@ -35,6 +44,12 @@ export interface RoleMedia {
   height: number;
 }
 
+/** The clips of the theme; a recording with none in it (a phone, the Mac) shows its dark clip, never nothing. */
+const clipsOfTheme = (clips: readonly AppVideo[], theme: ClipTheme): AppVideo[] => {
+  const own = clips.filter((v) => themeOf(v) === theme);
+  return own.length > 0 ? own : clips.filter((v) => themeOf(v) === "dark");
+};
+
 /**
  * The media of one page section, by role: every registry entry used there, as the recordings of the page's language (never
  * another language's clip, #1968), in the registry's order. The page asks « the media of role R on page P »; the registry answers.
@@ -45,27 +60,29 @@ export function sectionMedia(
   locale: Locale,
   media: MediaRegistry = MEDIA_REGISTRY,
   videos: readonly AppVideo[] = APP_VIDEOS,
+  theme: ClipTheme = "dark",
 ): RoleMedia[] {
   const ids = media.media.filter((m) => m.uses.some((u) => u.page === page && u.role === role)).map((m) => m.id);
   const ofLocale = videosFor(locale, videos);
   return ids.flatMap((id) =>
-    ofLocale
-      .filter((v) => wordsId(v) === id)
-      .flatMap((video) => {
-        const frame = frameOf(video.platform);
-        if (!frame) {
-          return [];
-        }
-        return [
-          {
-            id,
-            video,
-            poster: videoUrl(video.files.poster),
-            webm: videoUrl(video.files.webm),
-            mp4: videoUrl(video.files.mp4),
-            ...frame,
-          },
-        ];
-      }),
+    clipsOfTheme(
+      ofLocale.filter((v) => wordsId(v) === id),
+      theme,
+    ).flatMap((video) => {
+      const frame = frameOf(video.platform);
+      if (!frame) {
+        return [];
+      }
+      return [
+        {
+          id,
+          video,
+          poster: videoUrl(video.files.poster),
+          webm: videoUrl(video.files.webm),
+          mp4: videoUrl(video.files.mp4),
+          ...frame,
+        },
+      ];
+    }),
   );
 }

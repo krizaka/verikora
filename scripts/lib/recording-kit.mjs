@@ -79,3 +79,6 @@ export const verifyReportSeal = async (page, address, file) => {
   await page.locator("form button[type=submit]").first().click();
   await page.getByTestId("verify-ok").waitFor({ timeout: 30_000 });
 };
+
+/** The name of a film: the dark one is `<id>-<locale>`, the light one `<id>-light-<locale>` (the site reads the theme and the language from it). */
+export const filmName = (id, theme, locale) => (theme === "light" ? `${id}-light-${locale}` : `${id}-${locale}`);

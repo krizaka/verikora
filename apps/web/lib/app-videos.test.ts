@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { APP_VIDEOS, frameOf, FRAMES, localeOf, staleVideos, videoId, videosFor, wordsId } from "./app-videos";
+import { APP_VIDEOS, frameOf, FRAMES, localeOf, staleVideos, themeOf, videoId, videosFor, wordsId } from "./app-videos";
 import { getDictionary, LOCALES } from "./i18n";
 
 const ROOT = join(__dirname, "..");
@@ -103,6 +103,24 @@ describe("the download page's videos (krizaka/.github#315)", () => {
       expect([title, lead, play, recorded, seconds].join(" ")).not.toMatch(
         /App Store|Google Play|TestFlight|disponible|available/i,
       );
+    }
+  });
+
+  it("a clip's theme is read from its flow (`binder-light-en` is light, `binder-en` is dark); the words id has neither theme nor language", () => {
+    const v = (flow: string) => ({ platform: "web", flow });
+    expect(themeOf(v("binder-en"))).toBe("dark");
+    expect(themeOf(v("binder-light-fr"))).toBe("light");
+    expect(wordsId(v("binder-light-fr"))).toBe("web-binder");
+    expect(wordsId(v("binder-fr"))).toBe("web-binder");
+  });
+
+  it("every web clip of the manifest that exists in one theme is paired with the other, in the same language", () => {
+    const web = APP_VIDEOS.filter((c) => c.platform === "web");
+    const key = (c: (typeof web)[number]) => `${wordsId(c)}:${localeOf(c)}`;
+    const lights = new Set(web.filter((c) => themeOf(c) === "light").map(key));
+    const darks = new Set(web.filter((c) => themeOf(c) === "dark").map(key));
+    for (const k of lights) {
+      expect(darks.has(k), `${k} has a light clip and no dark one`).toBe(true);
     }
   });
 });

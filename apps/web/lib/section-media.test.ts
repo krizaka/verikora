@@ -65,4 +65,40 @@ describe("section media, read by role", () => {
       expect(items[m.id]?.body, m.id).toBeTruthy();
     }
   });
+
+  describe("the clip of the page's theme", () => {
+    const THEMED = [
+      clip("web", "binder-en"),
+      clip("web", "binder-light-en"),
+      clip("web", "binder-fr"),
+      clip("web", "binder-light-fr"),
+      clip("mac", "library-fr"),
+    ];
+    const registry: MediaRegistry = {
+      media: [entry("web-binder", "home", "what"), entry("mac-library", "home", "what")],
+    };
+
+    it("picks the dark recording on the dark theme and the light one on the light theme", () => {
+      expect(sectionMedia("home", "what", "fr", registry, THEMED, "dark").map((m) => m.video.flow)).toEqual([
+        "binder-fr",
+        "library-fr",
+      ]);
+      expect(sectionMedia("home", "what", "fr", registry, THEMED, "light").map((m) => m.video.flow)).toEqual([
+        "binder-light-fr",
+        "library-fr",
+      ]);
+    });
+
+    it("keeps the words id of a themed clip (its words are shared by both themes)", () => {
+      const [light] = sectionMedia("home", "what", "en", registry, THEMED, "light");
+      expect(light?.id).toBe("web-binder");
+    });
+
+    it("never crosses languages, whatever the theme", () => {
+      for (const theme of ["dark", "light"] as const) {
+        const flows = sectionMedia("home", "what", "en", registry, THEMED, theme).map((m) => m.video.flow);
+        expect(flows.every((f) => f.endsWith("-en"))).toBe(true);
+      }
+    });
+  });
 });

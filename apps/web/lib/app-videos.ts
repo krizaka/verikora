@@ -50,8 +50,19 @@ const LOCALE_SUFFIX = /-(en|fr)$/;
 export const localeOf = (v: Pick<AppVideo, "flow">): Locale | undefined =>
   LOCALE_SUFFIX.exec(v.flow)?.[1] as Locale | undefined;
 
-/** The id of a clip's words in the messages: its id without the language. */
-export const wordsId = (v: Pick<AppVideo, "platform" | "flow">): string => videoId(v).replace(LOCALE_SUFFIX, "");
+/** The themes a clip is recorded in; a clip says `light` in its flow (`binder-light-en`), any other clip is the dark one. */
+export const CLIP_THEMES = ["dark", "light"] as const;
+export type ClipTheme = (typeof CLIP_THEMES)[number];
+const LIGHT_MARK = /-light(?=-(?:en|fr)$)/;
+
+/** The theme a clip was recorded in, read from its flow. */
+export const themeOf = (v: Pick<AppVideo, "flow">): ClipTheme => (LIGHT_MARK.test(v.flow) ? "light" : "dark");
+
+/** The id of a clip's words in the messages: its id without the theme and the language (both themes share the words). */
+export const wordsId = (v: Pick<AppVideo, "platform" | "flow">): string =>
+  videoId(v)
+    .replace(LOCALE_SUFFIX, "")
+    .replace(/-light$/, "");
 
 /** The clips of one page language (the /en page never shows a French recording, #1968). */
 export const videosFor = (locale: Locale, videos: readonly AppVideo[] = APP_VIDEOS): AppVideo[] =>

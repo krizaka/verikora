@@ -16,6 +16,7 @@ import {
   recordedClauseLines,
   sceneMedia,
 } from "./product-page";
+import { homePageData } from "./product-page-data";
 
 const WORDS = { en: en.productPage, fr: fr.productPage } as const;
 
@@ -107,5 +108,16 @@ describe("the story does not widen the page (check:overflow, krizaka-internal#46
   it("clips the story's tilted file sideways, without a scroll container", () => {
     const css = readFileSync(join(__dirname, "..", "app", "globals.css"), "utf8");
     expect(css).toMatch(/\.kz-story\s*\{[^}]*overflow-x:\s*clip/);
+  });
+
+  it.each(["en", "fr"] as const)("the %s home plays only that language's recordings, in both themes", (locale) => {
+    for (const theme of ["dark", "light"] as const) {
+      const data = homePageData(locale, { demo: () => "#", sample: "#" }, theme);
+      const urls = (data.scenes?.items ?? []).flatMap((s) => [s.poster, s.sources.webm, s.sources.mp4]).filter(Boolean);
+      expect(urls.length).toBeGreaterThan(0);
+      for (const url of urls) {
+        expect(url, `${locale}/${theme}`).toMatch(new RegExp(`-${locale}\\.[0-9a-f]{10}\\.`));
+      }
+    }
   });
 });
