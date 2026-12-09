@@ -7,6 +7,7 @@ import { ThemedProductPage } from "@/components/home/ThemedProductPage";
 import { SiteHeader } from "@/components/SiteChrome";
 import { ProductFooter } from "@/components/SiteFooter";
 import { asLocale, getDictionary } from "@/lib/i18n";
+import { awaitsLawyerReview } from "@/lib/landing";
 import { homePageData } from "@/lib/product-page-data";
 import { statusLine } from "@/lib/product-status";
 import { pageMetadata, siteJsonLd } from "@/lib/seo";
@@ -38,6 +39,14 @@ export default async function Home({ params }: Readonly<{ params: Promise<{ loca
           <p className="mx-auto max-w-[60ch] px-4 py-8 text-center text-sm text-fg-secondary" data-testid="hero-status">
             {statusLine(getDictionary(locale).landing.status)}
           </p>
+          {awaitsLawyerReview() ? (
+            <p
+              className="mx-auto max-w-[60ch] px-4 pb-8 text-center text-sm text-fg-secondary"
+              data-testid="hero-review"
+            >
+              {getDictionary(locale).landing.review}
+            </p>
+          ) : null}
         </main>
       </BarQueryRoot>
       <ProductFooter locale={locale} />

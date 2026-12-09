@@ -30,3 +30,11 @@ export function HERO_FIGURES(report: {
     found: report.findings.length,
   };
 }
+
+/** `TO_REVIEW_BY_LAWYER`: the engine's own word while a ruleset awaits a lawyer's review. */
+const AWAITING_LAWYER = "TO_REVIEW_BY_LAWYER";
+
+/** Whether the Québec ruleset of the recorded check still awaits a lawyer's review: read from the run, so the sentence disappears when the data says so. */
+export function awaitsLawyerReview(): boolean {
+  return recordedRun(HERO.run).report.reviewStatus === AWAITING_LAWYER;
+}

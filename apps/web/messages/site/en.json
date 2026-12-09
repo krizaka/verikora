@@ -51,7 +51,8 @@
     "status": {
       "label": "Status",
       "development": "In development: sign-up is closed while we test it on real Québec leases."
-    }
+    },
+    "review": "The Québec rules are written from the law and await a lawyer's review."
   },
   "stage": {
     "title": "Development version",
