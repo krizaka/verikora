@@ -15,12 +15,13 @@ import { overageBiller } from "../app/overage-biller";
 import { getAnalysis, startAnalysis } from "./analyses";
 import { type AuditVia, releaseAudit, reserveAudit } from "./billing";
 import { query } from "./db";
-import { blockingSql, documentStatus, isPhotoDocument } from "./documents";
+import { blockingSql, documentStatus, isPhotoDocument, rememberDeclaredKind } from "./documents";
 import { resolveStart } from "./flows";
 import { refuse } from "./http";
 import type { Query } from "./organisation/store";
 import { findReusableAnalysis, recordPreflight } from "./preflight-events";
 import { capsFor } from "./prices/caps";
+import { declaredKindOfRuleset } from "./rulesets";
 import { settingsFor } from "./settings/guards";
 
 /**
@@ -46,6 +47,11 @@ export async function startCheck(
     environment,
     request.studio === "compliance-check" ? request.ruleset : undefined,
   );
+  // The check that starts is the person's answer to « Quel document ? »: kept, the same file dropped again does not ask twice.
+  const declared = request.studio === "compliance-check" ? declaredKindOfRuleset(request.ruleset) : null;
+  if (declared) {
+    await rememberDeclaredKind(account.id, documentId, declared);
+  }
   const settings = await settingsFor(account.id);
   const reusable = await findReusableAnalysis(query, {
     reuseDays: settings["limits.reuseDays"].value as number,

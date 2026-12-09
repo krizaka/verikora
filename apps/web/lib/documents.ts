@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 
 import {
-  type AcceptedType,
   acceptedMimeOfKind,
+  type AcceptedType,
   type Analysis,
   ANALYSIS_STATUS,
   type AnalysisStatus,
@@ -197,6 +197,11 @@ export async function isPhotoDocument(ownerId: string, id: string): Promise<bool
     [ownerId, id],
   );
   return row?.photo ?? false;
+}
+
+/** The person's answer to « Quel document ? » is kept on a document that holds none yet, so the same file dropped again does not ask twice (krizaka-internal#3981). */
+export async function rememberDeclaredKind(ownerId: string, id: string, kind: DocumentKind): Promise<void> {
+  await query("UPDATE documents SET kind = $3 WHERE owner_id = $1 AND id = $2 AND kind = 'other'", [ownerId, id, kind]);
 }
 
 /** The kind declared on a document (« Quel document ? »): the compliance check never falls back to a lease's rules for `other`. */

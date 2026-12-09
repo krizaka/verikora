@@ -94,3 +94,15 @@ export function flowStep(rows: readonly Pick<CheckRow, "stage">[]): FlowStep {
   }
   return "result";
 }
+
+/**
+ * The same file dropped again is the stored document: the type already stored answers « Quel document ? » (krizaka-internal#3981).
+ * `other` is what an unnamed, unread file holds, so it is not an answer; a type the person names now wins.
+ */
+export function kindOnReupload(
+  requested: DocumentKind | "auto",
+  stored: { duplicate: boolean; kind: DocumentKind },
+): DocumentKind | "auto" {
+  const { kind: held } = stored;
+  return requested === "auto" && stored.duplicate && held !== "other" ? held : requested;
+}

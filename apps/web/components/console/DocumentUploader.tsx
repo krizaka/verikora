@@ -11,7 +11,7 @@ import { z } from "zod";
 
 import { useAppConfig } from "@/lib/app-config-client";
 import { groupingOffered, keepAppliesToNext, optionsShown } from "@/lib/check-flow";
-import { checkDefaults } from "@/lib/check-queue";
+import { checkDefaults, kindOnReupload } from "@/lib/check-queue";
 import { useSay } from "@/lib/i18n-client";
 import { ROUTE_STATES } from "@/lib/route-state";
 import { useRouteState } from "@/lib/use-route-state";
@@ -99,7 +99,10 @@ export function DocumentUploader({
           );
         }
         if (onUploaded) {
-          onUploaded(result.document, requested);
+          onUploaded(
+            result.document,
+            kindOnReupload(requested, { duplicate: result.duplicate, kind: result.document.kind }),
+          );
         } else {
           router.refresh();
         }
