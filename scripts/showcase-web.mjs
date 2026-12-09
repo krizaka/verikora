@@ -9,7 +9,7 @@
 //
 //   E2E_EMAIL=… E2E_PASSWORD=… node scripts/showcase-web.mjs <out-dir> [--base http://localhost:3000] [--locale en|fr] [--sign-in camera|off]
 //
-// Writes <out-dir>/web-binder-<locale>.webm and web-report-<locale>.webm (no audio is recorded) with their markers JSON (what was on
+// Writes <out-dir>/web-binder-<locale>.webm and web-report-<locale>.webm (the dark theme), and web-binder-light-<locale>.webm and web-report-light-<locale>.webm (the light one; --theme dark|light to record one) (no audio is recorded) with their markers JSON (what was on
 // screen at each step: language, error, empty state, banner, result: scripts/film-trim.mjs refuses a film they condemn), ready for the
 // app-videos action. Run it once per language, on a database seeded in that language (demo-seed --cast --locale <en|fr>).
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
@@ -17,7 +17,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 
 import { probe } from "./film-markers-lib.mjs";
-import { applyTheme, flagReader, hideEmail, themesOf } from "./lib/recording-kit.mjs";
+import { applyTheme, filmName, flagReader, hideEmail, themesOf } from "./lib/recording-kit.mjs";
 import { REPORT_DOCUMENT, reportDocumentIn } from "./lib/showcase-document.mjs";
 
 const require = createRequire(import.meta.url);
@@ -29,7 +29,7 @@ const outDir = path.resolve(args[0] ?? "showcase-web");
 const base = flag("base", "http://localhost:3000");
 const locale = flag("locale", "en");
 const signInMode = flag("sign-in", "camera");
-const [theme] = themesOf(flag("theme", "dark")); // a video is one theme; run it twice for both
+const themes = themesOf(flag("theme", "both")); // a video is one theme: each journey is recorded once per theme
 const email = process.env.E2E_EMAIL;
 const password = process.env.E2E_PASSWORD;
 if (!email || !password)
@@ -52,7 +52,7 @@ async function signIn(page, { slow }) {
 }
 
 /** Signed-in state, made off camera, for the journeys that start inside the app. */
-async function session() {
+async function session(theme) {
   const ctx = await browser.newContext({ viewport: VIEWPORT, colorScheme: theme, locale });
   await applyTheme(ctx, theme);
   const page = await ctx.newPage();
@@ -66,7 +66,7 @@ async function session() {
 const SHOWCASE_CSS = "[data-top-chrome]{display:none !important}";
 
 /** One journey = one context = one video; the file is renamed <id>-<locale>.webm in the out directory, with its markers. */
-async function record(id, act, storageState, resultSelector) {
+async function record(theme, id, act, storageState, resultSelector) {
   const ctx = await browser.newContext({
     viewport: VIEWPORT,
     colorScheme: theme,
@@ -91,7 +91,7 @@ async function record(id, act, storageState, resultSelector) {
   await mark();
   const video = page.video();
   await ctx.close();
-  const film = `${id}-${locale}`;
+  const film = filmName(id, theme, locale);
   renameSync(await video.path(), path.join(outDir, `${film}.webm`));
   writeFileSync(path.join(outDir, `${film}.markers.json`), JSON.stringify({ frames }, null, 2));
   process.stdout.write(`recorded ${film}\n`);
@@ -99,79 +99,85 @@ async function record(id, act, storageState, resultSelector) {
 
 const firstDocument = (page) => page.locator('a[href*="/app/documents/"]').first();
 
-const off = signInMode === "off" ? await session() : undefined;
+/** One pass of both journeys in one theme (the browser scheme and the stored `kz-theme` follow it). */
+async function journeys(theme) {
+  const off = signInMode === "off" ? await session(theme) : undefined;
 
-/**
- * The home lists the dossiers (collections and applicant files); the account's default collection is empty in the demo data, the demo
- * files are in the named ones. The film opens the dossier that holds the demo leases, never the first row (which may be the empty default
- * collection: the marker guard refuses an empty state, run 41185385772, and stays as strict as it was).
- */
-const DEMO_COLLECTION = /Rosemont/;
-const dossierRow = (page) =>
-  page.locator('[data-testid="home-dossiers"] a[href*="/app/library/"]').filter({ hasText: DEMO_COLLECTION }).first();
+  /**
+   * The home lists the dossiers (collections and applicant files); the account's default collection is empty in the demo data, the demo
+   * files are in the named ones. The film opens the dossier that holds the demo leases, never the first row (which may be the empty default
+   * collection: the marker guard refuses an empty state, run 41185385772, and stays as strict as it was).
+   */
+  const DEMO_COLLECTION = /Rosemont/;
+  const dossierRow = (page) =>
+    page.locator('[data-testid="home-dossiers"] a[href*="/app/library/"]').filter({ hasText: DEMO_COLLECTION }).first();
 
-await record(
-  "web-binder",
-  async (page, mark) => {
-    if (signInMode === "camera") await signIn(page, { slow: true });
-    else await page.goto(`${base}/${locale}/app`, { waitUntil: "networkidle" });
-    // The home: the dossiers, the demo leases among them.
-    await dossierRow(page).waitFor({ timeout: 30_000 });
-    await page.waitForTimeout(1800);
-    await page.mouse.wheel(0, 360);
-    await page.waitForTimeout(1600);
-    await mark();
-    // The dossier with the demo leases: its own page.
-    const row = dossierRow(page);
-    await row.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(600);
-    await row.click();
-    await page.locator('a[href*="/app/documents/"]').first().waitFor({ timeout: 30_000 });
-    await page.waitForTimeout(2600);
-    await mark();
-  },
-  off,
-  'a[href*="/app/documents/"]',
-);
+  await record(
+    theme,
+    "web-binder",
+    async (page, mark) => {
+      if (signInMode === "camera") await signIn(page, { slow: true });
+      else await page.goto(`${base}/${locale}/app`, { waitUntil: "networkidle" });
+      // The home: the dossiers, the demo leases among them.
+      await dossierRow(page).waitFor({ timeout: 30_000 });
+      await page.waitForTimeout(1800);
+      await page.mouse.wheel(0, 360);
+      await page.waitForTimeout(1600);
+      await mark();
+      // The dossier with the demo leases: its own page.
+      const row = dossierRow(page);
+      await row.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(600);
+      await row.click();
+      await page.locator('a[href*="/app/documents/"]').first().waitFor({ timeout: 30_000 });
+      await page.waitForTimeout(2600);
+      await mark();
+    },
+    off,
+    'a[href*="/app/documents/"]',
+  );
 
-const state = off ?? (await session());
-// Which document to open is looked for off camera, so the recorded film starts on its report.
-const reportPath = await (async () => {
-  const ctx = await browser.newContext({ viewport: VIEWPORT, colorScheme: "dark", locale, storageState: state });
-  const page = await ctx.newPage();
-  await page.goto(`${base}/${locale}/app`, { waitUntil: "networkidle" });
-  // The home lists dossiers, not documents (#680): open the one with the demo leases, then its first document.
-  await dossierRow(page).click();
-  await firstDocument(page).waitFor({ timeout: 30_000 });
-  // Not the first row: the dossier also holds checks that did not finish, whose page is an error state (lib/showcase-document.mjs).
-  const links = await page
-    .locator('a[href*="/app/documents/"]')
-    .evaluateAll((as) =>
-      as.map((a) => ({ href: a.getAttribute("href") ?? "", text: (a.closest("li, tr") ?? a).textContent ?? "" })),
-    );
-  const wanted = reportDocumentIn(links);
-  if (!wanted) throw new Error(`${REPORT_DOCUMENT} is not in the demo dossier: the demo data changed`);
-  await page.locator(`a[href="${wanted}"]`).first().click();
-  // The click starts a client navigation: the URL changes some time later, so wait for it (reading it at once saw the library, 29-30 Oct).
-  await page.waitForURL(/\/app\/documents\/[^/?#]+/, { timeout: 30_000 });
-  await page.waitForLoadState("networkidle");
-  const href = /\/app\/documents\/[^/?#]+/.exec(new URL(page.url()).pathname)?.[0];
-  await ctx.close();
-  if (!href) throw new Error("no document in the library: the demo data is missing");
-  return href;
-})();
-await record(
-  "web-report",
-  async (page, mark) => {
-    // The poster is the frame at 2 s (verikora#575): the film opens ON the report, not on the library it is reached from.
-    await page.goto(`${base}/${locale}${reportPath}/rapport`, { waitUntil: "networkidle" });
-    await page.waitForTimeout(2200);
-    await page.mouse.wheel(0, 320);
-    await page.waitForTimeout(2000);
-    await mark();
-  },
-  state,
-  "main h1",
-);
+  const state = off ?? (await session(theme));
+  // Which document to open is looked for off camera, so the recorded film starts on its report.
+  const reportPath = await (async () => {
+    const ctx = await browser.newContext({ viewport: VIEWPORT, colorScheme: "dark", locale, storageState: state });
+    const page = await ctx.newPage();
+    await page.goto(`${base}/${locale}/app`, { waitUntil: "networkidle" });
+    // The home lists dossiers, not documents (#680): open the one with the demo leases, then its first document.
+    await dossierRow(page).click();
+    await firstDocument(page).waitFor({ timeout: 30_000 });
+    // Not the first row: the dossier also holds checks that did not finish, whose page is an error state (lib/showcase-document.mjs).
+    const links = await page
+      .locator('a[href*="/app/documents/"]')
+      .evaluateAll((as) =>
+        as.map((a) => ({ href: a.getAttribute("href") ?? "", text: (a.closest("li, tr") ?? a).textContent ?? "" })),
+      );
+    const wanted = reportDocumentIn(links);
+    if (!wanted) throw new Error(`${REPORT_DOCUMENT} is not in the demo dossier: the demo data changed`);
+    await page.locator(`a[href="${wanted}"]`).first().click();
+    // The click starts a client navigation: the URL changes some time later, so wait for it (reading it at once saw the library, 29-30 Oct).
+    await page.waitForURL(/\/app\/documents\/[^/?#]+/, { timeout: 30_000 });
+    await page.waitForLoadState("networkidle");
+    const href = /\/app\/documents\/[^/?#]+/.exec(new URL(page.url()).pathname)?.[0];
+    await ctx.close();
+    if (!href) throw new Error("no document in the library: the demo data is missing");
+    return href;
+  })();
+  await record(
+    theme,
+    "web-report",
+    async (page, mark) => {
+      // The poster is the frame at 2 s (verikora#575): the film opens ON the report, not on the library it is reached from.
+      await page.goto(`${base}/${locale}${reportPath}/rapport`, { waitUntil: "networkidle" });
+      await page.waitForTimeout(2200);
+      await page.mouse.wheel(0, 320);
+      await page.waitForTimeout(2000);
+      await mark();
+    },
+    state,
+    "main h1",
+  );
+}
 
+for (const theme of themes) await journeys(theme);
 await browser.close();

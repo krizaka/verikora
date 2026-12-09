@@ -1,9 +1,9 @@
 import "@krizaka/ui/product-page.css";
 
-import { ProductPage } from "@krizaka/ui/product-page";
 import type { Metadata } from "next";
 
 import { BarQueryRoot } from "@/components/BarSession";
+import { ThemedProductPage } from "@/components/home/ThemedProductPage";
 import { SiteHeader } from "@/components/SiteChrome";
 import { ProductFooter } from "@/components/SiteFooter";
 import { asLocale, getDictionary } from "@/lib/i18n";
@@ -24,17 +24,17 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  */
 export default async function Home({ params }: Readonly<{ params: Promise<{ locale: string }> }>) {
   const locale = asLocale((await params).locale);
-  const data = homePageData(locale, {
-    demo: (source) => contactHref(source, locale, "business"),
-    sample: "#proof",
-  });
+  const links = { demo: (source: string) => contactHref(source, locale, "business"), sample: "#proof" };
+  // The clips follow the page's theme: one set of data per theme, the leaf below picks by the active one.
+  const dark = homePageData(locale, links, "dark");
+  const light = homePageData(locale, links, "light");
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd(locale)) }} />
       <BarQueryRoot>
         <SiteHeader locale={locale} current="home" provider={false} />
         <main id="content" data-landing>
-          <ProductPage data={data} />
+          <ThemedProductPage darkData={dark} lightData={light} />
           <p className="mx-auto max-w-[60ch] px-4 py-8 text-center text-sm text-fg-secondary" data-testid="hero-status">
             {statusLine(getDictionary(locale).landing.status)}
           </p>

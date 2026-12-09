@@ -8,7 +8,8 @@ import { HERO, SAMPLES } from "@/content/recorded-runs/samples.mjs";
 
 import type { Locale } from "./i18n";
 import { recordedRun } from "./recorded-runs";
-import { type RoleMedia, sectionMedia } from "./section-media";
+import { APP_VIDEOS, type ClipTheme } from "./app-videos";
+import { MEDIA_REGISTRY, type RoleMedia, sectionMedia } from "./section-media";
 
 const BUDGET_KEYS = [
   "hero.title",
@@ -59,9 +60,15 @@ export interface ProductPageWords {
 }
 
 /** The scenes of the page in a language: the registry's media of the scene role, one per words id. */
-export function sceneMedia(locale: Locale, page: ProductPageTemplate = PRODUCT_PAGE): RoleMedia[] {
+export function sceneMedia(
+  locale: Locale,
+  page: ProductPageTemplate = PRODUCT_PAGE,
+  theme: ClipTheme = "dark",
+): RoleMedia[] {
   const seen = new Set<string>();
-  return sectionMedia(page.page, page.sceneRole, locale).filter((m) => !seen.has(m.id) && seen.add(m.id));
+  return sectionMedia(page.page, page.sceneRole, locale, MEDIA_REGISTRY, APP_VIDEOS, theme).filter(
+    (m) => !seen.has(m.id) && seen.add(m.id),
+  );
 }
 
 const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
@@ -109,8 +116,12 @@ const DEVICE: Readonly<Record<string, DeviceKind | undefined>> = {
 };
 
 /** The scenes the page shows in a language: a registry media with its words; one without words is left out. */
-export function productScenes(locale: Locale, words: ProductPageWords["scenes"]): ProductScene[] {
-  return sceneMedia(locale).flatMap((m) => {
+export function productScenes(
+  locale: Locale,
+  words: ProductPageWords["scenes"],
+  theme: ClipTheme = "dark",
+): ProductScene[] {
+  return sceneMedia(locale, PRODUCT_PAGE, theme).flatMap((m) => {
     const said = words[m.id];
     return said
       ? [

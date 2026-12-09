@@ -1,5 +1,6 @@
 import type { ProductPageData } from "@krizaka/ui/product-page";
 
+import type { ClipTheme } from "./app-videos";
 import { BRAND_ID } from "./brand";
 import { HERO, SAMPLES } from "@/content/recorded-runs/samples.mjs";
 
@@ -19,14 +20,14 @@ export interface ProductPageLinks {
  * (`productPage`), the media from the registry (by role), the lease and its finding from the recorded run — nothing is typed here,
  * and no product's name: the template draws, the data says.
  */
-export function homePageData(locale: Locale, links: ProductPageLinks): ProductPageData {
+export function homePageData(locale: Locale, links: ProductPageLinks, theme: ClipTheme = "dark"): ProductPageData {
   const dict = getDictionary(locale);
   const w = dict.productPage;
   const finding = heroFinding();
   const title = ruleTitle(finding.ruleId, locale, finding.title);
   const reference = finding.citation ?? "";
   const lines = leaseLines(SAMPLES[HERO.run as keyof typeof SAMPLES].text, finding.evidenceSpan?.quote ?? "");
-  const scenes = productScenes(locale, w.scenes);
+  const scenes = productScenes(locale, w.scenes, theme);
   const labels = { play: w.inner.play, pause: w.inner.pause };
   return {
     brand: BRAND_ID,

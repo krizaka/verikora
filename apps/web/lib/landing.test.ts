@@ -22,7 +22,8 @@ describe("the home is the product page template, built from data (krizaka-intern
   const data = read("lib/product-page-data.ts");
 
   it("draws ProductPage and holds no words and no address: the way in is the contact form of krizaka.com (the org's builder), « Se connecter » is not the hero's action", () => {
-    expect(home).toMatch(/<ProductPage\b/);
+    expect(home).toMatch(/<ThemedProductPage\b/);
+    expect(read("components/home/ThemedProductPage.tsx")).toMatch(/<ProductPage\b/);
     expect(home).toContain('contactHref(source, locale, "business")');
     expect(home).not.toMatch(/https?:\/\//);
     expect(data).toContain('links.demo("verikora-home-hero")');
