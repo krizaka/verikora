@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 
 import {
-  type AcceptedType,
   acceptedMimeOfKind,
+  type AcceptedType,
   type Analysis,
   ANALYSIS_STATUS,
   type AnalysisStatus,

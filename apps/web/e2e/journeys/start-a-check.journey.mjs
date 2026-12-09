@@ -103,6 +103,12 @@ for (const screen of SCREENS) {
   });
 }
 
+/** The request that starts a check: `POST /api/documents/{id}`. */
+const startRequest = (page) =>
+  page.waitForRequest((r) => r.method() === "POST" && /\/api\/documents\/[^/]+$/.test(new URL(r.url()).pathname), {
+    timeout: 30_000,
+  });
+
 // krizaka-internal#3981: naming the document starts the check with no second click, and the same file dropped again is not asked twice.
 for (const locale of ["fr", "en"]) {
   test(`Eric names the document: POST /api/documents/{id} starts the check, a re-drop does not ask again (${locale})`, async ({
@@ -124,10 +130,7 @@ for (const locale of ["fr", "en"]) {
       // A text the engine cannot place, unique per run so it is never a duplicate of an earlier run's file.
       buffer: Buffer.from(`Un papier sans titre ${Date.now()} ${locale}, que Verikora ne reconnaît pas.`),
     };
-    const started = page.waitForRequest(
-      (r) => r.method() === "POST" && /\/api\/documents\/[^/]+$/.test(new URL(r.url()).pathname),
-      { timeout: 30_000 },
-    );
+    const started = startRequest(page);
     await page.locator("input[type=file]").first().setInputFiles(paper);
     const question = page.getByTestId("check-kind-question");
     await expect(question, "the question is asked for a text nobody recognised").toBeVisible({ timeout: 30_000 });
@@ -143,10 +146,7 @@ for (const locale of ["fr", "en"]) {
 
     // The same file again: its type is stored, so the page starts the check without asking.
     await page.goto(`/${locale}/app/check`);
-    const again = page.waitForRequest(
-      (r) => r.method() === "POST" && /\/api\/documents\/[^/]+$/.test(new URL(r.url()).pathname),
-      { timeout: 30_000 },
-    );
+    const again = startRequest(page);
     await page.locator("input[type=file]").first().setInputFiles(paper);
     await again;
     await expect(page.getByTestId("check-kind-question"), "the stored type is not asked again").toHaveCount(0);

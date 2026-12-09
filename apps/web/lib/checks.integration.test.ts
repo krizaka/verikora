@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { listChecks } from "./checks";
-import { declaredKindOf, rememberDeclaredKind } from "./documents";
 import { migrate, query } from "./db";
+import { declaredKindOf, rememberDeclaredKind } from "./documents";
 
 /** The Vérifications list against a real PostgreSQL: every check of the owner, newest first, with the result the library's words give it. */
 const enabled = process.env.DATABASE_IT === "1" && !!process.env.DATABASE_URL;
