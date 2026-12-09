@@ -8,9 +8,9 @@ import { AppVideoPlayer } from "@/components/download/AppVideoPlayer";
 import { SiteHeader } from "@/components/SiteChrome";
 import { ProductFooter } from "@/components/SiteFooter";
 import { frameOf, FRAMES, videoId, videosFor, videoUrl, wordsId } from "@/lib/app-videos";
-import { leaseReadingFor, leaseReadingUrl } from "@/lib/lease-reading";
 import { DOWNLOAD_STATE, DOWNLOADS, downloadState } from "@/lib/downloads";
 import { asLocale, format, getDictionary } from "@/lib/i18n";
+import { leaseReadingFor, leaseReadingUrl } from "@/lib/lease-reading";
 import { pageMetadata, siteJsonLd } from "@/lib/seo";
 import { pagePath } from "@/lib/site";
 

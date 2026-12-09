@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { getDictionary, LOCALES } from "./i18n";
-import { leaseReadingFor, parseLeaseReadings, type LeaseReading, READING_LIMITS } from "./lease-reading";
+import { type LeaseReading, leaseReadingFor, parseLeaseReadings, READING_LIMITS } from "./lease-reading";
 
 const reading = (over: Partial<LeaseReading> = {}): LeaseReading => ({
   locale: "en",
