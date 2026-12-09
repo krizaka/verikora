@@ -111,12 +111,14 @@ Moved here from AGENTS.md when it took the org template (krizaka/.github `docs/s
 
 ## 5. Storage and cost
 
-- Documents (≤ 10 MB) are kept **in the database** (`documents.content`, bytea) for the MVP: no storage service to pay
-  for or secure. Database `verikora_db` on the shared dev cluster `krizaka-dev-pg` (its own role, trusted source = the
+- Documents (≤ 10 MB) are kept in the **storage provider** the admin picks (`@krizaka/storage`, ADR-010; see « Storage (ADR-010) » below): the bytes are encrypted before they leave, the database keeps the metadata, the object key and the `provider_id`. The `documents.content` column (bytea) only holds what was kept before a provider existed. Target: Kridoc keeps the documents ([model](architecture/verikora.c4), ADR-032).
+  Database `verikora_db` on the shared dev cluster `krizaka-dev-pg` (its own role, trusted source = the
   app). Migrations are code (`lib/migrations.ts`), applied at start by `@krizaka/db`'s `migrate` under an advisory lock (key 73191, history `schema_migrations`; on `DATABASE_DIRECT_URL`).
   **One baseline** (`0001_baseline`, krizaka-internal#2044: no production yet, no history kept); a change of schema is a new entry after it, never an edit of a merged one. The configuration rows (document types, retention, screening providers, check types, compliance gates) are **code** (`lib/config-seed.ts`, idempotent, run by `migrate`). `pnpm db:rebuild` (`--yes` for a non-local host, `--cast` for the demo cast, `--write-expected` after a schema change) drops every schema, migrates from zero, seeds the configuration and checks the schema against `lib/schema-expected.json` (`lib/schema-check.ts`); CI builds a database from zero and runs the same check (`lib/db-rebuild.integration.test.ts`). Dev is rebuilt with it, never patched by hand. A nightly job of `verikora-dev` (`schema-drift`, 07:30 UTC, `deploy/schema-drift/Dockerfile`, `apps/web/scripts/schema-drift.mts`) runs the same comparison on the live dev schema and exits 1 on drift: the app-level `JOB_INVOCATION_FAILED` alert mails the owners (krizaka-internal#4881).
 - Deployed on DigitalOcean App Platform, project `verikora`, the smallest service (`apps-s-1vcpu-0.5gb`, $5/month),
   `dev.verikora.com`. Budget mode: nothing recurring above that without a written decision.
+
+- **Architecture** (ADR-027): the C1 and C2 of Verikora, current and target, are `docs/architecture/verikora.c4` (explained in `docs/architecture/README.md`); a change to the structure updates it, and `architecture.mjs --repo verikora` must print `pass`.
 
 ## 6. Checks — local first, CI always
 
@@ -194,6 +196,8 @@ These are the defects code review found most often on 2026-10-23. Check them you
 - **Default media** (avatars, banners, logos): their URLs come from the Krizaka org JSON (`@krizaka/org`: `listDefaults(kind)`, `defaultFor(kind, seed)`) — never hard-coded or bundled in this repository; a folder is never given a person (`scripts/lib/default-media.test.mjs`). [Standard](https://github.com/krizaka/.github/blob/main/docs/standards/default-media.md).
 
 ## Storage (ADR-010)
+
+The bytes of a kept document live in the storage provider, never in the database (the database keeps only older rows, `documents.content`, and each document's key and `provider_id`); § 5 says the same.
 
 Kept documents go through `@krizaka/storage` (`apps/web/lib/storage/adapter.ts` wraps its `ObjectStore` as the `DocumentFileStore` port of `@verikora/core`). Keys and signed-link shapes never change (`krizaka-storage.test.ts` proves it on an existing key). The admin picks the provider in the `storage.*` settings; encryption at rest, the vault and the region table (`regions.ts`, `where.ts`) stay here until the package ships them. No local SigV4, Bunny or endpoint copy: change the package.
 
