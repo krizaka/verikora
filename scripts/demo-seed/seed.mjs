@@ -164,9 +164,10 @@ const searchTextOf = (report) =>
   "findings" in report
     ? report.findings.flatMap((f) => [f.ruleId, f.title, f.explanation, f.evidenceSpan?.quote ?? ""]).join("\n")
     : report.signals.flatMap((s) => [s.signalId, s.observation, s.where ?? ""]).join("\n");
-const needsAttention = (report) =>
+/** The same rule as the app's `needsAttention` (apps/web/lib/documents.ts): any failed rule, whatever its severity. */
+export const needsAttention = (report) =>
   "findings" in report
-    ? report.findings.some((f) => f.verdict === "FAIL" && f.severity === "BLOCKING")
+    ? report.findings.some((f) => f.verdict === "FAIL")
     : report.signals.some((s) => s.level === "incohérent");
 
 /**
