@@ -87,6 +87,7 @@ export const CASES: Record<RouteKey, IsolationCase[]> = {
       ask: (t) => ({ params: doc(t), body: { studio: "compliance-check", jurisdiction: "QC" } }),
     },
   ],
+  "PATCH /api/documents/[id]": [{ auth: "session", ask: (t) => ({ params: doc(t), body: { name: "pris" } }) }],
   "DELETE /api/documents/[id]": [{ auth: "session", ask: (t) => ({ params: doc(t) }) }],
   "GET /api/documents/[id]/file": [{ auth: "session", ownerRead: true, ask: (t) => ({ params: doc(t) }) }],
   "GET /api/documents/[id]/redacted": [{ auth: "session", ownerRead: true, ask: (t) => ({ params: doc(t) }) }],
