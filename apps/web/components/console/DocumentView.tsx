@@ -24,6 +24,7 @@ import { z } from "zod";
 
 import type { RolesByKind } from "@/lib/check-offer";
 import { type DocumentTab } from "@/lib/console-nav";
+import { afterDeletionPath, refreshedAfterDeletion } from "@/lib/document-deletion";
 import { displayTitle } from "@/lib/document-face";
 import { useSay } from "@/lib/i18n-client";
 import type { LeaseBundle } from "@/lib/lease-bundle";
@@ -170,9 +171,13 @@ export function DocumentView({
   }).data;
   const remove = useMutation({
     mutationFn: () => krizakaFetch(`/api/documents/${initial.id}`, { method: "DELETE" }),
+    // Back to the collection it was in; the lists refresh, never the deleted document's own queries (krizaka-internal#4135).
     onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: queryKeys.documents() });
-      router.replace(`/${locale}/app`);
+      router.replace(afterDeletionPath(locale, place));
+      await client.invalidateQueries({
+        queryKey: queryKeys.documents(),
+        predicate: refreshedAfterDeletion(initial.id),
+      });
     },
   });
   const path = `/${locale}/app/documents/${initial.id}`;

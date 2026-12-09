@@ -1547,7 +1547,7 @@
       "foldersOne": "{count} dossier",
       "foldersMany": "{count} dossiers",
       "default": "Par défaut",
-      "defaultCollection": "Collection par défaut",
+      "folderDestination": "{collection} › dossier {folder}",
       "moveToDefault": "Vers la collection par défaut",
       "makeDefault": "Définir comme collection par défaut",
       "makeDefaultTitle": "Faire de « {name} » la collection par défaut",

@@ -212,6 +212,7 @@ export const AUTHORIZATION: Record<RouteKey, Access> = {
   "POST /api/documents": MEMBER,
   "GET /api/documents/[id]": MEMBER,
   "POST /api/documents/[id]": MEMBER,
+  "PATCH /api/documents/[id]": MEMBER,
   "DELETE /api/documents/[id]": MEMBER,
   "GET /api/documents/[id]/analyses/[analysisId]": MEMBER,
   "GET /api/documents/[id]/analyses/[analysisId]/grants": MEMBER,

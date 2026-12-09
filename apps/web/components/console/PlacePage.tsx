@@ -45,7 +45,10 @@ export async function PlacePage({ params, searchParams }: Readonly<Props>) {
   if (!collection || collection.library_id !== p.library) notFound();
   const folder = p.folder ? await org.ownedFolder(query, owner, p.folder).catch(() => null) : undefined;
   if (p.folder && folder?.collection_id !== collection.id) notFound();
-  const folders = await org.foldersOf(query, owner, collection.id);
+  const [folders, destinationFolders] = await Promise.all([
+    org.foldersOf(query, owner, collection.id),
+    org.ownerFolders(query, owner),
+  ]);
   const ids = (await org.browse(query, owner, { collectionId: collection.id, folderId: folder?.id, tagIds: selected }))
     .documentIds;
   const documents = await documentsByIds(owner, ids);
@@ -74,6 +77,7 @@ export async function PlacePage({ params, searchParams }: Readonly<Props>) {
       tagsByDocument={byDoc}
       folderTags={Object.fromEntries(folders.map((f) => [f.id, f.tags.map((x) => x.id)]))}
       collections={collections}
+      destinationFolders={destinationFolders}
       collectionTags={(collTags.get(collection.id) ?? []).map((x) => x.id)}
       path={libraryPath(locale, lib.id, collection.id, folder?.id)}
     />

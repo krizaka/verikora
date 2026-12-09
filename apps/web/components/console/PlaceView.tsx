@@ -37,6 +37,7 @@ export function PlaceView({
   tagsByDocument,
   folderTags,
   collections,
+  destinationFolders,
   collectionTags,
   path,
   jurisdictions,
@@ -55,6 +56,8 @@ export function PlaceView({
   tagsByDocument: Record<string, Tag[]>;
   folderTags?: Record<string, string[]>;
   collections: { id: string; name: string; avatar: CollectionAvatarData | null; libraryId?: string }[];
+  /** Every folder of the owner with its collection: where a document of this place can be moved (krizaka-internal#4135). */
+  destinationFolders: { id: string; name: string; collectionId: string }[];
   collectionTags: string[];
   path: string;
   /** The jurisdictions the account is offered: a dropped file is checked at once only when one is possible (Y4). */
@@ -137,7 +140,6 @@ export function PlaceView({
                   folders={folderOptions}
                   tags={tags}
                   current={folderTags?.[folder.id] ?? []}
-                  collectionId={collection.id}
                   afterDelete={libraryPath(locale, library.id, collection.id)}
                   afterMove={movedFolderHrefs(locale, collections, folder.id)}
                 />
@@ -191,8 +193,7 @@ export function PlaceView({
               rows={documents}
               organise={{
                 collections,
-                folders: folderOptions,
-                collectionId: collection.id,
+                folders: destinationFolders,
                 tags,
                 tagsByDocument,
               }}

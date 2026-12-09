@@ -1,4 +1,5 @@
 import { startAnalysis as startAnalysisBody } from "@verikora/core";
+import { z } from "zod";
 
 import { storeForDocument, storesOf } from "@/app/active-store";
 import { requireSession } from "@/lib/access";
@@ -8,6 +9,8 @@ import { deleteDocument, documentStorage, getDocument } from "@/lib/documents";
 import { appEnvironment } from "@/lib/env";
 import { handle, readJson } from "@/lib/http";
 import { limit } from "@/lib/limits";
+import { act } from "@/lib/organisation/api";
+import { renameDocument } from "@/lib/organisation/store";
 import { withFeatures } from "@/lib/settings/boundary";
 import { insightFeatures } from "@/lib/settings/guards";
 
@@ -50,6 +53,15 @@ export function POST(req: Request, { params }: Params) {
     return Response.json({ analysis }, { status: 202 });
   });
 }
+
+/** Renames the document (`{ name }`): the title its library shows (krizaka-internal#4135). */
+export const PATCH = (req: Request, { params }: Params) =>
+  act(req, async ({ owner, q, note }) => {
+    const id = (await params).id;
+    const document = await renameDocument(q, owner, id, (await readJson(req, z.object({ name: z.string() }))).name);
+    await note("document.renamed", { id });
+    return { document };
+  });
 
 export function DELETE(req: Request, { params }: Params) {
   return handle(async () => {

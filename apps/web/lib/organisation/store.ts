@@ -376,6 +376,32 @@ export async function placeDocument(q: Query, owner: string, documentId: string,
   ]);
 }
 
+/** Renames a document: the title the library shows (krizaka-internal#4135). Another owner's document is a 404 like an absent one. */
+export async function renameDocument(
+  q: Query,
+  owner: string,
+  id: string,
+  name: string,
+): Promise<{ id: string; title: string }> {
+  await owned(q, "document", owner, id);
+  return one(
+    q<{ id: string; title: string }>(
+      "UPDATE documents SET title = $3 WHERE owner_id = $1 AND id = $2 RETURNING id, title",
+      [owner, id, requiredName(name)],
+    ),
+    "document",
+  );
+}
+
+/** Every folder of the owner with its collection: a document can be moved into a folder of any collection (krizaka-internal#4135). */
+export const ownerFolders = (q: Query, owner: string) =>
+  q<{ id: string; name: string; collectionId: string }>(
+    `SELECT f.id, f.name, f.collection_id AS "collectionId"
+       FROM folders f JOIN collections c ON c.id = f.collection_id JOIN libraries l ON l.id = c.library_id
+      WHERE l.owner_id = $1 ORDER BY lower(f.name), f.id`,
+    [owner],
+  );
+
 // ── reading a place ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Where a document sits, for the way back from its page: its library and collection (the default one unless placed by hand) — null for another owner's document. */

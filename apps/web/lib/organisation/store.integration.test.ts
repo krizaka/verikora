@@ -140,6 +140,40 @@ describe.runIf(enabled)("organisation (ADR-0007)", () => {
     });
   });
 
+  it("lists every folder of the owner with its collection, so a document can go into a folder of another collection (krizaka-internal#4135)", async () => {
+    const owner = await account();
+    const stranger = await account();
+    const lib = await org.ensureLibrary(query, owner, "L");
+    const c1 = await org.createCollection(query, owner, lib.id, "QA2 Collection A");
+    const c2 = await org.createCollection(query, owner, lib.id, "QA2 Collection B");
+    const fb = await org.createFolder(query, owner, c2.id, "QA2 Dossier B");
+    const fa = await org.createFolder(query, owner, c1.id, "a");
+    const otherLib = await org.ensureLibrary(query, stranger, "S");
+    await org.createFolder(query, stranger, (await org.createCollection(query, stranger, otherLib.id, "S")).id, "s");
+    expect(await org.ownerFolders(query, owner)).toEqual([
+      { id: fa.id, name: "a", collectionId: c1.id },
+      { id: fb.id, name: "QA2 Dossier B", collectionId: c2.id },
+    ]);
+    const d = await doc(owner);
+    await org.placeDocument(query, owner, d, { collectionId: c1.id, folderId: null });
+    await org.placeDocument(query, owner, d, { collectionId: c2.id, folderId: fb.id });
+    expect(await where(d)).toEqual({ collection_id: c2.id, folder_id: fb.id });
+  });
+
+  it("renames a document of its owner, a clean name only, and nobody else's (krizaka-internal#4135)", async () => {
+    const owner = await account();
+    const d = await doc(owner);
+    expect(await org.renameDocument(query, owner, d, "  Bail   Runway 2026 ")).toEqual({
+      id: d,
+      title: "Bail Runway 2026",
+    });
+    const [row] = await query<{ title: string }>("SELECT title FROM documents WHERE id = $1", [d]);
+    expect(row?.title).toBe("Bail Runway 2026");
+    await expect(org.renameDocument(query, owner, d, "   ")).rejects.toMatchObject({ status: 400 });
+    await expect(org.renameDocument(query, await account(), d, "x")).rejects.toMatchObject({ status: 404 });
+    await expect(org.renameDocument(query, owner, "not-an-id", "x")).rejects.toMatchObject({ status: 404 });
+  });
+
   it("refuses a duplicate name in the same place", async () => {
     const owner = await account();
     const lib = await org.ensureLibrary(query, owner, "L");
