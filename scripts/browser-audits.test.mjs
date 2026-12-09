@@ -12,6 +12,7 @@ const RECORDERS = new Set([
   "scripts/landing-journey.mjs",
   "scripts/landing-take.mjs",
   "scripts/record-krizaka-review.mjs",
+  "scripts/record-landlord-demo.mjs",
   "scripts/showcase-web.mjs",
 ]);
 

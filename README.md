@@ -114,11 +114,12 @@ Unit tests (`pnpm test`), the page audit (`scripts/check-app-pages.mjs`) and the
 
 Scripts a person runs by hand (ADR-026: nothing runs unlisted). Each opens with a header that says why, how to run it and who owns it. The shared pieces they import (`scripts/lib/take.mjs`, `scripts/lib/check-selectors.mjs`, `scripts/lib/shot.mjs`) are tested libraries, not tools.
 
-| Script                              | What it does                                                                       |
-| :---------------------------------- | :--------------------------------------------------------------------------------- |
-| `scripts/landing-take.mjs`          | records the landing's journey (« Du fichier au constat ») as one phone take on dev |
-| `scripts/record-krizaka-review.mjs` | records the narrated « Krizaka reviews its own documents » walkthrough on dev      |
-| `scripts/record-packs.mjs`          | records one real Sovkora run per Québec ruleset into apps/web/content/pack-proofs/ |
+| Script                              | What it does                                                                                 |
+| :---------------------------------- | :------------------------------------------------------------------------------------------- |
+| `scripts/landing-take.mjs`          | records the landing's journey (« Du fichier au constat ») as one phone take on dev           |
+| `scripts/record-krizaka-review.mjs` | records the narrated « Krizaka reviews its own documents » walkthrough on dev                |
+| `scripts/record-landlord-demo.mjs`  | records the three-minute reading of the sample lease, landlord side, with EN and FR captions |
+| `scripts/record-packs.mjs`          | records one real Sovkora run per Québec ruleset into apps/web/content/pack-proofs/           |
 
 ## Demo (the persona Éric) and the phone's Maestro flows
 
