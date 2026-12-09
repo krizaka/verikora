@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
   checkNoPricingLinks,
+  checkVideoLanguages,
   checkRoutes,
   exportDirOf,
   GUARD_BIN,
@@ -147,5 +148,26 @@ describe("the shared export guard", () => {
   it("is green on a clean export", async () => {
     writeFileSync(join(inside, "fr/index.html"), "<html><p>Hello</p></html>");
     expect((await guard(inside)).status).toBe(0);
+  });
+});
+
+describe("the videos of the exported pages (krizaka-internal#6072)", () => {
+  const cdn = "https://cdn.example/sites/verikora/download";
+  const page = (...stems: string[]) =>
+    stems.map((s) => `<source src="${cdn}/${s}.0412e33b24.webm"/><img src="${cdn}/${s}.5af1f6e714.jpg"/>`).join("");
+
+  it("passes when every video of /fr ends -fr and of /en ends -en, in either theme", () => {
+    put("fr/index.html", page("web-binder-fr", "web-binder-light-fr"));
+    put("en/index.html", page("web-binder-en", "web-binder-light-en"));
+    expect(checkVideoLanguages(dir)).toEqual([]);
+  });
+
+  it("names the French clip on the English page and the English clip on the French page", () => {
+    put("en/index.html", page("web-binder-fr"));
+    put("fr/docs/index.html", page("web-report-en"));
+    expect(checkVideoLanguages(dir)).toEqual([
+      "video not in the page language in en/index.html: web-binder-fr",
+      "video not in the page language in fr/docs/index.html: web-report-en",
+    ]);
   });
 });

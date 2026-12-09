@@ -50,6 +50,23 @@ export function checkNoPricingLinks(dir) {
     );
 }
 
+const LANGUAGES = ["fr", "en"];
+const VIDEO_SRC = /\/([\w-]+)\.[0-9a-f]+\.(?:webm|mp4|jpg)\b/g;
+
+/** Every recording on a page of /fr ends `-fr`, on a page of /en ends `-en`: a clip is never shown in the other language (krizaka-internal#6072). */
+export function checkVideoLanguages(dir) {
+  const problems = [];
+  for (const file of files(dir).filter((f) => f.endsWith(".html"))) {
+    const rel = relative(dir, file).replaceAll("\\", "/");
+    const language = LANGUAGES.find((l) => rel.startsWith(`${l}/`) || rel === `${l}.html`);
+    if (!language) continue;
+    const stems = new Set([...readFileSync(file, "utf8").matchAll(VIDEO_SRC)].map((m) => m[1]));
+    for (const stem of stems)
+      if (!stem.endsWith(`-${language}`)) problems.push(`video not in the page language in ${rel}: ${stem}`);
+  }
+  return problems;
+}
+
 /** The export folder named on the command line, bounded to the app: a path that leaves it is refused, never read. */
 export function exportDirOf(arg, appDir) {
   const dir = resolve(appDir, arg ?? "out-public");
@@ -77,7 +94,7 @@ export function guardArgs(dir, orgModule) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const dir = exportDirOf(process.argv[2], appDir);
-  const problems = [...checkRoutes(dir), ...checkNoPricingLinks(dir)];
+  const problems = [...checkRoutes(dir), ...checkNoPricingLinks(dir), ...checkVideoLanguages(dir)];
   if (problems.length) {
     console.error(problems.map((p) => `✗ ${p}`).join("\n"));
     process.exit(1);
