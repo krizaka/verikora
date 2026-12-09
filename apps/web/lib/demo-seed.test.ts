@@ -6,6 +6,7 @@ import { CAST_MEMBER } from "../../../scripts/demo-seed/cast.mjs";
 import {
   assertNotProduction,
   collectionWords,
+  needsAttention,
   PERSONAS,
   SEEDED_INPUTS as SEED_MARKER,
   seededReport,
@@ -68,6 +69,21 @@ describe("the demo seed", () => {
           : report.signals?.some((s: { level: string }) => s.level === "incohérent");
       expect(flagged, id).toBe(doc.flaw !== null);
     }
+  });
+
+  it("reports INVOICE-TOTAL-MISMATCH on the seeded invoice with a wrong total (seed 7), and asks for attention", async () => {
+    const doc = await generateDocument("facture-2026-04-total-faux", 7);
+    expect(doc.findings.map((f: { code: string }) => f.code)).toEqual(["INVOICE-TOTAL-MISMATCH"]);
+    const report = seededReport(doc);
+    expect(report.signals.map((s: { signalId: string }) => s.signalId)).toEqual(["INVOICE-TOTAL-MISMATCH"]);
+    expect(needsAttention(report)).toBe(true);
+  });
+
+  it("asks for attention on any failed rule, like the app: never « Vérifié » over « À regarder » items", () => {
+    const finding = (severity: string, verdict: string) => ({ findings: [{ verdict, severity }] });
+    expect(needsAttention(finding("MAJOR", "FAIL"))).toBe(true);
+    expect(needsAttention(finding("ADVISORY", "FAIL"))).toBe(true);
+    expect(needsAttention(finding("BLOCKING", "PASS"))).toBe(false);
   });
 
   it("stamps every document and report from the injected clock, one minute apart, never from the database's own clock (#641)", async () => {
