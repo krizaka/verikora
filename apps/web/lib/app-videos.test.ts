@@ -57,6 +57,17 @@ describe("the download page's videos (krizaka/.github#315)", () => {
     expect(frameOf("tv")).toBeUndefined();
   });
 
+  // verikora#6072: the light home must play a light app recording, so every web flow is recorded in both themes, in each language.
+  it.each(LOCALES)("every web flow of the manifest has a dark and a light recording in %s", (locale) => {
+    const web = APP_VIDEOS.filter((v) => v.platform === "web" && localeOf(v) === locale);
+    const words = new Set(web.map(wordsId));
+    expect(words.size).toBeGreaterThan(0);
+    for (const id of words) {
+      const themes = web.filter((v) => wordsId(v) === id).map(themeOf);
+      expect(themes.sort(), `${locale}: ${id}`).toEqual(["dark", "light"]);
+    }
+  });
+
   it.each(LOCALES)("%s shows only its own language's clips", (locale) => {
     const shown = videosFor(locale);
     for (const v of shown) {
