@@ -12,7 +12,10 @@ vi.mock("../session", async (orig) => ({
   ...(await orig<typeof import("../session")>()),
   resolveSession: async () => state.session,
 }));
-vi.mock("../audit", () => ({ audit: async () => undefined }));
+vi.mock("../audit", async (orig) => ({
+  ...(await orig<typeof import("../audit")>()),
+  audit: async () => undefined,
+}));
 vi.mock("../db", () => ({
   query: async (text: string) => {
     state.calls.push(text);
@@ -72,5 +75,15 @@ describe("the organisation routes", () => {
     const res = await PUT(json("PUT", { collectionId: null }), ctx("nope"));
     expect(res.status).toBe(404);
     expect(state.calls.some((c) => c.includes("UPDATE documents"))).toBe(false);
+  });
+
+  it("a document is renamed by its owner only, with a name (krizaka-internal#4135)", async () => {
+    const { PATCH } = await import("../../app/api/documents/[id]/route");
+    expect((await PATCH(json("PATCH", {}), ctx())).status).toBe(400);
+    const absent = await PATCH(json("PATCH", { name: "Bail Runway" }), ctx());
+    expect(absent.status).toBe(404);
+    expect(state.calls.some((c) => c.includes("UPDATE documents"))).toBe(false);
+    state.session = null;
+    expect((await PATCH(json("PATCH", { name: "Bail Runway" }), ctx())).status).toBe(401);
   });
 });

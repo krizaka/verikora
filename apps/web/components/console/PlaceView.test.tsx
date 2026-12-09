@@ -56,6 +56,7 @@ const render = (props: Props = {}, locale: "en" | "fr" = "fr") =>
           view={parseLibraryView({})}
           tagsByDocument={{}}
           collections={[{ id: "c1", name: "Rosemont", avatar: null }]}
+          destinationFolders={[]}
           collectionTags={[]}
           path={PATH}
           {...props}

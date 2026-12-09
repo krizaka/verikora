@@ -22,11 +22,18 @@ import { CollectionAvatar } from "@/components/console/CollectionAvatar";
 import { useAppConfig } from "@/lib/app-config-client";
 import { errorKey } from "@/lib/client";
 import { useSay } from "@/lib/i18n-client";
+import { documentDestinations, placementOf } from "@/lib/organisation/destinations";
 import { TAG_COLORS, type TagColor } from "@/lib/organisation/rules";
 import { KIND } from "@/lib/workspace/decl";
 
 /** The creating, renaming, moving, tagging and deleting of the organisation (ADR-0007): each a call to its route, then the page refreshes. */
-export type Option = { id: string; name: string; avatar?: CollectionAvatarData | null; libraryId?: string };
+export type Option = {
+  id: string;
+  name: string;
+  avatar?: CollectionAvatarData | null;
+  libraryId?: string;
+  collectionId?: string;
+};
 export type TagOption = Option & { color: TagColor };
 
 const nameForm = createKrizakaForm({
@@ -293,7 +300,11 @@ export type ItemKind = (typeof ITEM_KIND)[keyof typeof ITEM_KIND];
 
 /** The menu's entries, in order, with the kinds each applies to and its message: one list, one loop. */
 const MENU = [
-  { action: "rename", label: "organisation.rename", kinds: [ITEM_KIND.collection, ITEM_KIND.folder] },
+  {
+    action: "rename",
+    label: "organisation.rename",
+    kinds: [ITEM_KIND.collection, ITEM_KIND.folder, ITEM_KIND.document],
+  },
   { action: "move", label: "organisation.move", kinds: [ITEM_KIND.collection, ITEM_KIND.folder, ITEM_KIND.document] },
   {
     action: "tags",
@@ -308,7 +319,8 @@ type Action = (typeof MENU)[number]["action"];
 
 /**
  * The menu of a collection, a folder or a document: rename, move, edit tags, delete. A deletion always asks what becomes of
- * the files. `collections` and `folders` are the destinations (the folders of the item's collection); `tags` the owner's tags.
+ * the files. `collections` and `folders` are the destinations (a folder's or a collection's: the folders of its collection; a
+ * document's: every folder of the owner, each with its `collectionId`); `tags` the owner's tags.
  */
 export function ItemMenu({
   kind,
@@ -320,7 +332,6 @@ export function ItemMenu({
   folders = [],
   tags = [],
   current = [],
-  collectionId = null,
   afterDelete,
   afterMove,
 }: Readonly<{
@@ -333,7 +344,6 @@ export function ItemMenu({
   folders?: Option[];
   tags?: TagOption[];
   current?: string[];
-  collectionId?: string | null;
   afterDelete?: string;
   afterMove?: Record<string, string>;
 }>) {
@@ -377,7 +387,6 @@ export function ItemMenu({
           api={api}
           collections={collections}
           folders={folders}
-          collectionId={collectionId}
           onClose={close}
           after={afterMove}
         />
@@ -410,7 +419,6 @@ function MoveDialog({
   api,
   collections,
   folders,
-  collectionId,
   onClose,
   after,
 }: Readonly<{
@@ -419,7 +427,6 @@ function MoveDialog({
   api: string;
   collections: Option[];
   folders: Option[];
-  collectionId: string | null;
   onClose: () => void;
   after?: Record<string, string>;
 }>) {
@@ -429,28 +436,20 @@ function MoveDialog({
     async (to) => {
       if (kind === "collection") return krizakaFetch(api, { method: "PATCH", json: { libraryId: to } });
       if (kind === "folder") return krizakaFetch(api, { method: "PATCH", json: { collectionId: to } });
-      const [c, f] = to.split("|");
-      return krizakaFetch(`${api}/placement`, {
-        method: "PUT",
-        json: { collectionId: c === DEFAULT ? null : c, folderId: f && f !== ROOT ? f : null },
-      });
+      return krizakaFetch(`${api}/placement`, { method: "PUT", json: placementOf(to) });
     },
     onClose,
     (to) => after?.[to] ?? null,
   );
-  // A document goes to a collection (its root) or to a folder of its own collection; a folder to another collection.
+  // A document goes to any collection (its root) or any folder of the owner (krizaka-internal#4135); a folder to another collection.
   const options: Option[] =
     kind === "document"
-      ? [
-          { id: `${DEFAULT}|`, name: say("organisation.defaultCollection") },
-          ...collections.map((c) => ({ id: `${c.id}|${ROOT}`, name: c.name })),
-          ...(collectionId
-            ? folders.map((f) => ({
-                id: `${collectionId}|${f.id}`,
-                name: `${say("organisation.foldersIn")}: ${f.name}`,
-              }))
-            : []),
-        ]
+      ? documentDestinations(collections, folders).map((d) => ({
+          id: d.value,
+          name: d.folder
+            ? say("organisation.folderDestination", { collection: d.collection, folder: d.folder })
+            : d.collection,
+        }))
       : collections.filter((c) => c.id !== id);
   return (
     <Frame open onOpenChange={onClose} title={say("organisation.move")}>

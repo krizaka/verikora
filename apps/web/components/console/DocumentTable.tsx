@@ -139,7 +139,6 @@ function documentColumns(
                   name={d.title}
                   collections={organise.collections}
                   folders={organise.folders}
-                  collectionId={organise.collectionId}
                   tags={organise.tags}
                   current={(organise.tagsByDocument[d.id] ?? []).map((t) => t.id)}
                 />
@@ -157,11 +156,10 @@ export interface Bookmarks {
   byDocument: Record<string, TagOption[]>;
 }
 
-/** What the row menu needs to move and tag a document: the destinations, the owner's tags and each document's own. */
+/** What the row menu needs to move and tag a document: the destinations (every folder of the owner, with its collection), the owner's tags and each document's own. */
 export interface Organise {
   collections: Option[];
   folders: Option[];
-  collectionId: string | null;
   tags: TagOption[];
   tagsByDocument: Record<string, TagOption[]>;
 }
