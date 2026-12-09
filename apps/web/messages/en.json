@@ -54,6 +54,11 @@
         "started": "Check started",
         "refused": "Not started: {reason}"
       },
+      "duplicate": {
+        "message": "This file is already in your library (dropped on {date})",
+        "open": "Open the existing report",
+        "recheck": "Check it again"
+      },
       "openReport": "Open the report",
       "catalogue": {
         "title": "The checks",

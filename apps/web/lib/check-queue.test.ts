@@ -4,6 +4,7 @@ import {
   CHECK_STAGES,
   checkDefaults,
   checkRows,
+  eventForUpload,
   FLOW_STEPS,
   flowStep,
   kindOnReupload,
@@ -28,7 +29,7 @@ describe("the defaults, named before the drop (Errata 6)", () => {
 describe("the queue's rows", () => {
   const doc = (id: string) => ({ id, filename: `${id}.pdf` });
   it("move through words, never a bare bar: every stage has its own message", () => {
-    expect(CHECK_STAGES).toEqual(["reading", "starting", "asking", "started", "refused"]);
+    expect(CHECK_STAGES).toEqual(["reading", "starting", "asking", "started", "refused", "duplicate"]);
   });
   it("a confident kind starts on the drop; an uncertain one asks, for that file only; a refusal keeps its code", () => {
     let rows = checkRows([], { type: "landed", document: doc("a") });
@@ -101,5 +102,23 @@ describe("the same file again (krizaka-internal#3981): a type already stored is 
   });
   it("never reuses the kind of a new file: it was chosen by the engine's reading", () => {
     expect(kindOnReupload("auto", { duplicate: false, kind: "lease" })).toBe("auto");
+  });
+});
+
+describe("a file already stored (krizaka-internal#3986): the person is told and chooses, the old report never opens by itself", () => {
+  const stored = { id: "d1", filename: "bail.pdf", createdAt: "2026-11-03T15:00:00.000Z" };
+  it("lands as a duplicate row that keeps when it was stored", () => {
+    const rows = checkRows([], { type: "duplicate", document: stored });
+    expect(rows).toEqual([
+      { id: "d1", filename: "bail.pdf", stage: "duplicate", refused: null, storedAt: "2026-11-03T15:00:00.000Z" },
+    ]);
+  });
+  it("reads the `duplicate` answer of POST /api/documents: true asks, false lands as before", () => {
+    expect(eventForUpload(stored, true)).toEqual({ type: "duplicate", document: stored });
+    expect(eventForUpload(stored, false)).toEqual({ type: "landed", document: stored });
+  });
+  it("waits for the choice: checking again moves it to starting", () => {
+    const rows = checkRows(checkRows([], { type: "duplicate", document: stored }), { type: "picked", id: "d1" });
+    expect(rows[0]?.stage).toBe("starting");
   });
 });

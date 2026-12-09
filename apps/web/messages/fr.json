@@ -54,6 +54,11 @@
         "started": "Vérification lancée",
         "refused": "Non lancée : {reason}"
       },
+      "duplicate": {
+        "message": "Ce fichier est déjà dans votre bibliothèque (déposé le {date})",
+        "open": "Ouvrir le rapport existant",
+        "recheck": "Vérifier à nouveau"
+      },
       "openReport": "Ouvrir le rapport",
       "catalogue": {
         "title": "Les vérifications",

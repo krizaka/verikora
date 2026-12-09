@@ -9,6 +9,7 @@ import { I18nProvider } from "@/lib/i18n-client";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
+import { formatDate } from "./format";
 import { CheckQueue, CheckView, FlowSteps, KindQuestion } from "./CheckView";
 
 vi.mock("next/navigation", () => ({
@@ -133,6 +134,32 @@ describe("the queue: one row per file, its stage in words (verikora#326, P9)", (
     expect(html).toContain('href="/fr/app/documents/a/rapport"');
     expect(html).toContain('href="/fr/app/documents/b/rapport?refused=PAYWALL"');
     expect(html).not.toContain('href="/fr/app/documents/c/rapport"');
+  });
+});
+
+describe("a duplicate drop (krizaka-internal#3986): « déjà dans votre bibliothèque », the choice to open or check again", () => {
+  const row = {
+    id: "d1",
+    filename: "bail.pdf",
+    stage: "duplicate",
+    refused: null,
+    storedAt: "2026-11-03T15:00:00.000Z",
+  } as never;
+  for (const locale of ["fr", "en"] as const) {
+    it(`says the file is already stored, with its date, and offers both choices (${locale})`, () => {
+      const m = MESSAGES[locale].console.check;
+      const html = wrap(<CheckQueue rows={[row]} onPick={() => {}} onRecheck={() => {}} />, locale);
+      const date = formatDate("2026-11-03T15:00:00.000Z", locale);
+      expect(readable(html)).toContain(m.duplicate.message.replace("{date}", date));
+      expect(html).toContain('data-testid="duplicate-choice"');
+      expect(html).toContain('href="/' + locale + '/app/documents/d1/rapport"');
+      expect(readable(html)).toContain(m.duplicate.open);
+      expect(readable(html)).toContain(m.duplicate.recheck);
+    });
+  }
+  it("states the exact wording of the ticket", () => {
+    expect(fr.console.check.duplicate.message).toBe("Ce fichier est déjà dans votre bibliothèque (déposé le {date})");
+    expect(en.console.check.duplicate.message).toBe("This file is already in your library (dropped on {date})");
   });
 });
 

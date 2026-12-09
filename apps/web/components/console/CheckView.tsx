@@ -1,6 +1,7 @@
 "use client";
 
 import { BillingIcon, EditIcon, HomeIcon, MoreIcon } from "@krizaka/icons";
+import { Button } from "@krizaka/ui/button";
 import { ChoiceCards } from "@krizaka/ui/account-settings";
 import { List } from "@krizaka/ui/list";
 import { PageHeader } from "@krizaka/ui/page-header";
@@ -12,7 +13,15 @@ import { useEffect, useReducer, useRef } from "react";
 
 import { useAppConfig } from "@/lib/app-config-client";
 import { type CatalogueItem, checkHref } from "@/lib/check-catalogue";
-import { type CheckRow, checkRows, FLOW_STEPS, flowStep, opensAtOnce, reportHref } from "@/lib/check-queue";
+import {
+  type CheckRow,
+  checkRows,
+  eventForUpload,
+  FLOW_STEPS,
+  flowStep,
+  opensAtOnce,
+  reportHref,
+} from "@/lib/check-queue";
 import { checksTabHref, CONSOLE_ROUTES } from "@/lib/console-nav";
 import type { CreditsFigure } from "@/lib/home-b2";
 import { useSay } from "@/lib/i18n-client";
@@ -21,6 +30,7 @@ import { useRouteState } from "@/lib/use-route-state";
 
 import { CheckCatalogue, CheckPlanStrip } from "./CheckCatalogue";
 import { DocumentUploader } from "./DocumentUploader";
+import { formatDate } from "./format";
 import { startIfSure } from "./start-check";
 
 const ICONS: Record<DocumentKind, typeof HomeIcon> = {
@@ -65,15 +75,22 @@ export function KindQuestion({
 export function CheckQueue({
   rows,
   onPick,
+  onRecheck,
   questions = true,
 }: Readonly<{
   rows: readonly CheckRow[];
   onPick: (row: CheckRow, kind: DocumentKind) => void;
+  /** « Check it again » on a file already stored; without it a duplicate row only offers its report. */
+  onRecheck?: (row: CheckRow) => void;
   /** False when the page asks « Which document? » itself, above the drop, in view (krizaka-internal#1899). */
   questions?: boolean;
 }>) {
   const { say, locale } = useSay();
   if (!rows.length) return null;
+  const describe = (r: CheckRow) => {
+    if (r.stage === "duplicate") return say("check.duplicate.message", { date: formatDate(r.storedAt, locale) });
+    return say(`check.stages.${r.stage}`, r.refused ? { reason: say(`errors.${r.refused}`) } : undefined);
+  };
   const linked = (r: CheckRow) => r.stage === "started" || r.stage === "refused";
   return (
     <div className="flex flex-col gap-4" data-testid="check-queue">
@@ -84,7 +101,7 @@ export function CheckQueue({
         chevrons
         row={(r) => ({
           title: r.filename,
-          description: say(`check.stages.${r.stage}`, r.refused ? { reason: say(`errors.${r.refused}`) } : undefined),
+          description: describe(r),
           ...(linked(r) ? { href: reportHref(locale, r) } : {}),
         })}
       />
@@ -92,6 +109,23 @@ export function CheckQueue({
         .filter((r) => r.stage === "asking")
         .map((r) => (
           <KindQuestion key={r.id} filename={r.filename} onPick={(kind) => onPick(r, kind)} />
+        ))}
+      {rows
+        .filter((r) => r.stage === "duplicate")
+        .map((r) => (
+          <div key={r.id} className="flex flex-wrap items-center gap-4 text-sm" data-testid="duplicate-choice">
+            <Link
+              className="font-semibold text-fg-accent underline-offset-2 hover:underline"
+              href={reportHref(locale, r)}
+            >
+              {say("check.duplicate.open")}
+            </Link>
+            {onRecheck ? (
+              <Button size="md" variant="secondary" onClick={() => onRecheck(r)}>
+                {say("check.duplicate.recheck")}
+              </Button>
+            ) : null}
+          </div>
         ))}
     </div>
   );
@@ -163,9 +197,19 @@ export function CheckView({
     if (opensAtOnce(dropped.current) && (outcome.started || outcome.refused || requested !== "auto"))
       router.push(reportHref(locale, { id, refused: outcome.refused }));
   };
-  const landed = (document: { id: string; filename: string }, requested: DocumentKind | "auto") => {
-    dispatch({ type: "landed", document });
+  const landed = (
+    document: { id: string; filename: string; createdAt: string },
+    requested: DocumentKind | "auto",
+    duplicate = false,
+  ) => {
+    // The same file already stored: told, then the person chooses; its old report never opens by itself (krizaka-internal#3986).
+    dispatch(eventForUpload(document, duplicate));
+    if (duplicate) return;
     void follow(document.id, requested);
+  };
+  const recheck = (row: CheckRow) => {
+    dispatch({ type: "picked", id: row.id });
+    void follow(row.id, kindRef.current).then(() => router.push(reportHref(locale, { id: row.id, refused: null })));
   };
   const asking = rows.filter((r) => r.stage === "asking");
   const pick = (row: CheckRow, chosen: DocumentKind) => {
@@ -218,7 +262,7 @@ export function CheckView({
               <KindQuestion filename={r.filename} onPick={(kind) => pick(r, kind)} />
             </div>
           ))}
-          <CheckQueue rows={rows} onPick={pick} questions={false} />
+          <CheckQueue rows={rows} onPick={pick} onRecheck={recheck} questions={false} />
         </div>
         {catalogue.length ? <CheckCatalogue items={catalogue} /> : null}
       </div>

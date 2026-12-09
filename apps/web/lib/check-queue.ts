@@ -17,7 +17,7 @@ export function checkDefaults({ keep, keepOff }: { keep: boolean; keepOff: boole
 }
 
 /** A row's stages, each said in words (`check.stages.<stage>`): progress is never a bare bar, and stays read under reduced motion. */
-export const CHECK_STAGES = ["reading", "starting", "asking", "started", "refused"] as const;
+export const CHECK_STAGES = ["reading", "starting", "asking", "started", "refused", "duplicate"] as const;
 export type CheckStage = (typeof CHECK_STAGES)[number];
 
 export interface CheckRow {
@@ -26,6 +26,8 @@ export interface CheckRow {
   stage: CheckStage;
   /** The engine's refusal (a code the report tab says), when it refused. */
   refused: string | null;
+  /** When the same file was first stored (a `duplicate` row): the report is never opened before the person chooses. */
+  storedAt?: string;
 }
 
 export type CheckEvent =
@@ -36,6 +38,7 @@ export type CheckEvent =
       outcome: { started: boolean; refused: string | null };
       requested: DocumentKind | "auto";
     }
+  | { type: "duplicate"; document: { id: string; filename: string; createdAt: string } }
   | { type: "picked"; id: string };
 
 const stageOf = (
@@ -54,6 +57,19 @@ export function checkRows(rows: readonly CheckRow[], event: CheckEvent): CheckRo
       return rows.some((r) => r.id === event.document.id)
         ? [...rows]
         : [...rows, { id: event.document.id, filename: event.document.filename, stage: "reading", refused: null }];
+    case "duplicate":
+      return rows.some((r) => r.id === event.document.id)
+        ? [...rows]
+        : [
+            ...rows,
+            {
+              id: event.document.id,
+              filename: event.document.filename,
+              stage: "duplicate",
+              refused: null,
+              storedAt: event.document.createdAt,
+            },
+          ];
     case "outcome":
       return rows.map((r) =>
         r.id === event.id
@@ -64,6 +80,12 @@ export function checkRows(rows: readonly CheckRow[], event: CheckEvent): CheckRo
       return rows.map((r) => (r.id === event.id ? { ...r, stage: "starting" } : r));
   }
 }
+
+/** The answer of `POST /api/documents` as a row event: `duplicate: true` (the same sha256 is stored) asks the person, it never starts or opens the old report. */
+export const eventForUpload = (
+  document: { id: string; filename: string; createdAt: string },
+  duplicate: boolean,
+): CheckEvent => ({ type: duplicate ? "duplicate" : "landed", document });
 
 /** A single file opens its report as soon as it is under way; with several, each row links to its own. */
 export const opensAtOnce = (dropped: number): boolean => dropped === 1;
