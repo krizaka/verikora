@@ -12,10 +12,23 @@ interface Props {
   height: number;
   play: string;
   label: string;
+  /** Subtitle files (WebVTT), one per language; the one of `defaultLang` is on at the start. */
+  captions?: { lang: string; label: string; src: string }[];
+  defaultLang?: string;
 }
 
 /** The poster first; the player is only created when asked (nothing is downloaded before), in a box of the same size. */
-export function AppVideoPlayer({ poster, webm, mp4, width, height, play, label }: Readonly<Props>) {
+export function AppVideoPlayer({
+  poster,
+  webm,
+  mp4,
+  width,
+  height,
+  play,
+  label,
+  captions = [],
+  defaultLang,
+}: Readonly<Props>) {
   const [on, setOn] = useState(false);
   return (
     <div
@@ -35,6 +48,16 @@ export function AppVideoPlayer({ poster, webm, mp4, width, height, play, label }
         >
           <source src={webm} type="video/webm" />
           <source src={mp4} type="video/mp4" />
+          {captions.map((c) => (
+            <track
+              key={c.lang}
+              kind="subtitles"
+              src={c.src}
+              srcLang={c.lang}
+              label={c.label}
+              default={c.lang === defaultLang}
+            />
+          ))}
         </video>
       ) : (
         <Button
