@@ -49,7 +49,9 @@ export async function startCheck(
   );
   // The check that starts is the person's answer to « Quel document ? »: kept, the same file dropped again does not ask twice.
   const declared = request.studio === "compliance-check" ? declaredKindOfRuleset(request.ruleset) : null;
-  if (declared) await rememberDeclaredKind(account.id, documentId, declared);
+  if (declared) {
+    await rememberDeclaredKind(account.id, documentId, declared);
+  }
   const settings = await settingsFor(account.id);
   const reusable = await findReusableAnalysis(query, {
     reuseDays: settings["limits.reuseDays"].value as number,
