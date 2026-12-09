@@ -1,0 +1,119 @@
+// Verikora's containers, current and target (ADR-027). Sources: docs/agents.md, docs/DISASTER_RECOVERY.md, deploy/digitalocean/dev.app.yaml,
+// README.md and the ADRs cited on each planned element. The system itself, the views and the facts (versions, tags, dependencies) are generated.
+model {
+  extend verikora {
+
+    // ---- What people use
+    web = app 'Web app and console' {
+      description 'The customer site and the operator console (admin host), with their server routes: sign-up, documents, checks, payments, reports, the API.'
+      technology 'Next.js, TypeScript'
+      metadata {
+        repo 'verikora'
+        path 'apps/web'
+      }
+    }
+    mobile = mobile 'Mobile app' {
+      description 'Verikora on the phone.'
+      technology 'Expo, React Native'
+      metadata {
+        repo 'verikora'
+        path 'apps/mobile'
+      }
+    }
+    desktop = mobile 'Verikora for Mac' {
+      description 'The Mac app, with the same client and core packages as the web.'
+      technology 'Tauri, Rust'
+      metadata {
+        repo 'verikora'
+        path 'apps/desktop'
+      }
+    }
+
+    // ---- Data and jobs
+    db = datastore 'Database' {
+      description 'Accounts, document metadata and extracted text, audit, settings and the configuration rows; migrations run at start. Today it also holds the bytes of the documents kept before the storage provider (ADR-010).'
+      technology 'Managed PostgreSQL, region tor'
+      metadata {
+        repo 'verikora'
+        covers 'database:DATABASE_URL'
+      }
+    }
+    documentStore = datastore 'Document storage' {
+      description 'The bytes of the kept documents, in the storage provider the admin picks (a verified Canadian bucket, or the person own S3), encrypted before they leave; the database keeps the key and the provider id.'
+      technology '@krizaka/storage, S3-compatible'
+    }
+    jobs = container 'Scheduled jobs' {
+      description 'The nightly encrypted backup with its restore drill, the backup freshness check and the nightly schema-drift check; a failure mails the owners.'
+      technology 'Node, pg_dump, age, DigitalOcean App Platform jobs'
+      metadata {
+        repo 'verikora'
+        path 'deploy/*'
+      }
+    }
+    backups = datastore 'Backup storage' {
+      description 'The encrypted dumps and their manifests, in the default provider for backups (Canadian region, copies kept 30 days, the newest 7 always).'
+      technology 'S3-compatible bucket'
+    }
+
+    // ---- Target
+    kridoc = library 'Kridoc client' {
+      #planned
+      description 'Kridoc keeps the documents: the bytes of a kept document go through the Kridoc API (Kridoc-hosted in Canada, or the customer own storage) behind the existing document store port. The database keeps metadata only.'
+      technology 'TypeScript, @krizaka/storage'
+      metadata {
+        adr 'ADR-032'
+        issue 'krizaka-internal#5929'
+      }
+    }
+    production = container 'Production on www.verikora.com' {
+      #planned
+      description 'The production deployment on www.verikora.com (today dev.verikora.com is the app and www is a coming-soon page served by the production team).'
+      technology 'DigitalOcean App Platform'
+      metadata {
+        issue 'krizaka-internal#5929'
+      }
+    }
+
+    // ---- Outside providers
+    payments = external 'Payment provider' {
+      description 'Takes the payments and sends the webhooks (Stripe).'
+    }
+    mail = external 'Mail provider' {
+      description 'Sends the account and report e-mails.'
+    }
+  }
+
+  // ---- People
+  customer -> verikora.web 'uploads documents, reads the checks'
+  customer -> verikora.mobile 'uses on the phone'
+  customer -> verikora.desktop 'uses on the Mac'
+  founder -> verikora.web 'operates the console'
+
+  // ---- Inside Verikora
+  verikora.mobile -> verikora.web 'calls the API'
+  verikora.desktop -> verikora.web 'calls the API'
+  verikora.web -> verikora.db 'reads and writes'
+  verikora.web -> verikora.documentStore 'keeps and reads the documents'
+  verikora.jobs -> verikora.db 'dumps and checks the schema'
+  verikora.jobs -> verikora.backups 'uploads the encrypted dumps'
+  verikora.web -> cloud 'runs on'
+
+  // ---- Outside
+  verikora.web -> verikora.payments 'creates payments, receives webhooks'
+  verikora.web -> verikora.mail 'sends e-mails'
+  verikora.web -> sovkora 'asks for the AI analysis through @krizaka/sovkora-client'
+
+  // ---- Target
+  verikora.web -> verikora.kridoc 'keeps the documents through Kridoc' {
+    #planned
+    metadata {
+      adr 'ADR-032'
+    }
+  }
+  verikora.web -> verikora.production 'is deployed as' {
+    #planned
+    metadata {
+      issue 'krizaka-internal#5929'
+    }
+  }
+}
