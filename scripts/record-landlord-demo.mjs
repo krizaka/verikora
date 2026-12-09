@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // MANUAL TOOL (ADR-026), run by a person; owner: verikora lane; listed in README.md « Manual tools ».
-// « The three-minute reading of the sample lease » (verikora#4814): the landlord demo persona (never an administrator) opens
+// « The three-minute reading of the sample lease » (verikora#4814): the landlord demo persona `demo-landlord` (never an administrator) opens
 // the one sample lease of the fictitious cast, has it read by the Québec lease check (a real Sovkora run), reads the finding from
 // the landlord's side with the Civil Code articles and the quoted passage, takes the signed PDF and verifies its seal.
 // The lease alone: no candidate, no personal data. EN and FR, each with its WebVTT captions; `--voice` adds a narrated file.
