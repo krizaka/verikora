@@ -45,6 +45,9 @@ jobs:
       package-manager: pnpm
       parallel: true
       typecheck-script: typecheck
+      # The build step also builds the public static export and checks it (krizaka-internal#6070): a red export turns the one
+      # required check, « ci / CI gate », red. The deploys keep `pnpm build` (the app only).
+      build-script: build:ci
       next-cache-paths: apps/web/.next/cache
       postgres-image: postgres:16
       postgres-name: verikora_db
