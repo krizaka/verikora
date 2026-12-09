@@ -38,7 +38,7 @@ test("it never gives a legal verdict: a lawyer is named", () => {
 });
 
 test("credentials stay in the environment, never in the file or the output", () => {
-  assert.match(source, /need\("E2E_DEMO_PASSWORD"\)/);
+  assert.match(source, /requiredEnv\("E2E_DEMO_PASSWORD"\)/);
   assert.doesNotMatch(source, /password:\s*["'`][^"'`]{6,}["'`]/i);
   assert.doesNotMatch(source, /console\.log\([^)]*password/i);
 });

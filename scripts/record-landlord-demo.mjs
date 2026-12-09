@@ -3,7 +3,7 @@
 // « The three-minute reading of the sample lease » (verikora#4814): the landlord demo persona `demo-landlord` (never an administrator) opens
 // the one sample lease of the fictitious cast, has it read by the Québec lease check (a real Sovkora run), reads the finding from
 // the landlord's side with the Civil Code articles and the quoted passage, takes the signed PDF and verifies its seal.
-// The lease alone: no candidate, no personal data. EN and FR, each with its WebVTT captions; `--voice` adds a narrated file.
+// The lease alone: no applicant, no personal data. EN and FR, each with its WebVTT captions; `--voice` adds a narrated file.
 //
 //   E2E_DEMO_EMAIL=… E2E_DEMO_PASSWORD=… node scripts/record-landlord-demo.mjs <out-dir> [--device phone|desktop] [--voice]
 //
@@ -14,23 +14,20 @@ import { createRequire } from "node:module";
 import path from "node:path";
 
 import { WORDS } from "./lib/landlord-demo-words.mjs";
+import { flagReader, requiredEnv, verifyReportSeal } from "./lib/recording-kit.mjs";
 import { createTake } from "./lib/take.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
 
 const args = process.argv.slice(2);
-const flag = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
+const flag = flagReader(args);
 const out = path.resolve(args[0] ?? "record-out");
 const device = flag("device", "desktop");
 const voice = args.includes("--voice");
 const BASE = (process.env.APP_BASE_URL ?? "https://dev.verikora.com").replace(/\/$/, "");
-const need = (n) => {
-  if (!process.env[n]) throw new Error(`${n} is required`);
-  return process.env[n];
-};
-const email = need("E2E_DEMO_EMAIL");
-const password = need("E2E_DEMO_PASSWORD");
+const email = requiredEnv("E2E_DEMO_EMAIL");
+const password = requiredEnv("E2E_DEMO_PASSWORD");
 
 const LOCALES = ["en", "fr"];
 const VOICES = { en: "Samantha", fr: "Amélie" };
@@ -113,13 +110,11 @@ async function readLease(locale) {
   await take.speak("pdf");
 
   take.beat("seal");
-  await page.goto(`${BASE}/${locale}/app/verifications/report`, { waitUntil: "networkidle" });
-  await page
-    .locator('input[type="file"]')
-    .first()
-    .setInputFiles({ name: download.suggestedFilename(), mimeType: "application/pdf", buffer: bytes });
-  await page.locator("form button[type=submit]").first().click();
-  await page.getByTestId("verify-ok").waitFor({ timeout: 30_000 });
+  await verifyReportSeal(page, `${BASE}/${locale}/app/verifications/report`, {
+    name: download.suggestedFilename(),
+    mimeType: "application/pdf",
+    buffer: bytes,
+  });
   await hold(800);
   await take.speak("seal");
 
