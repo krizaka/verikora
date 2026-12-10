@@ -7,6 +7,7 @@ import { I18nProvider } from "@/lib/i18n-client";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
+import { HOSTILE_TEXT, hostileTextProblems } from "./hostile-report-text";
 import { ComplianceReportView, TechnicalDetails } from "./ReportFace";
 
 const MESSAGES = { en: { console: en.console }, fr: { console: fr.console } } as const;
@@ -207,6 +208,27 @@ describe("the report's face, drawn by AnalysisReport (the UX review's Y5, #321, 
     expect(html).toContain(url);
     // AnalysisReport's own paragraphs do not break a long address: the wrapper makes every paragraph break anywhere.
     expect(html).toContain("[&amp;_p]:[overflow-wrap:anywhere]");
+  });
+
+  it("shows text written by a model as text: a markdown link, image or HTML in a recorded report is never a link, an image or markup (krizaka-internal#4997)", () => {
+    const report = {
+      ...REPORT,
+      findings: [
+        {
+          ...finding(
+            "TS-X-001",
+            "Titre [piège](https://evil.example/t)",
+            "FAIL",
+            "MAJOR",
+            "citation ![q](https://evil.example/q.png)",
+          ),
+          explanation: HOSTILE_TEXT,
+        },
+      ],
+    };
+    const html = view(report);
+    expect(html).not.toContain('evil.example/x"');
+    expect(hostileTextProblems(html)).toEqual([]);
   });
 
   describe("the header says the overall status once, in words, and keeps the counts", () => {
