@@ -7,6 +7,7 @@ import {
   type AppVideo,
   type ClipTheme,
   frameOf,
+  shapeOf,
   themeOf,
   videosFor,
   videoUrl,
@@ -80,7 +81,7 @@ export function sectionMedia(
           poster: videoUrl(video.files.poster),
           webm: videoUrl(video.files.webm),
           mp4: videoUrl(video.files.mp4),
-          ...frame,
+          ...shapeOf(video),
         },
       ];
     }),
