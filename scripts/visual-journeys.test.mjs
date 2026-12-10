@@ -45,3 +45,13 @@ test("the dates of the library come from the injected clock: the seed is stamped
     "reports are stamped from the injected clock, not now()",
   );
 });
+
+test("the sign-in of the visual run waits for the hydrated form and names the refusal it got", () => {
+  const body = source.slice(
+    source.indexOf("async function signIn"),
+    source.indexOf("/** The report of the first seeded"),
+  );
+  assert.match(body, /waitUntil: "networkidle"/, "the form is hydrated before it is filled");
+  assert.match(body, /waitForResponse/, "the sign-in answer is read, not guessed from a timeout");
+  assert.match(body, /sign-in refused: the app answered/, "a refusal names the status and code");
+});

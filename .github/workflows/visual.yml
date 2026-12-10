@@ -18,6 +18,7 @@ jobs:
       contents: read
     with:
       package-manager: pnpm
+      blocking: true # TEMPORARY (krizaka-internal#6192): read the cause on this PR
       start-script: scripts/ci-visual-start.sh
       test-command: pnpm exec playwright test -c apps/web/e2e/visual/playwright.config.mjs
       snapshot-paths: apps/web/e2e/visual/__screenshots__

@@ -18,13 +18,21 @@ const NOW = (() => {
 })();
 const LIVE = ["time", "[data-live]"];
 
-/** Signs in through the form, as a person would; the session cookie is kept for the signed-in captures. */
+/** Signs in through the form, as a person would; the session cookie is kept for the signed-in captures. A refusal names what the app answered, never just « timeout ». */
 async function signIn(page) {
-  await page.goto(new URL("/fr/sign-in", BASE).toString());
+  await page.goto(new URL("/fr/sign-in", BASE).toString(), { waitUntil: "networkidle" });
   await page.locator("input[type=email]").first().fill(EMAIL);
   await page.locator("input[type=password]").first().fill(SECRET);
+  const answer = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/auth/sign-in", { timeout: 30_000 });
   await page.locator("form button[type=submit]").first().click();
-  await page.waitForURL(/\/app(\/|\?|$)/, { timeout: 60_000 });
+  const { status, code } = await answer.then(
+    async (r) => ({ status: r.status(), code: (await r.json().catch(() => ({})))?.code ?? "" }),
+    () => ({ status: 0, code: "NO_REQUEST" }),
+  );
+  if (status !== 200) throw new Error(`sign-in refused: the app answered ${status} ${code} at ${page.url()}`);
+  await page.waitForURL(/\/app(\/|\?|$)/, { timeout: 60_000 }).catch((error) => {
+    throw new Error(`sign-in answered 200 but the page stayed on ${page.url()} (awaited /app): ${error.message}`);
+  });
 }
 
 /** The report of the first seeded document (its id is random). */
