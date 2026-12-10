@@ -209,6 +209,35 @@ describe("the report's face, drawn by AnalysisReport (the UX review's Y5, #321, 
     expect(html).toContain("[&amp;_p]:[overflow-wrap:anywhere]");
   });
 
+  it("shows text written by a model as text: a markdown link, image or HTML in a recorded report is never a link, an image or markup (krizaka-internal#4997)", () => {
+    const hostile =
+      "Voir [le site](https://evil.example/x) ![pixel](https://evil.example/p.png) <b>gras</b> <img src=x>";
+    const report = {
+      ...REPORT,
+      findings: [
+        {
+          ...finding(
+            "TS-X-001",
+            "Titre [piège](https://evil.example/t)",
+            "FAIL",
+            "MAJOR",
+            "citation ![q](https://evil.example/q.png)",
+          ),
+          explanation: hostile,
+        },
+      ],
+    };
+    const html = view(report);
+    expect(html).not.toContain('evil.example/x"');
+    expect(html).not.toMatch(/<a [^>]*href="https?:\/\/evil\.example/);
+    expect(html).not.toMatch(/<img[^>]*evil\.example/);
+    expect(html).not.toContain("<b>gras</b>");
+    expect(html).not.toContain("<img src=x");
+    expect(html).toContain("[le site](https://evil.example/x)");
+    expect(html).toContain("![pixel](https://evil.example/p.png)");
+    expect(html).toContain("&lt;b&gt;gras&lt;/b&gt;");
+  });
+
   describe("the header says the overall status once, in words, and keeps the counts", () => {
     const head = (html: string) => readable(html.slice(html.indexOf("<header"), html.indexOf("</header>")));
     const mix = (blocking: number, minor: number, passed: number) => ({
