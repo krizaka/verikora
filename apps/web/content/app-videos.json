@@ -11,7 +11,9 @@
         "webm": "sites/verikora/download/android-documents-en.ccd7bf00a9.webm",
         "mp4": "sites/verikora/download/android-documents-en.7487205607.mp4",
         "poster": "sites/verikora/download/android-documents-en.84de6b80df.jpg"
-      }
+      },
+      "width": 720,
+      "height": 1600
     },
     {
       "platform": "mac",
@@ -22,7 +24,9 @@
         "webm": "sites/verikora/download/mac-library-fr.bfc2d104b4.webm",
         "mp4": "sites/verikora/download/mac-library-fr.2550676a88.mp4",
         "poster": "sites/verikora/download/mac-library-fr.fad3e75894.jpg"
-      }
+      },
+      "width": 720,
+      "height": 450
     },
     {
       "platform": "web",
@@ -33,7 +37,9 @@
         "webm": "sites/verikora/download/web-binder-en.6a6b25e7e3.webm",
         "mp4": "sites/verikora/download/web-binder-en.4f67fccd04.mp4",
         "poster": "sites/verikora/download/web-binder-en.feecb40b7f.jpg"
-      }
+      },
+      "width": 720,
+      "height": 450
     },
     {
       "platform": "web",
@@ -44,7 +50,9 @@
         "webm": "sites/verikora/download/web-binder-fr.1a8350dbbb.webm",
         "mp4": "sites/verikora/download/web-binder-fr.bbbff7c2f9.mp4",
         "poster": "sites/verikora/download/web-binder-fr.0454511fc5.jpg"
-      }
+      },
+      "width": 720,
+      "height": 450
     },
     {
       "platform": "web",
@@ -55,7 +63,9 @@
         "webm": "sites/verikora/download/web-binder-light-en.89a0e38100.webm",
         "mp4": "sites/verikora/download/web-binder-light-en.f1a8f2705a.mp4",
         "poster": "sites/verikora/download/web-binder-light-en.f9a64922d4.jpg"
-      }
+      },
+      "width": 720,
+      "height": 450
     },
     {
       "platform": "web",
@@ -66,7 +76,9 @@
         "webm": "sites/verikora/download/web-binder-light-fr.50136d36bb.webm",
         "mp4": "sites/verikora/download/web-binder-light-fr.ab7858ba12.mp4",
         "poster": "sites/verikora/download/web-binder-light-fr.d30f7b3e33.jpg"
-      }
+      },
+      "width": 720,
+      "height": 450
     },
     {
       "platform": "web",
@@ -77,7 +89,9 @@
         "webm": "sites/verikora/download/web-report-en.a902ca56ac.webm",
         "mp4": "sites/verikora/download/web-report-en.de8e09cb78.mp4",
         "poster": "sites/verikora/download/web-report-en.86958ef2fa.jpg"
-      }
+      },
+      "width": 720,
+      "height": 450
     },
     {
       "platform": "web",
@@ -88,7 +102,9 @@
         "webm": "sites/verikora/download/web-report-fr.05e35e0342.webm",
         "mp4": "sites/verikora/download/web-report-fr.4c10126dfe.mp4",
         "poster": "sites/verikora/download/web-report-fr.ae5d80915a.jpg"
-      }
+      },
+      "width": 720,
+      "height": 450
     },
     {
       "platform": "web",
@@ -99,7 +115,9 @@
         "webm": "sites/verikora/download/web-report-light-en.a42015ab10.webm",
         "mp4": "sites/verikora/download/web-report-light-en.926ec2a05e.mp4",
         "poster": "sites/verikora/download/web-report-light-en.64dbfa529b.jpg"
-      }
+      },
+      "width": 720,
+      "height": 450
     },
     {
       "platform": "web",
@@ -110,7 +128,9 @@
         "webm": "sites/verikora/download/web-report-light-fr.2c0fb48e01.webm",
         "mp4": "sites/verikora/download/web-report-light-fr.ce9bc456d3.mp4",
         "poster": "sites/verikora/download/web-report-light-fr.6600e7d7fa.jpg"
-      }
+      },
+      "width": 720,
+      "height": 450
     }
   ]
 }

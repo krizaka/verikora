@@ -11,6 +11,8 @@ const clip = (platform: string, flow: string): AppVideo => ({
   platform,
   flow,
   seconds: 4,
+  width: 720,
+  height: 450,
   capturedAt: "2026-11-22T00:00:00Z",
   files: { webm: `${flow}.webm`, mp4: `${flow}.mp4`, poster: `${flow}.jpg` },
 });
