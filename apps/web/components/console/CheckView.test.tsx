@@ -9,8 +9,8 @@ import { I18nProvider } from "@/lib/i18n-client";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
-import { formatDate } from "./format";
 import { CheckQueue, CheckView, FlowSteps, KindQuestion } from "./CheckView";
+import { formatDate } from "./format";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push() {}, replace() {}, refresh() {} }),

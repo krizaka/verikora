@@ -1,8 +1,8 @@
 "use client";
 
 import { BillingIcon, EditIcon, HomeIcon, MoreIcon } from "@krizaka/icons";
-import { Button } from "@krizaka/ui/button";
 import { ChoiceCards } from "@krizaka/ui/account-settings";
+import { Button } from "@krizaka/ui/button";
 import { List } from "@krizaka/ui/list";
 import { PageHeader } from "@krizaka/ui/page-header";
 import { Stepper, type StepStatus } from "@krizaka/ui/stepper";
@@ -88,7 +88,9 @@ export function CheckQueue({
   const { say, locale } = useSay();
   if (!rows.length) return null;
   const describe = (r: CheckRow) => {
-    if (r.stage === "duplicate") return say("check.duplicate.message", { date: formatDate(r.storedAt, locale) });
+    if (r.stage === "duplicate") {
+      return say("check.duplicate.message", { date: formatDate(r.storedAt, locale) });
+    }
     return say(`check.stages.${r.stage}`, r.refused ? { reason: say(`errors.${r.refused}`) } : undefined);
   };
   const linked = (r: CheckRow) => r.stage === "started" || r.stage === "refused";
@@ -204,7 +206,9 @@ export function CheckView({
   ) => {
     // The same file already stored: told, then the person chooses; its old report never opens by itself (krizaka-internal#3986).
     dispatch(eventForUpload(document, duplicate));
-    if (duplicate) return;
+    if (duplicate) {
+      return;
+    }
     void follow(document.id, requested);
   };
   const recheck = (row: CheckRow) => {
