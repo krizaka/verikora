@@ -5,11 +5,10 @@ import { readFileSync } from "node:fs";
 import { videoContextOptions } from "@krizaka/page-audit/journey";
 import { expect, test } from "@playwright/test";
 
-import { openAs, SCREENS } from "./session.mjs";
+import { BASE, openAs, SCREENS } from "./session.mjs";
 
-const JOURNEY = JSON.parse(readFileSync(new URL("./journeys.json", import.meta.url), "utf8")).find(
-  (j) => j.id === "delete-a-collection",
-);
+const JOURNEYS = JSON.parse(readFileSync(new URL("./journeys.json", import.meta.url), "utf8"));
+const JOURNEY = JOURNEYS.find((j) => j.id === "delete-a-collection");
 const NAME = "Journey à supprimer";
 
 /** Creates an empty collection in Eric's first library through the signed-in page's own session; returns its id. */
@@ -45,6 +44,7 @@ for (const screen of SCREENS) {
     });
     try {
       const id = await makeCollection(page);
+      await page.goto(new URL("/fr/app", BASE).toString());
       await page.getByRole("link", { name: NAME }).first().click();
       await expect(page).toHaveURL(new RegExp(`${id}`));
       await page.getByRole("button", { name: `Actions pour ${NAME}` }).click();
