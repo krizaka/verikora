@@ -9,11 +9,17 @@ import { heroFinding } from "./landing";
 import { demoLines, leaseLines, PRODUCT_PAGE, productScenes, toneOf } from "./product-page";
 import { ruleTitle } from "./rule-text";
 
-/** The addresses of the page's two ways in: the contact form (the first) and the sample report's page (the second). */
+/** The page's one way in: the contact form, tagged by where the visitor came from. */
 export interface ProductPageLinks {
   demo: (source: string) => string;
-  sample: string;
 }
+
+/**
+ * The demo's anchor (the menu's « Exemple de bail ») and the width the story starts at (a phone gets no third copy of the lease):
+ * `ProductPageData.demo.id` and `story.from` of krizaka-ui UI-4. TO VALIDATE on the release: write them in the literal, drop these.
+ */
+const DEMO_ANCHOR = { id: "demo" } as const;
+const STORY_FROM = { from: "md" } as const;
 
 /**
  * Everything the home shows, as the template's data (krizaka-internal#4692, #4634): the words come from the catalogue
@@ -35,7 +41,6 @@ export function homePageData(locale: Locale, links: ProductPageLinks, theme: Cli
       title: w.hero.title,
       lead: w.hero.lead,
       primary: { href: links.demo("verikora-home-hero"), label: w.hero.primary },
-      secondary: { href: links.sample, label: w.hero.secondary },
       ...(scenes[0] && { backdrop: scenes[0].poster }),
     },
     moment: {
@@ -51,6 +56,7 @@ export function homePageData(locale: Locale, links: ProductPageLinks, theme: Cli
       id: "proof",
     },
     story: {
+      ...STORY_FROM,
       label: w.story.label,
       steps: PRODUCT_PAGE.story.steps.map((id) => ({ id, cue: id, title: w.story.steps[id]?.title ?? id })),
       guide: PRODUCT_PAGE.story.bird,
@@ -61,6 +67,7 @@ export function homePageData(locale: Locale, links: ProductPageLinks, theme: Cli
       },
     },
     demo: {
+      ...DEMO_ANCHOR,
       title: w.demo.title,
       tag: w.hero.sample,
       lines: demoLines({

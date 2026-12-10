@@ -97,9 +97,9 @@ describe("product page story and micro-demo (krizaka-internal#4692, iteration 2)
     expect(lines.filter((l) => l.finding).length).toBeGreaterThanOrEqual(3);
   });
 
-  it("keeps the whole page near ninety words", () => {
+  it("keeps the whole page near a hundred and twenty words (scene lines added, krizaka-internal#6171)", () => {
     for (const locale of ["en", "fr"] as const) {
-      expect(pageWords(WORDS[locale]), locale).toBeLessThanOrEqual(110);
+      expect(pageWords(WORDS[locale]), locale).toBeLessThanOrEqual(130);
     }
   });
 });
@@ -112,12 +112,78 @@ describe("the story does not widen the page (check:overflow, krizaka-internal#46
 
   it.each(["en", "fr"] as const)("the %s home plays only that language's recordings, in both themes", (locale) => {
     for (const theme of ["dark", "light"] as const) {
-      const data = homePageData(locale, { demo: () => "#", sample: "#" }, theme);
+      const data = homePageData(locale, { demo: () => "#" }, theme);
       const urls = (data.scenes?.items ?? []).flatMap((s) => [s.poster, s.sources.webm, s.sources.mp4]).filter(Boolean);
       expect(urls.length).toBeGreaterThan(0);
       for (const url of urls) {
         expect(url, `${locale}/${theme}`).toMatch(new RegExp(`-${locale}\\.[0-9a-f]{10}\\.`));
       }
     }
+  });
+});
+
+describe("the home says what each scene is and does (krizaka-internal#6171)", () => {
+  const links = { demo: () => "#" };
+
+  it.each(["en", "fr"] as const)(
+    "gives every %s scene a line and a silent-video alt text for fictional data",
+    (locale) => {
+      const scenes: Record<string, { line?: string; alt?: string } | undefined> = WORDS[locale].scenes;
+      for (const id of ["web-binder", "web-report", "mac-library"]) {
+        expect(scenes[id]?.line, `${locale}:${id}.line`).toBeTruthy();
+        expect(scenes[id]?.alt, `${locale}:${id}.alt`).toMatch(
+          locale === "fr" ? /^Vidéo sans son : .+ Données fictives\.$/ : /^Silent video: .+ Fictional data\.$/,
+        );
+      }
+    },
+  );
+
+  it("passes each scene its alt, the web frames the app host from config and the Mac one its title from the catalogue", () => {
+    const data = homePageData("en", links) as unknown as {
+      scenes: { items: { id: string; alt?: string; frameTitle?: string; note?: unknown }[] };
+    };
+    const byId = Object.fromEntries(data.scenes.items.map((s) => [s.id, s]));
+    expect(byId["web-binder"]?.frameTitle).toBe("www.verikora.com");
+    expect(byId["web-report"]?.frameTitle).toBe("www.verikora.com");
+    expect(byId["web-binder"]?.alt).toBe(WORDS.en.scenes["web-binder"].alt);
+    expect(byId["web-binder"]?.note).toBeUndefined();
+    const mac = byId["mac-library"];
+    if (mac) {
+      expect(mac.frameTitle).toBe("Verikora for Mac");
+      expect(mac.note).toEqual({ text: "Mac app · in development", icon: "local" });
+    }
+  });
+
+  it("has one action in the hero, the demo anchor, and the story from md", () => {
+    const data = homePageData("fr", links) as unknown as {
+      hero: { secondary?: unknown };
+      demo: { id?: string };
+      story: { from?: string };
+    };
+    expect(data.hero.secondary).toBeUndefined();
+    expect(data.demo.id).toBe("demo");
+    expect(data.story.from).toBe("md");
+  });
+
+  it("words the hero, nav, demo, limits, story step 1 and meta as the spec's After section", () => {
+    expect(fr.productPage.hero.lead).toBe(
+      "Pour qui loue au Québec. Chaque constat cite la ligne du bail et l'article.",
+    );
+    expect(en.productPage.hero.title).toBe("Spot lease clauses to review before sending.");
+    expect(en.productPage.hero.lead).toBe("For Québec landlords. Each finding cites its lease line and article.");
+    expect(fr.chrome.nav.demo).toBe("Exemple de bail");
+    expect(en.chrome.nav.demo).toBe("Sample lease");
+    expect(fr.productPage.demo.title).toBe("Choisissez une clause.");
+    expect(en.productPage.demo.title).toBe("Pick a clause.");
+    expect(fr.productPage.limits.items.files).toBe("Il ne lit que ce que vous lui confiez.");
+    expect(en.productPage.limits.items.files).toBe("It reads only what you give it.");
+    expect(fr.productPage.story.steps.arrive.title).toBe("Le bail arrive.");
+    expect(en.productPage.story.steps.arrive.title).toBe("The lease arrives.");
+    expect(fr.meta.description).toBe(
+      "Pour qui loue au Québec. Verikora repère les clauses du bail à revoir, avec leur ligne et leur article.",
+    );
+    expect(en.meta.description).toBe(
+      "For Québec landlords. Verikora spots lease clauses to review, with their line and article.",
+    );
   });
 });

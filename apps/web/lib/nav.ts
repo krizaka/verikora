@@ -7,7 +7,7 @@ import { type PageId, pagePath } from "./site";
  */
 export const MENU = [
   { id: "what", page: "home", hash: "#what" },
-  { id: "proof", page: "home", hash: "#proof" },
+  { id: "demo", page: "home", hash: "#demo" },
   { id: "docs", page: "docs", hash: "" },
   { id: "pricing", page: "pricing", hash: "" },
   { id: "privacy", page: "privacy", hash: "" },

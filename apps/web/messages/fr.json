@@ -4419,14 +4419,14 @@
   "meta": {
     "siteName": "Verikora",
     "titleTemplate": "{title} · Verikora",
-    "description": "Vérifiez le dossier avant d'offrir le logement. Pour les gestionnaires d'immeubles au Québec : Verikora lit les pièces envoyées par le candidat et votre modèle de bail, et relie chaque constat à sa ligne et à son article de loi."
+    "description": "Pour qui loue au Québec. Verikora repère les clauses du bail à revoir, avec leur ligne et leur article."
   },
   "chrome": {
     "brandHome": "Verikora, accueil",
     "navLabel": "Verikora",
     "nav": {
       "what": "Ce que ça fait",
-      "proof": "Un cas réel",
+      "demo": "Exemple de bail",
       "privacy": "Confidentialité",
       "docs": "Docs",
       "pricing": "Tarifs"
@@ -4478,21 +4478,28 @@
   "productPage": {
     "hero": {
       "title": "Repérez des clauses à revoir avant l'envoi.",
-      "lead": "Chaque constat montre la ligne du bail et son article. Vous décidez.",
+      "lead": "Pour qui loue au Québec. Chaque constat cite la ligne du bail et l'article.",
       "primary": "Demander une démo",
-      "secondary": "Voir un rapport",
       "sample": "Exemple fictif",
       "moment": "Une clause du bail, relevée avec son article"
     },
     "scenes": {
       "web-binder": {
-        "title": "Le dossier, rangé."
+        "title": "Chaque document, son statut.",
+        "line": "Vos documents classés par dossier, chacun avec l'état de sa vérification.",
+        "alt": "Vidéo sans son : la bibliothèque classe les documents par dossier, chacun avec l'état de sa vérification. Données fictives."
       },
       "web-report": {
-        "title": "Le rapport, partagé."
+        "title": "Un rapport par bail.",
+        "line": "Ce qui a été vérifié, et selon quelles règles, prêt à montrer.",
+        "alt": "Vidéo sans son : le rapport d'un bail liste ce qui a été vérifié et les règles appliquées. Données fictives."
       },
       "mac-library": {
-        "title": "Aussi sur le Mac."
+        "title": "Vos dossiers, votre Mac.",
+        "line": "Vos documents restent sur votre Mac. Seul ce qu'une vérification demande est envoyé.",
+        "alt": "Vidéo sans son : l'app Mac ouvre un dossier de documents et affiche l'état de chaque vérification. Données fictives.",
+        "frameTitle": "Verikora pour Mac",
+        "note": "App Mac · en développement"
       }
     },
     "limits": {
@@ -4500,7 +4507,7 @@
       "items": {
         "decide": "Il ne décide pas. Vous décidez.",
         "law": "Il ne remplace pas un avis juridique.",
-        "files": "Il ne lit que ce que vous déposez."
+        "files": "Il ne lit que ce que vous lui confiez."
       }
     },
     "owl": {
@@ -4519,7 +4526,7 @@
       "label": "Du dossier à la décision",
       "steps": {
         "arrive": {
-          "title": "Le dossier arrive."
+          "title": "Le bail arrive."
         },
         "read": {
           "title": "Il lit chaque ligne."
@@ -4539,7 +4546,7 @@
       "keep": "Garder telle quelle"
     },
     "demo": {
-      "title": "Touchez une clause."
+      "title": "Choisissez une clause."
     }
   }
 }

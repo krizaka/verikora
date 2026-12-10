@@ -31,9 +31,9 @@ describe("the home is the product page template, built from data (krizaka-intern
     expect(`${home}${data}`).not.toMatch(/HeroActions|signIn\b/);
   });
 
-  it("has the two sections the menu points to, in this order, and links the hero to the proof", () => {
+  it("has the two sections the menu points to, in this order, and no second link in the hero", () => {
     expect(data.indexOf('id: "what"')).toBeGreaterThan(data.indexOf('id: "proof"'));
-    expect(home).toContain('sample: "#proof"');
+    expect(data).not.toContain("hero.secondary");
   });
 
   it("keeps the template's quiet register: no counter, no glow, no drawn frame, the status after the page", () => {
@@ -199,9 +199,9 @@ describe("the site catalogue says the same scenes in both languages", () => {
     o && typeof o === "object"
       ? Object.entries(o).flatMap(([k, v]) => (typeof v === "string" ? [`${prefix}${k}`] : keys(v, `${prefix}${k}.`)))
       : [];
-  it("holds « On the Mac too. » in English as the French holds « Aussi sur le Mac. »", () => {
-    expect(en.productPage.scenes["mac-library"].title).toBe("On the Mac too.");
-    expect(fr.productPage.scenes["mac-library"].title).toBe("Aussi sur le Mac.");
+  it("holds « Your folders, your Mac. » in English as the French holds « Vos dossiers, votre Mac. »", () => {
+    expect(en.productPage.scenes["mac-library"].title).toBe("Your folders, your Mac.");
+    expect(fr.productPage.scenes["mac-library"].title).toBe("Vos dossiers, votre Mac.");
     expect(keys(en.productPage).sort()).toEqual(keys(fr.productPage).sort());
   });
 });

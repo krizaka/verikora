@@ -7,6 +7,7 @@ import data from "@/content/product-page.json";
 import { HERO, SAMPLES } from "@/content/recorded-runs/samples.mjs";
 
 import type { Locale } from "./i18n";
+import { SITE_URL } from "./site";
 import { recordedRun } from "./recorded-runs";
 import { APP_VIDEOS, type ClipTheme } from "./app-videos";
 import { MEDIA_REGISTRY, type RoleMedia, sectionMedia } from "./section-media";
@@ -52,7 +53,9 @@ export const PRODUCT_PAGE: ProductPageTemplate = parseTemplate(data);
 /** The words of the template, as the catalogue holds them (`productPage`). */
 export interface ProductPageWords {
   hero: { title: string; lead: string };
-  scenes: Readonly<Record<string, { title: string; line?: string } | undefined>>;
+  scenes: Readonly<
+    Record<string, { title: string; line?: string; alt?: string; frameTitle?: string; note?: string } | undefined>
+  >;
   story: { steps: Readonly<Record<string, { title: string } | undefined>>; review: string; keep: string; seal: string };
   demo: { title: string };
   limits: { title: string; items: Readonly<Record<string, string | undefined>> };
@@ -115,20 +118,50 @@ const DEVICE: Readonly<Record<string, DeviceKind | undefined>> = {
   ios: "phone",
 };
 
+/**
+ * What a scene carries beyond `@krizaka/ui` 5.4.1's `ProductScene`: the frame's title and the platform note (krizaka-ui
+ * UI-1, UI-2). TO VALIDATE on the release: drop this type once the library's `ProductScene` has both.
+ */
+export interface SceneFrameExtras {
+  frameTitle?: string;
+  note?: { text: string; icon: "local" };
+}
+
+/** The host a web frame shows as its address: the site's own, from its one source (lib/site.ts). */
+const WEB_FRAME_HOST = new URL(SITE_URL).host;
+
+/** The frame's title and note of a scene: a web recording shows the app host; a desktop one its title and note from the words. */
+function frameExtras(device: DeviceKind, said: NonNullable<ProductPageWords["scenes"][string]>): SceneFrameExtras {
+  if (device === "browser") {
+    return { frameTitle: WEB_FRAME_HOST };
+  }
+  if (device === "desktop") {
+    return {
+      ...(said.frameTitle && { frameTitle: said.frameTitle }),
+      ...(said.note && { note: { text: said.note, icon: "local" as const } }),
+    };
+  }
+  return {};
+}
+
 /** The scenes the page shows in a language: a registry media with its words; one without words is left out. */
 export function productScenes(
   locale: Locale,
   words: ProductPageWords["scenes"],
   theme: ClipTheme = "dark",
-): ProductScene[] {
+): (ProductScene & SceneFrameExtras)[] {
   return sceneMedia(locale, PRODUCT_PAGE, theme).flatMap((m) => {
     const said = words[m.id];
+    const device = DEVICE[m.video.platform] ?? "browser";
     return said
       ? [
           {
-            ...said,
+            title: said.title,
+            ...(said.line && { line: said.line }),
+            ...(said.alt && { alt: said.alt }),
+            ...frameExtras(device, said),
             id: m.id,
-            device: DEVICE[m.video.platform] ?? "browser",
+            device,
             poster: m.poster,
             sources: { webm: m.webm, mp4: m.mp4 },
             width: m.width,
