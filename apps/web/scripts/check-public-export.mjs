@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PUBLIC_ROUTES } from "../lib/public-build/routes.mjs";
+import { PUBLIC_OUT_DIR, PUBLIC_ROUTES } from "../lib/public-build/routes.mjs";
 
 /** HTML that is not a route: the static host's 404 page (Next writes it twice). */
 const NOT_ROUTES = new Set(["/404", "/_not-found"]);
@@ -69,7 +69,7 @@ export function checkVideoLanguages(dir) {
 
 /** The export folder named on the command line, bounded to the app: a path that leaves it is refused, never read. */
 export function exportDirOf(arg, appDir) {
-  const dir = resolve(appDir, arg ?? "out-public");
+  const dir = resolve(appDir, arg ?? PUBLIC_OUT_DIR);
   const rel = relative(appDir, dir);
   if (rel.startsWith("..") || isAbsolute(rel)) throw new Error(`export folder outside the app: ${arg}`);
   return dir;

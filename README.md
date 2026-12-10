@@ -95,6 +95,10 @@ accounts there, into `apps/web/out-public/` (plain files: any static host serves
   on a missing one, and on any `sign-in`, `/api/`, `dev.` host or session cookie code in the output.
   CI runs both in its build step (`pnpm build:ci`: the app, then the export, then the check), so a red export turns the one
   required check, `ci / CI gate`, red and the pull request cannot merge; `scripts/ci-public-export.test.mjs` holds the wiring.
+- **Where it is served**: [`deploy/digitalocean/www.app.yaml`](deploy/digitalocean/www.app.yaml), the static site of
+  `www.verikora.com` (team krizaka-prod), built from `main` with the same two commands. It updates the coming-soon app in place,
+  so `krizaka-coming-soon/.do/app-verikora.yaml` stays the rollback; `/` goes to `/fr/`, any other path outside the export
+  answers its 404 page. It is applied by hand after the founder's go, never by a merge; `lib/public-build/www-spec.test.ts` holds it.
 
 ## Tests
 

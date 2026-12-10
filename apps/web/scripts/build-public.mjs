@@ -6,12 +6,12 @@ import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeF
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PUBLIC_SHARED_ENTRIES, stagedAppFiles } from "../lib/public-build/routes.mjs";
+import { PUBLIC_OUT_DIR, PUBLIC_SHARED_ENTRIES, stagedAppFiles } from "../lib/public-build/routes.mjs";
 import { checkNoPricingLinks, checkRoutes } from "./check-public-export.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const STAGE = join(WEB, ".public-build");
-const OUT = join(WEB, "out-public");
+const OUT = join(WEB, PUBLIC_OUT_DIR);
 
 /** A relative link: the staged folder follows the repository wherever it is checked out. */
 function link(target, at) {
