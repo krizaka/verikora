@@ -89,7 +89,7 @@
     "title": "Réglages",
     "language": "Langue",
     "storage": "Stockage",
-    "storageBody": "Vos documents sont lus dans vos dossiers et n'en sortent pas. Pour une copie dans le nuage, choisissez-la sur verikora.com.",
+    "storageBody": "Vos documents restent sur votre Mac. Seul ce qu'une vérification demande est envoyé. Pour une copie dans le nuage, choisissez-la sur verikora.com.",
     "watched": "Dossiers surveillés",
     "watchedNone": "Aucun dossier surveillé.",
     "version": "Version {version}",
