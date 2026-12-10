@@ -1529,6 +1529,9 @@
       "clearTags": "Clear the filter",
       "deleteTitle": "Delete “{name}”?",
       "deleteAsk": "What happens to the files it holds?",
+      "deletedToast": "“{name}” deleted.",
+      "toastsLabel": "Notifications",
+      "toastClose": "Dismiss",
       "deleteMove": "Move them",
       "deleteDocs": "Delete them too (this cannot be undone)",
       "moveToCollection": "Move to collection",
@@ -3168,7 +3171,7 @@
       "title": "This page does not exist.",
       "text": "It may have moved, or it is not yours.",
       "library": "Back to the library",
-      "home": "Home",
+      "home": "Public site",
       "console": "Back to the console"
     },
     "dossiers": {

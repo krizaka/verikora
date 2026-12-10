@@ -149,6 +149,14 @@ describe("a collection (the UX review's Y7)", () => {
     expect(text).toContain("2 fichiers");
   });
 
+  it("deleting the collection from its own page lands on the library with a confirmation, whichever choice is made — never on its dead address", () => {
+    const view = readFileSync(new URL("./PlaceView.tsx", import.meta.url), "utf8");
+    expect(view).toMatch(/kind="collection"[\s\S]*?afterDelete=\{`\/\$\{locale\}\/app`\}/);
+    const actions = readFileSync(new URL("./OrganisationActions.tsx", import.meta.url), "utf8");
+    // one handler for both « move » and « delete »: the toast and the redirect do not depend on `files`
+    expect(actions).toContain('toast.success(say("organisation.deletedToast", { name }))');
+  });
+
   it("a dropped file is checked under the account's offer, and a folder's menu leads somewhere valid once the folder is deleted or moved", () => {
     const page = readFileSync(new URL("./PlacePage.tsx", import.meta.url), "utf8");
     expect(page).toContain("offerFor(await availableFlows(appEnvironment()), session.account.perspective)");
@@ -162,7 +170,7 @@ describe("a collection (the UX review's Y7)", () => {
     const actions = readFileSync(new URL("./OrganisationActions.tsx", import.meta.url), "utf8");
     expect(actions).toContain("if (next) router.push(next);");
     expect(actions).toMatch(/onClose,\s*\(to\) => after\?\.\[to\] \?\? null,?\s*\)/);
-    expect(actions).toMatch(/onClose,\s*\(\) => after \?\? null,?\s*\)/);
+    expect(actions).toMatch(/\},\s*\(\) => after \?\? null,?\s*\)/);
   });
 
   it("the whole page is the drop zone (an overlay); the empty place shows the only visible zone with the owl, the full one its table", () => {

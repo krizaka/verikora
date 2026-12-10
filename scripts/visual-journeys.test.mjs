@@ -45,3 +45,27 @@ test("the dates of the library come from the injected clock: the seed is stamped
     "reports are stamped from the injected clock, not now()",
   );
 });
+
+test("the sign-in of the visual run waits for the hydrated form and names the refusal it got", () => {
+  const body = source.slice(
+    source.indexOf("async function signIn"),
+    source.indexOf("/** The report of the first seeded"),
+  );
+  assert.match(body, /waitUntil: "networkidle"/, "the form is hydrated before it is filled");
+  assert.match(body, /waitForResponse/, "the sign-in answer is read, not guessed from a timeout");
+  assert.match(body, /sign-in refused: the app answered/, "a refusal names the status and code");
+});
+
+test("the signed-in state survives a worker restart: one sign-in per seeded run, not one per restarted worker (429 RATE_LIMITED, 10 per address per 15 min)", () => {
+  const body = source.slice(
+    source.indexOf("async function signIn"),
+    source.indexOf("/** The report of the first seeded"),
+  );
+  assert.match(body, /existsSync\(SESSION_FILE\)/, "a saved state is reused before the form is used");
+  assert.match(body, /writeFileSync\(SESSION_FILE/, "the state of the first sign-in is saved for the next worker");
+  assert.match(
+    source,
+    /SESSION_FILE = [^\n]*NOW/,
+    "the file belongs to the seeded run (the stamp of the seed), never a stale one",
+  );
+});

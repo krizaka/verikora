@@ -1529,6 +1529,9 @@
       "clearTags": "Effacer le filtre",
       "deleteTitle": "Supprimer « {name} » ?",
       "deleteAsk": "Que deviennent les fichiers qu'il contient ?",
+      "deletedToast": "« {name} » supprimé.",
+      "toastsLabel": "Notifications",
+      "toastClose": "Fermer",
       "deleteMove": "Les déplacer",
       "deleteDocs": "Les supprimer aussi (définitif)",
       "moveToCollection": "Déplacer vers la collection",
@@ -3168,7 +3171,7 @@
       "title": "Cette page n'existe pas.",
       "text": "Elle a peut-être changé d'adresse, ou elle n'est pas à vous.",
       "library": "Retour à la bibliothèque",
-      "home": "Accueil",
+      "home": "Site public",
       "console": "Retour à la console"
     },
     "dossiers": {

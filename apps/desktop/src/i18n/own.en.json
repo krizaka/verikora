@@ -89,7 +89,7 @@
     "title": "Settings",
     "language": "Language",
     "storage": "Storage",
-    "storageBody": "Your documents are read from your folders and never leave them. For a copy in the cloud, choose it on verikora.com.",
+    "storageBody": "Documents stay on your Mac. Only what a check needs is sent. For a copy in the cloud, choose it on verikora.com.",
     "watched": "Watched folders",
     "watchedNone": "No watched folder.",
     "version": "Version {version}",
