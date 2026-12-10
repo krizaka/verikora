@@ -8,6 +8,7 @@ import type { RegistryReport } from "@/lib/registries/report";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
+import { expectShownAsText, HOSTILE_TEXT } from "./hostile-report-text";
 import { DocumentView } from "./DocumentView";
 
 const nav = vi.hoisted(() => ({ search: "" }));
@@ -301,25 +302,17 @@ describe("the document on DetailLayout (the UX review's Y5)", () => {
   });
 
   it("a recorded report whose text holds a markdown link, an image or HTML shows them as text, never as a link, an image or markup (krizaka-internal#4997)", () => {
-    const hostile =
-      "Voir [le site](https://evil.example/x) ![pixel](https://evil.example/p.png) <b>gras</b> <img src=x>";
     const base = check({ jurisdiction: "QC" });
     const [first, second] = base.report.findings;
     const recorded = {
       ...base,
       report: {
         ...base.report,
-        findings: [first, { ...second, title: "Titre [piège](https://evil.example/t)", explanation: hostile }],
+        findings: [first, { ...second, title: "Titre [piège](https://evil.example/t)", explanation: HOSTILE_TEXT }],
       },
     };
     const html = render(document([recorded]));
-    expect(html).not.toMatch(/<a [^>]*href="https?:\/\/evil\.example/);
-    expect(html).not.toMatch(/<img[^>]*evil\.example/);
-    expect(html).not.toContain("<b>gras</b>");
-    expect(html).not.toContain("<img src=x");
-    expect(html).toContain("[le site](https://evil.example/x)");
-    expect(html).toContain("![pixel](https://evil.example/p.png)");
-    expect(html).toContain("&lt;b&gt;gras&lt;/b&gt;");
+    expectShownAsText(html);
   });
 
   it("« Voir dans le fichier » carries the finding in the address: the document tab names it, and leads back to the report", () => {

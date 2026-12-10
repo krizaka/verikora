@@ -7,6 +7,7 @@ import { I18nProvider } from "@/lib/i18n-client";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
+import { expectShownAsText, HOSTILE_TEXT } from "./hostile-report-text";
 import { ComplianceReportView, TechnicalDetails } from "./ReportFace";
 
 const MESSAGES = { en: { console: en.console }, fr: { console: fr.console } } as const;
@@ -210,8 +211,6 @@ describe("the report's face, drawn by AnalysisReport (the UX review's Y5, #321, 
   });
 
   it("shows text written by a model as text: a markdown link, image or HTML in a recorded report is never a link, an image or markup (krizaka-internal#4997)", () => {
-    const hostile =
-      "Voir [le site](https://evil.example/x) ![pixel](https://evil.example/p.png) <b>gras</b> <img src=x>";
     const report = {
       ...REPORT,
       findings: [
@@ -223,19 +222,13 @@ describe("the report's face, drawn by AnalysisReport (the UX review's Y5, #321, 
             "MAJOR",
             "citation ![q](https://evil.example/q.png)",
           ),
-          explanation: hostile,
+          explanation: HOSTILE_TEXT,
         },
       ],
     };
     const html = view(report);
     expect(html).not.toContain('evil.example/x"');
-    expect(html).not.toMatch(/<a [^>]*href="https?:\/\/evil\.example/);
-    expect(html).not.toMatch(/<img[^>]*evil\.example/);
-    expect(html).not.toContain("<b>gras</b>");
-    expect(html).not.toContain("<img src=x");
-    expect(html).toContain("[le site](https://evil.example/x)");
-    expect(html).toContain("![pixel](https://evil.example/p.png)");
-    expect(html).toContain("&lt;b&gt;gras&lt;/b&gt;");
+    expectShownAsText(html);
   });
 
   describe("the header says the overall status once, in words, and keeps the counts", () => {
