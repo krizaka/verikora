@@ -8,8 +8,8 @@ import type { RegistryReport } from "@/lib/registries/report";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
-import { expectShownAsText, HOSTILE_TEXT } from "./hostile-report-text";
 import { DocumentView } from "./DocumentView";
+import { expectShownAsText, HOSTILE_TEXT } from "./hostile-report-text";
 
 const nav = vi.hoisted(() => ({ search: "" }));
 vi.mock("next/navigation", () => ({
