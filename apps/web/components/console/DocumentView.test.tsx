@@ -9,6 +9,7 @@ import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
 import { DocumentView } from "./DocumentView";
+import { HOSTILE_TEXT, hostileTextProblems } from "./hostile-report-text";
 
 const nav = vi.hoisted(() => ({ search: "" }));
 vi.mock("next/navigation", () => ({
@@ -298,6 +299,20 @@ describe("the document on DetailLayout (the UX review's Y5)", () => {
       'data-testid="document-text"',
     );
     expect(render(document([check({ jurisdiction: "QC" })]), "document")).not.toContain('data-testid="document-text"');
+  });
+
+  it("a recorded report whose text holds a markdown link, an image or HTML shows them as text, never as a link, an image or markup (krizaka-internal#4997)", () => {
+    const base = check({ jurisdiction: "QC" });
+    const [first, second] = base.report.findings;
+    const recorded = {
+      ...base,
+      report: {
+        ...base.report,
+        findings: [first, { ...second, title: "Titre [piège](https://evil.example/t)", explanation: HOSTILE_TEXT }],
+      },
+    };
+    const html = render(document([recorded]));
+    expect(hostileTextProblems(html)).toEqual([]);
   });
 
   it("« Voir dans le fichier » carries the finding in the address: the document tab names it, and leads back to the report", () => {

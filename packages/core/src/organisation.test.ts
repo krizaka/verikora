@@ -8,6 +8,7 @@ import {
   tagsHref,
   toggleTag,
   libraryViewHref,
+  type ViewState,
 } from "./organisation";
 
 const A = "11111111-1111-4111-8111-111111111111";
@@ -38,17 +39,43 @@ describe("the library's filters are the URL's state: ?tags=…&kind=…&status=�
       tags: [A],
       kind: "lease",
       status: "attention",
+      state: null,
     });
-    expect(parseLibraryView({ kind: "spreadsheet", status: "nope" })).toEqual({ tags: [], kind: null, status: null });
-    expect(parseLibraryView({})).toEqual({ tags: [], kind: null, status: null });
+    expect(parseLibraryView({ kind: "spreadsheet", status: "nope" })).toEqual({
+      tags: [],
+      kind: null,
+      status: null,
+      state: null,
+    });
+    expect(parseLibraryView({})).toEqual({ tags: [], kind: null, status: null, state: null });
   });
   it("writes them back in a stable order, keeping the others when one changes", () => {
     const path = "/fr/app/library/l/c";
-    expect(libraryViewHref(path, { tags: [], kind: null, status: null })).toBe(path);
-    expect(libraryViewHref(path, { tags: [A], kind: "invoice", status: "checked" })).toBe(
+    expect(libraryViewHref(path, { tags: [], kind: null, status: null, state: null })).toBe(path);
+    expect(libraryViewHref(path, { tags: [A], kind: "invoice", status: "checked", state: null })).toBe(
       `${path}?tags=${A}&kind=invoice&status=checked`,
     );
-    expect(libraryViewHref(path, { tags: [], kind: null, status: "failed" })).toBe(`${path}?status=failed`);
+    expect(libraryViewHref(path, { tags: [], kind: null, status: "failed", state: null })).toBe(
+      `${path}?status=failed`,
+    );
+  });
+  it("reads and writes the result filter ?state=to_review, ignoring any other value", () => {
+    expect(parseLibraryView({ state: "to_review" }).state).toBe("to_review");
+    expect(parseLibraryView({ state: ["to_review", "x"] }).state).toBe("to_review");
+    expect(parseLibraryView({ state: "checked" }).state).toBeNull();
+    const view: ViewState = { tags: [A], kind: null, status: null, state: "to_review" };
+    expect(libraryViewHref("/fr/app/documents", view)).toBe(`/fr/app/documents?tags=${A}&state=to_review`);
+  });
+  it("keeps only the documents whose latest check is « À regarder » for ?state=to_review, with the other filters", () => {
+    const docs = [
+      { id: "1", kind: "lease", status: "attention" },
+      { id: "2", kind: "lease", status: "checked" },
+      { id: "3", kind: "invoice", status: "attention" },
+      { id: "4", kind: "invoice", status: "blocking" },
+    ] as const;
+    const view: ViewState = { tags: [], kind: null, status: null, state: "to_review" };
+    expect(applyFilters(docs, view).map((d) => d.id)).toEqual(["1", "3"]);
+    expect(applyFilters(docs, { ...view, kind: "invoice" }).map((d) => d.id)).toEqual(["3"]);
   });
   it("filters documents by kind and by status (all given filters must match)", () => {
     const docs = [
@@ -56,9 +83,17 @@ describe("the library's filters are the URL's state: ?tags=…&kind=…&status=�
       { id: "2", kind: "lease", status: "checked" },
       { id: "3", kind: "invoice", status: "attention" },
     ] as const;
-    expect(applyFilters(docs, { tags: [], kind: "lease", status: null }).map((d) => d.id)).toEqual(["1", "2"]);
-    expect(applyFilters(docs, { tags: [], kind: null, status: "attention" }).map((d) => d.id)).toEqual(["1", "3"]);
-    expect(applyFilters(docs, { tags: [], kind: "lease", status: "attention" }).map((d) => d.id)).toEqual(["1"]);
-    expect(applyFilters(docs, { tags: [], kind: null, status: null })).toHaveLength(3);
+    expect(applyFilters(docs, { tags: [], kind: "lease", status: null, state: null }).map((d) => d.id)).toEqual([
+      "1",
+      "2",
+    ]);
+    expect(applyFilters(docs, { tags: [], kind: null, status: "attention", state: null }).map((d) => d.id)).toEqual([
+      "1",
+      "3",
+    ]);
+    expect(applyFilters(docs, { tags: [], kind: "lease", status: "attention", state: null }).map((d) => d.id)).toEqual([
+      "1",
+    ]);
+    expect(applyFilters(docs, { tags: [], kind: null, status: null, state: null })).toHaveLength(3);
   });
 });

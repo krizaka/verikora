@@ -4,7 +4,19 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { APP_VIDEOS, frameOf, FRAMES, localeOf, staleVideos, themeOf, videoId, videosFor, wordsId } from "./app-videos";
+import {
+  APP_VIDEOS,
+  frameOf,
+  FRAMES,
+  localeOf,
+  parseManifest,
+  shapeOf,
+  staleVideos,
+  themeOf,
+  videoId,
+  videosFor,
+  wordsId,
+} from "./app-videos";
 import { getDictionary, LOCALES } from "./i18n";
 
 const ROOT = join(__dirname, "..");
@@ -101,6 +113,8 @@ describe("the download page's videos (krizaka/.github#315)", () => {
       platform: "web",
       flow: "x",
       seconds: 5,
+      width: 720,
+      height: 450,
       capturedAt,
       files: { webm: "", mp4: "", poster: "" },
     });
@@ -133,5 +147,29 @@ describe("the download page's videos (krizaka/.github#315)", () => {
     for (const k of lights) {
       expect(darks.has(k), `${k} has a light clip and no dark one`).toBe(true);
     }
+  });
+
+  // verikora#6146: a clip is shown in the shape it was recorded in, so it fills its frame with no side bars.
+  describe("each clip carries its own width and height", () => {
+    it("the manifest gives every clip a positive whole width and height", () => {
+      for (const v of APP_VIDEOS) {
+        expect(Number.isInteger(v.width) && v.width > 0, `${videoId(v)} width`).toBe(true);
+        expect(Number.isInteger(v.height) && v.height > 0, `${videoId(v)} height`).toBe(true);
+      }
+    });
+
+    it("refuses a manifest whose clip has no width or no height", () => {
+      const { width: _w, ...noWidth } = APP_VIDEOS[0]!;
+      const { height: _h, ...noHeight } = APP_VIDEOS[0]!;
+      expect(() => parseManifest({ cdn: "https://x", videos: [noWidth] })).toThrow(/width/);
+      expect(() => parseManifest({ cdn: "https://x", videos: [noHeight] })).toThrow(/height/);
+      expect(() => parseManifest({ cdn: "https://x", videos: [{ ...APP_VIDEOS[0]!, width: 0 }] })).toThrow(/width/);
+    });
+
+    it("shows a clip in its own ratio, even when it differs from the platform's default frame", () => {
+      const odd = { ...APP_VIDEOS[0]!, platform: "web", width: 1000, height: 400 };
+      expect(shapeOf(odd)).toEqual({ width: 1000, height: 400 });
+      expect(shapeOf(odd)).not.toEqual(frameOf("web"));
+    });
   });
 });

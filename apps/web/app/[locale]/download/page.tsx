@@ -7,7 +7,7 @@ import Link from "next/link";
 import { AppVideoPlayer } from "@/components/download/AppVideoPlayer";
 import { SiteHeader } from "@/components/SiteChrome";
 import { ProductFooter } from "@/components/SiteFooter";
-import { frameOf, FRAMES, videoId, videosFor, videoUrl, wordsId } from "@/lib/app-videos";
+import { frameOf, FRAMES, shapeOf, videoId, videosFor, videoUrl, wordsId } from "@/lib/app-videos";
 import { DOWNLOAD_STATE, DOWNLOADS, downloadState } from "@/lib/downloads";
 import { asLocale, format, getDictionary } from "@/lib/i18n";
 import { leaseReadingFor, leaseReadingUrl } from "@/lib/lease-reading";
@@ -108,7 +108,7 @@ export default async function Download({ params }: Readonly<{ params: Promise<{ 
                         poster={videoUrl(video.files.poster)}
                         webm={videoUrl(video.files.webm)}
                         mp4={videoUrl(video.files.mp4)}
-                        {...shape}
+                        {...shapeOf(video)}
                         play={t.download.videos.play}
                         label={words.name}
                       />

@@ -1,4 +1,6 @@
-import manifest from "../content/app-videos.json";
+import { z } from "zod";
+
+import rawManifest from "../content/app-videos.json";
 import frames from "../content/video-frames.json";
 import type { Locale } from "./i18n";
 
@@ -11,10 +13,39 @@ export interface AppVideo {
   flow: string;
   seconds: number;
   capturedAt: string;
+  /** The recording's own size in pixels (ffprobe of the file): the box takes this ratio, so the clip fills it with no bars (#6146). */
+  width: number;
+  height: number;
   files: { webm: string; mp4: string; poster: string };
 }
 
+const manifestSchema = z.object({
+  product: z.string().optional(),
+  cdn: z.string(),
+  videos: z.array(
+    z.object({
+      platform: z.string(),
+      flow: z.string(),
+      seconds: z.number(),
+      capturedAt: z.string(),
+      width: z.number().int().positive(),
+      height: z.number().int().positive(),
+      files: z.object({ webm: z.string(), mp4: z.string(), poster: z.string() }),
+    }),
+  ),
+});
+
+/** The manifest, parsed once at the edge: a clip with no width or height fails the build (#6146). */
+export const parseManifest = (data: unknown) => manifestSchema.parse(data);
+
+const manifest = parseManifest(rawManifest);
 export const APP_VIDEOS: readonly AppVideo[] = manifest.videos;
+
+/** The shape a clip is shown in: its own recorded size, never its platform's default frame. */
+export const shapeOf = (v: Pick<AppVideo, "width" | "height">): { width: number; height: number } => ({
+  width: v.width,
+  height: v.height,
+});
 
 /** A video older than this is stale: the daily watch `.github/workflows/stale-videos.yml` raises the alert `stale-videos/verikora`, so the recording job is looked at (#315, krizaka-internal#3626). Never a test that reads the clock. */
 // @fixed: the guard of krizaka/.github#315 — a recording older than two weeks means the e2e job stopped publishing
