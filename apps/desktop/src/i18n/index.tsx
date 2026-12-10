@@ -30,11 +30,18 @@ const readLocale = (): Locale => {
   return navigator.language.startsWith("en") ? "en" : "fr";
 };
 
+/** WCAG 3.1.1: the document declares the language the app speaks, so a screen reader pronounces it right. */
+const declareLanguage = (locale: Locale): void => {
+  document.documentElement.lang = locale;
+};
+
 let current: Locale = readLocale();
+declareLanguage(current);
 /** The language the app speaks now: the API answers in it too (`Accept-Language`). */
 export const currentLocale = (): Locale => current;
 export function rememberLocale(locale: Locale): void {
   current = locale;
+  declareLanguage(locale);
   try {
     globalThis.localStorage.setItem(STORAGE_KEY, locale);
   } catch {
