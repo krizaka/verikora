@@ -15,6 +15,44 @@ export const scopeJson = (roots) => `${JSON.stringify({ roots }, null, 2)}\n`;
 /** Where `@krizaka/ui`'s ThemeProvider keeps the chosen mode (`light`, `dark` or `system`) in the page's storage. */
 export const THEME_KEY = "kz-theme";
 
+/** Where the app keeps the language the person chose (`apps/desktop/src/i18n`); the journey sets it the way the language menu does. */
+export const LOCALE_KEY = "verikora.locale";
+
+/** The languages and themes a clip is filmed in (verikora#3974): one clip per pair, as the web clips are. */
+export const JOURNEY_LOCALES = ["fr", "en"];
+export const JOURNEY_THEMES = ["dark", "light"];
+
+/** A command-line choice from a closed set (the default when absent); a value outside the set is an error naming the set. */
+export function pickChoice(name, value, allowed, fallback) {
+  if (value === undefined) return fallback;
+  if (!allowed.includes(value)) throw new Error(`--${name} "${value}" is not one of ${allowed.join(", ")}`);
+  return value;
+}
+
+/** The flow of the clip, as the download page reads it (`library-light-fr`: the theme and the language are in its name). */
+export const clipFlow = ({ locale, theme }) => `library${theme === "light" ? "-light" : ""}-${locale}`;
+
+/** What a person calls the folder of their leases, in the language of the clip. */
+const DEMO_FOLDER_NAMES = { fr: "Baux", en: "Leases" };
+
+/**
+ * Where the demo folder lives. On the CI runner it is a folder of the runner user's own home, named like a person's own
+ * (« Baux »), so the library shows no work path (`/Users/runner/work/_temp/...`, verikora#3974); the runner is thrown away after the
+ * run. Anywhere else (a person's Mac) it stays out of the home: the runner's temp, else the Krizaka workspace's `tmp/`.
+ */
+export function demoFolderPath({ env, home, locale }) {
+  const name = DEMO_FOLDER_NAMES[locale];
+  if (env.GITHUB_ACTIONS === "true") return join(home, name);
+  return join(env.RUNNER_TEMP ?? join(env.KRIZAKA_WORKSPACE ?? join(home, "krizaka-workspace"), "tmp"), name);
+}
+
+/** Fails a screen that is not in the language and the theme the clip is named after: no clip is made of it. `seen` is `{ lang, light }`. */
+export function assertScreensIn({ locale, theme }, seen, screen) {
+  if (seen.lang !== locale) throw new Error(`the screen "${screen}" is in ${seen.lang}, the clip is ${locale}`);
+  const seenTheme = seen.light ? "light" : "dark";
+  if (seenTheme !== theme) throw new Error(`the screen "${screen}" is ${seenTheme}, the clip is ${theme}`);
+}
+
 /** The route of a folder in the app (`#/library/<folder>`), the same as the library's links. */
 export const libraryHash = (folder) => `#/library/${encodeURIComponent(folder)}`;
 

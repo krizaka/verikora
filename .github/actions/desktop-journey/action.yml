@@ -15,6 +15,9 @@ inputs:
   film-dir:
     description: Directory of the shared film scripts (the `dir` output of krizaka/krizaka-rust/.github/actions/film); required with record.
     default: ""
+  variants:
+    description: The `<locale>:<theme>` pairs to run, separated by spaces (fr or en, dark or light). One build serves them all; a filmed run keeps each in `<out>/<locale>-<theme>/` (verikora#3974).
+    default: "fr:dark"
 runs:
   using: composite
   steps:
@@ -54,8 +57,14 @@ runs:
         JOURNEY_OUT: ${{ inputs.out }}
         JOURNEY_RECORD: ${{ inputs.record }}
         KRIZAKA_FILM_DIR: ${{ inputs.film-dir }}
+        JOURNEY_VARIANTS: ${{ inputs.variants }}
       run: |
         mkdir -p "$JOURNEY_OUT"
-        film=""
-        if [ "$JOURNEY_RECORD" = "true" ]; then film="--film"; fi
-        node scripts/desktop-journey.mjs --app apps/desktop/src-tauri/target/debug/verikora-desktop --out "$JOURNEY_OUT" $film
+        for variant in $JOURNEY_VARIANTS; do
+          locale="${variant%%:*}"
+          theme="${variant##*:}"
+          dir="$JOURNEY_OUT"
+          film=""
+          if [ "$JOURNEY_RECORD" = "true" ]; then film="--film"; dir="$JOURNEY_OUT/$locale-$theme"; fi
+          node scripts/desktop-journey.mjs --app apps/desktop/src-tauri/target/debug/verikora-desktop --out "$dir" --locale "$locale" --theme "$theme" $film
+        done
