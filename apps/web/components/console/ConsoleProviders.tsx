@@ -1,6 +1,7 @@
 "use client";
 
 import { KrizakaQueryProvider } from "@krizaka/query";
+import { Toaster } from "@krizaka/ui/toast";
 import { useRouter } from "next/navigation";
 
 import type { Locale } from "@/lib/i18n";
@@ -22,6 +23,10 @@ export function ConsoleProviders({
     <I18nProvider locale={locale} messages={messages}>
       <KrizakaQueryProvider onUnauthorized={() => router.replace(`/${locale}/sign-in`)}>
         {children}
+        <Toaster
+          label={messages.console.organisation.toastsLabel}
+          closeLabel={messages.console.organisation.toastClose}
+        />
       </KrizakaQueryProvider>
     </I18nProvider>
   );

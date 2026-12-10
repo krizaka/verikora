@@ -11,6 +11,7 @@ import { DropdownMenu } from "@krizaka/ui/dropdown-menu";
 import { createKrizakaForm } from "@krizaka/ui/form";
 import { RadioGroup } from "@krizaka/ui/radio-group";
 import { TagSelector } from "@krizaka/ui/tag-selector";
+import { toast } from "@krizaka/ui/toast";
 import { AVATAR_KIND, type CollectionAvatar as CollectionAvatarData } from "@verikora/core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -592,7 +593,10 @@ function DeleteDialog({
         method: "DELETE",
         json: { files, to: files === "move" && to !== ROOT && to !== DEFAULT ? to : null },
       }),
-    onClose,
+    () => {
+      onClose();
+      toast.success(say("organisation.deletedToast", { name }));
+    },
     () => after ?? null,
   );
   const destinations: Option[] =

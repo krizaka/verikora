@@ -152,6 +152,7 @@ export function PlaceView({
                     name={collection.name}
                     avatar={collection.avatar}
                     isDefault={collection.isDefault}
+                    afterDelete={`/${locale}/app`}
                     collections={collections}
                     tags={tags}
                     current={collectionTags}

@@ -237,6 +237,21 @@
     "tags": []
   },
   {
+    "id": "delete-a-collection",
+    "promise": "Eric deletes a collection from its own page and lands on his library with a confirmation, never on the deleted collection's address",
+    "persona": "eric",
+    "platforms": ["web"],
+    "steps": [
+      "sign in as Eric and create a collection through the API",
+      "open that collection and choose Supprimer in its menu",
+      "keep « Les déplacer » and confirm",
+      "land on /fr/app with the confirmation « supprimé »"
+    ],
+    "video": false,
+    "budgetSeconds": 60,
+    "tags": []
+  },
+  {
     "id": "visitor-to-sign-in",
     "promise": "A visitor reads the prices, chooses « Se connecter » and signs in to reach the app",
     "persona": "eric",
