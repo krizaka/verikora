@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
 import NotFound from "./not-found";
@@ -33,6 +34,12 @@ describe("the 404 (the UX review's Y10)", () => {
     expect(html).toContain('href="/fr/app"');
     expect(html).toContain('href="/fr"');
     expect(html.indexOf('href="/fr/app"')).toBeLessThan(html.indexOf('href="/fr"'));
+  });
+  it("labels the secondary link as the public site, not « Accueil » (FR and EN)", async () => {
+    nav.locale = "fr";
+    expect(readable(renderToStaticMarkup(await NotFound()))).toContain("Site public");
+    expect(fr.console.notFound.home).not.toBe("Accueil");
+    expect(en.console.notFound.home).toBe("Public site");
   });
   it("sits in one main landmark: no content outside a landmark (axe region, landmark-one-main)", async () => {
     const html = renderToStaticMarkup(await NotFound());
