@@ -1,6 +1,8 @@
 // The main journeys of Verikora, compared to their baselines (krizaka/.github#375), as the seeded persona Éric (the cast,
 // krizaka/.github#356: scripts/demo-seed, CI-only credentials, never a real account).
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { defineJourneyTests } from "@krizaka/page-audit/visual";
 import { expect, test } from "@playwright/test";
@@ -17,9 +19,21 @@ const NOW = (() => {
   }
 })();
 const LIVE = ["time", "[data-live]"];
+// Playwright restarts a worker after a failed test and the kit signs in again in each: the app refuses the 11th sign-in of an address in 15 minutes
+// (429 RATE_LIMITED, krizaka-internal#6192). The signed-in state is therefore kept in one file per seeded run (the seed's stamp names it).
+const SESSION_FILE = join(tmpdir(), `verikora-visual-session-${(NOW ?? "local").replace(/\W/g, "")}.json`);
 
 /** Signs in through the form, as a person would; the session cookie is kept for the signed-in captures. A refusal names what the app answered, never just « timeout ». */
 async function signIn(page) {
+  if (existsSync(SESSION_FILE)) {
+    await page.context().addCookies(JSON.parse(readFileSync(SESSION_FILE, "utf8")).cookies);
+    return;
+  }
+  await signInThroughForm(page);
+  writeFileSync(SESSION_FILE, JSON.stringify(await page.context().storageState()));
+}
+
+async function signInThroughForm(page) {
   await page.goto(new URL("/fr/sign-in", BASE).toString(), { waitUntil: "networkidle" });
   await page.locator("input[type=email]").first().fill(EMAIL);
   await page.locator("input[type=password]").first().fill(SECRET);
@@ -30,9 +44,7 @@ async function signIn(page) {
     () => ({ status: 0, code: "NO_REQUEST" }),
   );
   if (status !== 200) throw new Error(`sign-in refused: the app answered ${status} ${code} at ${page.url()}`);
-  await page.waitForURL(/\/app(\/|\?|$)/, { timeout: 60_000 }).catch((error) => {
-    throw new Error(`sign-in answered 200 but the page stayed on ${page.url()} (awaited /app): ${error.message}`);
-  });
+  await page.waitForURL(/\/app(\/|\?|$)/, { timeout: 60_000 });
 }
 
 /** The report of the first seeded document (its id is random). */
