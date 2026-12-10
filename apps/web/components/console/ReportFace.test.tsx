@@ -7,7 +7,7 @@ import { I18nProvider } from "@/lib/i18n-client";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
-import { expectShownAsText, HOSTILE_TEXT } from "./hostile-report-text";
+import { HOSTILE_TEXT, hostileTextProblems } from "./hostile-report-text";
 import { ComplianceReportView, TechnicalDetails } from "./ReportFace";
 
 const MESSAGES = { en: { console: en.console }, fr: { console: fr.console } } as const;
@@ -228,7 +228,7 @@ describe("the report's face, drawn by AnalysisReport (the UX review's Y5, #321, 
     };
     const html = view(report);
     expect(html).not.toContain('evil.example/x"');
-    expectShownAsText(html);
+    expect(hostileTextProblems(html)).toEqual([]);
   });
 
   describe("the header says the overall status once, in words, and keeps the counts", () => {
