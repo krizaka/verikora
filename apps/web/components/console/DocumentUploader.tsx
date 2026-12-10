@@ -53,7 +53,7 @@ export function DocumentUploader({
 }: Readonly<{
   kindRef?: MutableRefObject<DocumentKind | "auto">;
   placement?: Placement;
-  onUploaded?: (document: DocumentSummary, requested: DocumentKind | "auto") => void;
+  onUploaded?: (document: DocumentSummary, requested: DocumentKind | "auto", duplicate: boolean) => void;
   onDrop?: (files: readonly File[]) => void;
   defaultsFirst?: boolean;
   extra?: (add: (files: File[]) => void) => ReactNode;
@@ -102,6 +102,7 @@ export function DocumentUploader({
           onUploaded(
             result.document,
             kindOnReupload(requested, { duplicate: result.duplicate, kind: result.document.kind }),
+            result.duplicate,
           );
         } else {
           router.refresh();
@@ -132,7 +133,7 @@ export function DocumentUploader({
       .then((result) => {
         setGroupNotice({ tone: "success", text: say("library.groupedUploaded", { count: photos.length }) });
         if (onUploaded) {
-          onUploaded(result.document, requested);
+          onUploaded(result.document, requested, result.duplicate);
         } else {
           router.refresh();
         }
