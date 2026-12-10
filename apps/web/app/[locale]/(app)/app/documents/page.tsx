@@ -8,7 +8,7 @@ import { query } from "@/lib/db";
 import { documentsByIds } from "@/lib/documents";
 import { asLocale, getDictionary } from "@/lib/i18n";
 import { dividers, knownBookmarks, wearingAll, withInherited } from "@/lib/organisation/bookmarks";
-import { parseLibraryView } from "@/lib/organisation/rules";
+import { applyFilters, parseLibraryView } from "@/lib/organisation/rules";
 import { placementsOf, recentIds } from "@/lib/organisation/store";
 import { KIND } from "@/lib/workspace/decl";
 import { workspaceFor } from "@/lib/workspace/service";
@@ -27,7 +27,10 @@ const MOST_DOCUMENTS = 500;
 export default async function DocumentsPage({
   params,
   searchParams,
-}: Readonly<{ params: Promise<{ locale: string }>; searchParams: Promise<{ tags?: string | string[] }> }>) {
+}: Readonly<{
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ tags?: string | string[]; state?: string | string[] }>;
+}>) {
   const session = await pageSession();
   if (!session) notFound();
   const owner = session.account.id;
@@ -35,7 +38,8 @@ export default async function DocumentsPage({
   // The bookmarks are the workspace's tags of kind « document » (verikora#339); `?tags=` is the filter, every one asked for must be worn.
   const workspace = workspaceFor({ clock: systemClock });
   const bookmarks = (await workspace.tags.list(owner, KIND.document)).map(asTag);
-  const selected = knownBookmarks(parseLibraryView(await searchParams).tags, bookmarks);
+  const view = parseLibraryView(await searchParams);
+  const selected = knownBookmarks(view.tags, bookmarks);
   const recent = await recentIds(query, owner, MOST_DOCUMENTS);
   const own = asTags(await workspace.tags.of(owner, KIND.document, recent));
   // A document also counts for the tags of its collection and of its folder (krizaka-internal#3996).
@@ -48,12 +52,14 @@ export default async function DocumentsPage({
   };
   const byDocument = withInherited(own, places, onPlace);
   const path = `/${locale}/app/documents`;
-  const documents = await documentsByIds(owner, wearingAll(recent, byDocument, selected));
+  // `?state=to_review` keeps the documents whose latest check is « À regarder », with the tags asked for.
+  const documents = applyFilters(await documentsByIds(owner, wearingAll(recent, byDocument, selected)), view);
   return (
     <AllDocuments
       documents={documents}
       bookmarks={bookmarks}
       selected={selected}
+      state={view.state}
       bookmarksByDocument={byDocument}
       path={path}
       tabs={dividers({ bookmarks, ids: recent, tagsByDocument: byDocument, selected, path })}
