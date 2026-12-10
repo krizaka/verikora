@@ -100,5 +100,19 @@ describe("section media, read by role", () => {
         expect(flows.every((f) => f.endsWith("-en"))).toBe(true);
       }
     });
+
+    describe("the Mac clip, in both languages and both themes (verikora#3974)", () => {
+      const MAC = ["library-fr", "library-en", "library-light-fr", "library-light-en"].map((f) => clip("mac", f));
+      const registry: MediaRegistry = { media: [entry("mac-library", "download", "also")] };
+
+      it("shows each page the Mac clip of its language and its theme", () => {
+        const flowOf = (locale: "fr" | "en", theme: "dark" | "light") =>
+          sectionMedia("download", "also", locale, registry, MAC, theme).map((m) => m.video.flow);
+        expect(flowOf("fr", "dark")).toEqual(["library-fr"]);
+        expect(flowOf("en", "dark")).toEqual(["library-en"]);
+        expect(flowOf("fr", "light")).toEqual(["library-light-fr"]);
+        expect(flowOf("en", "light")).toEqual(["library-light-en"]);
+      });
+    });
   });
 });

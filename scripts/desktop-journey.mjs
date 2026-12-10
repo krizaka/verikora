@@ -17,13 +17,29 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 import { generateDocument } from "./demo-documents/index.mjs";
-import { client, libraryHash, scopeFile, scopeJson, THEME_KEY, until } from "./desktop-journey-lib.mjs";
+import {
+  assertScreensIn,
+  client,
+  demoFolderPath,
+  JOURNEY_LOCALES,
+  JOURNEY_THEMES,
+  libraryHash,
+  LOCALE_KEY,
+  pickChoice,
+  scopeFile,
+  scopeJson,
+  THEME_KEY,
+  until,
+} from "./desktop-journey-lib.mjs";
 
 const { values } = parseArgs({
   options: {
     app: { type: "string" },
     out: { type: "string", default: "desktop-journey" },
     film: { type: "boolean", default: false },
+    // The language and the theme the app runs in, and so the clip is named after (verikora#3974).
+    locale: { type: "string" },
+    theme: { type: "string" },
   },
 });
 if (!values.app) throw new Error("--app <path to the debug binary> is required");
@@ -31,6 +47,10 @@ const persona = { email: process.env.SMOKE_EMAIL, secret: process.env.SMOKE_PASS
 if (!persona.email || !persona.secret)
   throw new Error("SMOKE_EMAIL and SMOKE_PASSWORD are required (the persona of the dev environment)");
 
+const choice = {
+  locale: pickChoice("locale", values.locale, JOURNEY_LOCALES, "fr"),
+  theme: pickChoice("theme", values.theme, JOURNEY_THEMES, "dark"),
+};
 const home = homedir();
 const out = resolve(values.out);
 // @fixed: a launch that does not answer in a minute is a build that crashed at start
@@ -40,18 +60,9 @@ const CHECK_MS = 240_000;
 // @fixed: a screen of the app that is not there in 30 s is not coming
 const SCREEN_MS = 30_000;
 
-/**
- * Where the fixture folder lives: the CI runner's temp (`RUNNER_TEMP`), else the Krizaka workspace's `tmp/` (`KRIZAKA_WORKSPACE`,
- * default `~/krizaka-workspace`). Never a person's own folders: a journey run on the founder's Mac leaves nothing there (the kit
- * refuses the home itself, `/`, `/tmp`, `/var` anyway). Guarded by scripts/no-home-writes.test.mjs.
- */
-const fixtureRoot = () =>
-  process.env.RUNNER_TEMP ?? join(process.env.KRIZAKA_WORKSPACE ?? join(home, "krizaka-workspace"), "tmp");
-
-/** The fixture: a folder of the journey's own holding one demo lease. */
+/** The fixture: a folder of the journey's own holding one demo lease, named like a person's own (verikora#3974, `demoFolderPath`). */
 async function fixtureFolder() {
-  // A friendly name (the library shows it), not a work folder path (verikora#1968).
-  const folder = join(fixtureRoot(), "Leases");
+  const folder = demoFolderPath({ env: process.env, home, locale: choice.locale });
   await rm(folder, { recursive: true, force: true });
   await mkdir(folder, { recursive: true });
   const lease = await generateDocument("bail-rosemont-5-clause-illegale");
@@ -112,9 +123,26 @@ const filmWindow = () => film.start();
 // screen of the film; the journey fails (and so no clip is published) rather than film one.
 const UNFIT = { error: "[data-testid$='-error']", empty: "[data-testid$='-empty']", notice: "[data-stage]" };
 async function assertFit(drv, screen) {
+  await assertScreensInChoice(drv, screen);
   if (!values.film) return;
   for (const [what, css] of Object.entries(UNFIT))
     if (await drv.exists(css)) throw new Error(`the film of "${screen}" would show an ${what} (${css}): not published`);
+}
+
+/** What a screen shows of its language and theme: the document's `lang` and the `light` class the theme provider toggles. */
+const seenOf = (drv) =>
+  drv.run(
+    "return { lang: document.documentElement.lang, light: document.documentElement.classList.contains('light') }",
+  );
+/** Fails the journey, before the manifest, on a screen in the other language or theme (verikora#3974). */
+async function assertScreensInChoice(drv, screen) {
+  if (values.film) assertScreensIn(choice, await seenOf(drv), screen);
+}
+
+/** Sets the language the way the language menu does (`verikora.locale` in the page's storage) and reloads the window. */
+async function setLocale(drv, locale) {
+  await drv.run("localStorage.setItem(arguments[0], arguments[1]); location.reload()", LOCALE_KEY, locale);
+  await hold(2500);
 }
 
 const waitFor = (driver, what, css, timeoutMs = SCREEN_MS) => until(what, () => driver.exists(css), { timeoutMs });
@@ -147,6 +175,10 @@ try {
   driver = await connect("first launch");
   await signInIfAsked(driver);
   await waitFor(driver, "the granted folder in the library", FOLDER_LINK);
+  // The app runs in the language and the theme of the clip (verikora#3974): set, then the library is awaited again.
+  await setLocale(driver, choice.locale);
+  await setTheme(driver, choice.theme);
+  await waitFor(driver, "the library in the chosen language and theme", FOLDER_LINK);
   // The development notice and the account load a moment after the folder: wait for them (not in the film, which refuses the notice).
   if (!values.film) await waitFor(driver, "the development notice", UNFIT.notice, 15_000).catch(() => undefined);
   await shot(driver, "1-library");
@@ -172,8 +204,7 @@ try {
   if (!hash.startsWith("#/check/")) throw new Error(`the result is shown on ${hash}, not on a check`);
   await shot(driver, "3-result");
   // The language the film is in (the page of the same language shows it, verikora#1968): the workflow names the clip after it.
-  if (values.film)
-    await writeFile(join(out, "film-locale.txt"), String(await driver.run("return document.documentElement.lang")));
+  if (values.film) await writeFile(join(out, "film-locale.txt"), String((await seenOf(driver)).lang));
   filmWindow();
   await assertFit(driver, "result"); // the film ends on the result
   await hold(4000);

@@ -137,20 +137,31 @@ jobs:
       # The shared film tooling (ffmpeg and the recorder, krizaka-rust film/), pinned by SHA like the org's other actions.
       - uses: krizaka/krizaka-rust/.github/actions/film@4224e7e66c17f56e5bee0f6ada9d00605d3d54c8 # main
         id: film
+      # One clip per language and theme, as the web clips (verikora#3974): the app runs in each, the library holds a folder named like a
+      # person's own, and a recording whose screens are in the other language or theme fails the journey before the manifest.
       - uses: ./.github/actions/desktop-journey
         with:
-          out: showcase-mac
+          out: showcase-mac-raw
           record: "true"
           film-dir: ${{ steps.film.outputs.dir }}
-      - name: The film as mp4 (the app-videos workflow names files <platform>-<flow>)
+          variants: fr:dark en:dark fr:light en:light
+      - name: The films as mp4 (the app-videos workflow names files <platform>-<flow>)
         env:
           FILM_DIR: ${{ steps.film.outputs.dir }}
         run: |
-          # The clip is named after the language the app was filmed in (film-locale.txt); the page of that language shows it, verikora#1968.
-          locale="$(cat showcase-mac/film-locale.txt)"
-          case "$locale" in en|fr) ;; *) echo "the Mac film is in '$locale', not en or fr" >&2; exit 1 ;; esac
-          node "$FILM_DIR/join-cli.mjs" showcase-mac "showcase-mac/mac-library-$locale.mp4"
-          rm -r showcase-mac/frames showcase-mac/film-frames.txt
+          mkdir -p showcase-mac
+          for variant in fr:dark en:dark fr:light en:light; do
+            locale="${variant%%:*}"
+            theme="${variant##*:}"
+            dir="showcase-mac-raw/$locale-$theme"
+            # The clip is named after the language the app was filmed in (film-locale.txt), which must be the one asked for.
+            filmed="$(cat "$dir/film-locale.txt")"
+            if [ "$filmed" != "$locale" ]; then echo "the Mac film $variant is in '$filmed'" >&2; exit 1; fi
+            flow="library-$locale"
+            if [ "$theme" = "light" ]; then flow="library-light-$locale"; fi
+            node "$FILM_DIR/join-cli.mjs" "$dir" "showcase-mac/mac-$flow.mp4"
+            rm -r "$dir/frames" "$dir/film-frames.txt"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: showcase-mac

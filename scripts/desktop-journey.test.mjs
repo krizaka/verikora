@@ -3,10 +3,17 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "vitest";
 
 import {
+  assertScreensIn,
   client,
+  clipFlow,
+  demoFolderPath,
   elementId,
   IDENTIFIER,
+  JOURNEY_LOCALES,
+  JOURNEY_THEMES,
   libraryHash,
+  LOCALE_KEY,
+  pickChoice,
   scopeFile,
   scopeJson,
   THEME_KEY,
@@ -117,7 +124,7 @@ describe("the workflows", () => {
     assert.match(videos, /artifacts: \|\s+showcase-web\s+maestro-showcase\s+showcase-mac/);
     assert.match(
       read("../.github/workflows/download-videos.yml"),
-      /join-cli\.mjs" showcase-mac "showcase-mac\/mac-library-\$locale\.mp4"/,
+      /join-cli\.mjs" "\$dir" "showcase-mac\/mac-\$flow\.mp4"/,
     );
     assert.doesNotMatch(code(read("../.github/actions/desktop-journey/action.yml")), /screencapture/);
   });
@@ -192,5 +199,62 @@ describe("the journey's captures for the blog (krizaka-internal#3912)", () => {
     const journey = code(read("./desktop-journey.mjs"));
     for (const name of ["5-theme-dark", "5-theme-light", "6-empty-library"]) assert.ok(journey.includes(name), name);
     assert.match(journey, /optional step/);
+  });
+});
+
+// verikora#3974: the Mac clip exists in French and in English, dark and light, and each is filmed in what its name says.
+describe("the journey's locale and theme (verikora#3974)", () => {
+  it("names the clip after its theme and language, as the web clips are", () => {
+    assert.deepEqual(JOURNEY_LOCALES, ["fr", "en"]);
+    assert.deepEqual(JOURNEY_THEMES, ["dark", "light"]);
+    assert.equal(clipFlow({ locale: "fr", theme: "dark" }), "library-fr");
+    assert.equal(clipFlow({ locale: "en", theme: "dark" }), "library-en");
+    assert.equal(clipFlow({ locale: "fr", theme: "light" }), "library-light-fr");
+    assert.equal(clipFlow({ locale: "en", theme: "light" }), "library-light-en");
+  });
+  it("takes a locale or a theme from the closed set, and refuses another", () => {
+    assert.equal(pickChoice("locale", "en", JOURNEY_LOCALES, "fr"), "en");
+    assert.equal(pickChoice("locale", undefined, JOURNEY_LOCALES, "fr"), "fr");
+    assert.throws(() => pickChoice("locale", "de", JOURNEY_LOCALES, "fr"), /--locale "de".*fr, en/);
+  });
+  it("sets the language under the key the app reads", () => {
+    assert.equal(LOCALE_KEY, "verikora.locale");
+    assert.match(read("../apps/desktop/src/i18n/index.tsx"), /STORAGE_KEY = "verikora\.locale"/);
+  });
+  it("fails a recording whose screens are in the other language or the other theme, before any clip exists", () => {
+    assert.doesNotThrow(() =>
+      assertScreensIn({ locale: "fr", theme: "dark" }, { lang: "fr", light: false }, "library"),
+    );
+    assert.throws(
+      () => assertScreensIn({ locale: "fr", theme: "dark" }, { lang: "en", light: false }, "library"),
+      /"library" is in en, the clip is fr/,
+    );
+    assert.throws(
+      () => assertScreensIn({ locale: "en", theme: "dark" }, { lang: "en", light: true }, "result"),
+      /"result" is light, the clip is dark/,
+    );
+    assert.doesNotThrow(() => assertScreensIn({ locale: "en", theme: "light" }, { lang: "en", light: true }, "result"));
+  });
+  it("puts the demo folder in the user's own home on the CI runner, named in the clip's language, never in the runner's temp", () => {
+    const ci = { GITHUB_ACTIONS: "true", RUNNER_TEMP: "/Users/runner/work/_temp" };
+    assert.equal(demoFolderPath({ env: ci, home: "/Users/eric", locale: "fr" }), "/Users/eric/Baux");
+    assert.equal(demoFolderPath({ env: ci, home: "/Users/eric", locale: "en" }), "/Users/eric/Leases");
+  });
+  it("keeps a run on a person's Mac out of their home (the guard of no-home-writes)", () => {
+    assert.equal(
+      demoFolderPath({ env: { KRIZAKA_WORKSPACE: "/ws" }, home: "/Users/eric", locale: "fr" }),
+      "/ws/tmp/Baux",
+    );
+    assert.equal(demoFolderPath({ env: { RUNNER_TEMP: "/t" }, home: "/Users/eric", locale: "fr" }), "/t/Baux");
+  });
+  it("the journey applies both inputs and checks every screen against them; the workflow runs the four variants", () => {
+    const journey = read("./desktop-journey.mjs");
+    for (const needle of ["--locale", "locale:", "theme:", "setLocale(", "assertScreensIn(", "demoFolderPath("])
+      assert.ok(journey.includes(needle) || needle.startsWith("--"), needle);
+    const action = code(read("../.github/actions/desktop-journey/action.yml"));
+    assert.match(action, /variants:/);
+    assert.match(action, /--locale "\$locale" --theme "\$theme"/);
+    const videos = code(read("../.github/workflows/download-videos.yml"));
+    assert.match(videos, /variants: fr:dark en:dark fr:light en:light/);
   });
 });

@@ -68,7 +68,7 @@ describe("the download videos workflow", () => {
   it("shows no runner path: the Mac folder has a friendly name", () => {
     const journey = readFileSync(new URL("./desktop-journey.mjs", import.meta.url), "utf8");
     assert.doesNotMatch(journey, /Verikora journey/);
-    assert.match(journey, /join\(fixtureRoot\(\), "Leases"\)/);
+    assert.match(journey, /demoFolderPath\(/);
   });
   it("trims the films with the markers guard (language, shape, empty/error/banner, ends on a result)", () => {
     assert.match(readFileSync(new URL("./film-trim.mjs", import.meta.url), "utf8"), /assertFilm\(/);
