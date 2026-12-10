@@ -1,0 +1,58 @@
+# www.verikora.com: Verikora's PUBLIC EXPORT (krizaka-internal#4624, parent #4148), a DigitalOcean App Platform static site in the
+# team krizaka-prod. No secret, no service, no database: plain files built from this repository.
+#
+# SAME APP as the coming-soon page (name `verikora-coming-soon`, same domains): applying this spec UPDATES that app, it never creates a
+# second one. ROLLBACK: apply krizaka-coming-soon/.do/app-verikora.yaml to the same app (its page, built from that repository).
+#
+# BUILD: `pnpm build:public` (apps/web/scripts/build-public.mjs) stages the public routes of apps/web/lib/public-build/routes.mjs and
+# writes apps/web/out-public; `check:public` runs the route check and the export guard of @krizaka/config on it, so a deploy that would
+# publish an app route or a price fails before it is served. CI runs the same two commands (`build:ci`, job « CI gate »).
+# The app deploys from `main`: a merged change to a public page reaches the site.
+#
+# APPLY: only after the founder's go (production). `deploy-spec-apply.yml` never applies this file (it targets verikora-dev);
+# `doctl apps update <app id> --spec deploy/digitalocean/www.app.yaml` with the krizaka-prod token, which never sits in a file.
+# The DigitalOcean GitHub app of krizaka-prod must be allowed on krizaka/verikora (private) first.
+#
+# ROUTES (App Platform ingress): the apex answers 308 with www (the family www rule, krizaka/.github#119); `/` goes to the French home
+# (the export has no root page, French is the default language); every other path is the static site. A path the export does not
+# hold answers its 404 page (error_document): /fr/sign-in is 404. Held by apps/web/lib/public-build/www-spec.test.ts.
+name: verikora-coming-soon
+region: tor
+domains:
+  - domain: www.verikora.com
+    type: PRIMARY
+  - domain: verikora.com
+    type: ALIAS
+alerts:
+  - rule: DEPLOYMENT_FAILED
+  - rule: DOMAIN_FAILED
+ingress:
+  rules:
+    - match:
+        authority:
+          exact: verikora.com
+      redirect:
+        authority: www.verikora.com
+        redirect_code: 308
+    - match:
+        path:
+          exact: /
+      redirect:
+        uri: /fr/
+        redirect_code: 302
+    - match:
+        path:
+          prefix: /
+      component:
+        name: site
+static_sites:
+  - name: site
+    github:
+      repo: krizaka/verikora
+      branch: main
+      deploy_on_push: true
+    source_dir: /
+    environment_slug: node-js
+    build_command: pnpm build:public && pnpm --filter @verikora/web check:public
+    output_dir: apps/web/out-public
+    error_document: 404.html
