@@ -11,7 +11,7 @@
 #
 # APPLY: only after the founder's `approve` (production). A merge of this file makes `.github/workflows/deploy-spec-apply.yml` open an
 # approval issue (label `prod-approval`); his comment `approve` starts its job `apply-www`, which runs `doctl apps update` with the
-# krizaka-prod token of the environment `prod-www` (never in a file), then checks the home (200, a title) and /fr/sign-in (404).
+# krizaka-prod token of the environment `prod` (never in a file), then checks the home (200, a title) and /fr/sign-in (404).
 # The DigitalOcean GitHub app of krizaka-prod must be allowed on krizaka/verikora (private) first.
 #
 # ROUTES (App Platform ingress): the apex answers 308 with www (the family www rule, krizaka/.github#119); `/` goes to the French home
