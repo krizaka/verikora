@@ -168,7 +168,13 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
     expect(text).toContain('[ "$root" != 200 ] || [ "$refresh" != refresh ]');
     expect(text).toContain('doctl apps get-deployment "$APP_ID" "$deployment"');
     expect(text).toContain("source_commit_hash");
-    // the deployment is only read: the one write stays `doctl apps update`
-    expect(text).not.toMatch(/doctl apps (create-deployment|delete)/);
+    // an update with the same source reused an old build: the apply rebuilds main from scratch, then compares the built commit with main
+    expect(text).toContain('doctl apps create-deployment "$ids" --force-rebuild --wait');
+    expect(text).toContain('[ "$built" != "$main" ]');
+    // the live pages are main's: the ProductPage home, no pricing page, no sign-in
+    expect(text).toContain("kz-pp-hero-text");
+    expect(text).toContain("https://www.verikora.com/fr/pricing/");
+    expect(text).toContain('[ "$pricing" != 404 ]');
+    expect(text).not.toMatch(/doctl apps delete/);
   });
 });
