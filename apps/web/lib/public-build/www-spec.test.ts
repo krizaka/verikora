@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { z } from "zod";
 
-import { PUBLIC_LOCALES, PUBLIC_OUT_DIR, PUBLIC_ROUTES, rootPageHtml } from "./routes.mjs";
+import { PUBLIC_OUT_DIR, PUBLIC_ROOT_LOCALE, PUBLIC_ROUTES, rootPageFromHome } from "./routes.mjs";
 
 /**
  * The App Platform spec of www.verikora.com (krizaka-internal#4624) is held to the export it serves: it builds this repository's
@@ -92,14 +92,19 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
     }
   });
 
-  it("serves `/` as a page of the export: index.html, noindex, sending to the French home the export holds", () => {
-    const page = rootPageHtml();
-    const home = `/${PUBLIC_LOCALES[0]}/`;
-    expect(page).toContain(`<meta http-equiv="refresh" content="0; url=${home}">`);
-    expect(page).toContain(`<a href="${home}">`);
-    expect(page).toContain('<meta name="robots" content="noindex">');
-    expect(PUBLIC_ROUTES).toContain(`/${PUBLIC_LOCALES[0]}`);
-    expect(read("apps/web/scripts/build-public.mjs")).toContain('join(OUT, "index.html"), rootPageHtml()');
+  it("serves `/` as the English home itself: the bytes of en/index.html, canonical to /en/, no redirect page", () => {
+    const home =
+      '<!DOCTYPE html><html lang="en"><head><title>Verikora</title><link rel="canonical" href="https://www.verikora.com/en"/></head><body class="kz-pp-hero-text">Hero</body></html>';
+    const page = rootPageFromHome(home);
+    expect(page).toBe(home.replace('href="https://www.verikora.com/en"/', 'href="https://www.verikora.com/en/"'));
+    expect(page).toContain('<link rel="canonical" href="https://www.verikora.com/en/">');
+    expect(page).toContain('lang="en"');
+    expect(page).not.toContain("http-equiv");
+    expect(rootPageFromHome(home.replace(/<link[^>]*>/, ""))).toContain(
+      '<link rel="canonical" href="https://www.verikora.com/en/"></head>',
+    );
+    expect(PUBLIC_ROUTES).toContain(`/${PUBLIC_ROOT_LOCALE}`);
+    expect(read("apps/web/scripts/build-public.mjs")).toContain("rootPageFromHome(");
   });
 
   it("routes every other path to the static site", () => {
@@ -161,11 +166,15 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
     expect(text).toMatch(/<title>/);
   });
 
-  it("checks the live root after the apply: 200 and its meta refresh to /fr/, and prints the live deployment's commit (krizaka-internal#6508)", () => {
+  it("checks the live root after the apply: the English home itself (English, its hero, no meta refresh), and prints the live deployment's commit (krizaka-internal#6508)", () => {
     const text = read(".github/workflows/deploy-spec-apply.yml");
     expect(text).toContain("https://www.verikora.com/)");
-    expect(text).toContain('<meta http-equiv="refresh" content="0; url=/fr/">');
-    expect(text).toContain('[ "$root" != 200 ] || [ "$refresh" != refresh ]');
+    expect(text).toContain("grep -qF '<meta http-equiv=\"refresh\"' root.html");
+    expect(text).toContain("grep -qF '<html lang=\"en\"' root.html");
+    expect(text).toContain("grep -qF 'kz-pp-hero-text' root.html");
+    expect(text).toContain(
+      '[ "$root" != 200 ] || [ "$rootlang" != en ] || [ "$roothero" != product-page ] || [ "$refresh" != no-refresh ]',
+    );
     expect(text).toContain('doctl apps get-deployment "$APP_ID" "$deployment"');
     expect(text).toContain("source_commit_hash");
     // an update with the same source reused an old build: the apply rebuilds main from scratch, then compares the built commit with main
