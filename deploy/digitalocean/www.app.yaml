@@ -11,11 +11,11 @@
 #
 # APPLY: only after the founder's `approve` (production). A merge of this file makes `.github/workflows/deploy-spec-apply.yml` open an
 # approval issue (label `prod-approval`); his comment `approve` starts its job `apply-www`, which runs `doctl apps update` with the
-# krizaka-prod token of the environment `prod` (never in a file), prints the live deployment (phase, cause, built commit), then checks the root (200, its meta refresh to /fr/), the home (200, a title) and /fr/sign-in (404).
+# krizaka-prod token of the environment `prod` (never in a file), prints the live deployment (phase, cause, built commit), then checks the root (200, the English home itself: lang="en", its hero, no meta refresh), the home (200, a title) and /fr/sign-in (404).
 # The DigitalOcean GitHub app of krizaka-prod must be allowed on krizaka/verikora (private) first.
 #
 # ROUTES (App Platform ingress): the apex answers 308 with www (the family www rule, krizaka/.github#119); `/` is a page of the export itself
-# (build-public.mjs writes out-public/index.html, which sends to the French home; ingress path rules match by prefix only); every other path is the static site. A path the export does not
+# (build-public.mjs writes out-public/index.html, a copy of the English home with its canonical on /en/; ingress path rules match by prefix only); every other path is the static site. A path the export does not
 # hold answers its 404 page (error_document): /fr/sign-in is 404. Held by apps/web/lib/public-build/www-spec.test.ts.
 name: verikora-coming-soon
 region: tor

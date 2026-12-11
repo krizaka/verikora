@@ -173,15 +173,17 @@ jobs:
           title=$(grep -o '<title>[^<]*</title>' home.html | head -1)
           root=$(curl -sS --proto '=https' --tlsv1.2 -o root.html -w '%{http_code}' https://www.verikora.com/)
           signin=$(curl -sS --proto '=https' --tlsv1.2 -o /dev/null -w '%{http_code}' https://www.verikora.com/fr/sign-in)
-          # The root page of the export: 200 and its meta refresh to the French home.
-          if grep -qF '<meta http-equiv="refresh" content="0; url=/fr/">' root.html; then refresh=refresh; else refresh=no-refresh; fi
+          # The root page of the export is the English home itself: 200, lang="en", the product page hero, no meta refresh.
+          if grep -qF '<meta http-equiv="refresh"' root.html; then refresh=refresh; else refresh=no-refresh; fi
+          if grep -qF '<html lang="en"' root.html; then rootlang=en; else rootlang=other; fi
+          if grep -qF 'kz-pp-hero-text' root.html; then roothero=product-page; else roothero=old-home; fi
           # main's home is the ProductPage (its hero class), not the old landing.
           if grep -qF 'kz-pp-hero-text' home.html; then hero=product-page; else hero=old-home; fi
-          report=$(printf 'Applied spec-sha %s.\n\n- https://www.verikora.com/ -> %s, %s\n- https://www.verikora.com/fr/ -> %s, %s, %s\n- https://www.verikora.com/fr/sign-in -> %s\n' "$SPEC_SHA" "$root" "$refresh" "$home" "$title" "$hero" "$signin")
+          report=$(printf 'Applied spec-sha %s.\n\n- https://www.verikora.com/ -> %s, %s, %s, %s\n- https://www.verikora.com/fr/ -> %s, %s, %s\n- https://www.verikora.com/fr/sign-in -> %s\n' "$SPEC_SHA" "$root" "$rootlang" "$roothero" "$refresh" "$home" "$title" "$hero" "$signin")
           echo "$report" >> "$GITHUB_STEP_SUMMARY"
           gh issue comment "$ISSUE" --body "$report"
-          if [ "$root" != 200 ] || [ "$refresh" != refresh ] || [ "$home" != 200 ] || [ -z "$title" ] || [ "$hero" != product-page ] || [ "$signin" != 404 ]; then
-            echo "::error title=apply-www::the live site is not the export (root $root $refresh, home $home $hero, sign-in $signin)"
+          if [ "$root" != 200 ] || [ "$rootlang" != en ] || [ "$roothero" != product-page ] || [ "$refresh" != no-refresh ] || [ "$home" != 200 ] || [ -z "$title" ] || [ "$hero" != product-page ] || [ "$signin" != 404 ]; then
+            echo "::error title=apply-www::the live site is not the export (root $root $rootlang $roothero $refresh, home $home $hero, sign-in $signin)"
             exit 1
           fi
           gh issue close "$ISSUE"
