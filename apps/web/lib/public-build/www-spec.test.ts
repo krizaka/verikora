@@ -35,6 +35,7 @@ const Spec = z.object({
       github: z.object({ repo: z.string(), branch: z.string(), deploy_on_push: z.boolean() }),
       build_command: z.string(),
       output_dir: z.string(),
+      index_document: z.string(),
       error_document: z.string(),
       envs: z.array(z.object({ key: z.string(), type: z.string().optional() })).optional(),
     }),
@@ -70,6 +71,10 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
   it("serves the folder the export build writes, with its 404 page for any other route", () => {
     expect(site?.output_dir).toBe(`apps/web/${PUBLIC_OUT_DIR}`);
     expect(site?.error_document).toBe("404.html");
+  });
+
+  it("names its index document: `/` is answered by the export's index.html, never by a default (krizaka-internal#6508)", () => {
+    expect(site?.index_document).toBe("index.html");
   });
 
   it("answers on www, the apex sent to www with a 308", () => {
@@ -154,5 +159,16 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
     expect(text).toContain("https://www.verikora.com/fr/");
     expect(text).toContain("https://www.verikora.com/fr/sign-in");
     expect(text).toMatch(/<title>/);
+  });
+
+  it("checks the live root after the apply: 200 and its meta refresh to /fr/, and prints the live deployment's commit (krizaka-internal#6508)", () => {
+    const text = read(".github/workflows/deploy-spec-apply.yml");
+    expect(text).toContain("https://www.verikora.com/)");
+    expect(text).toContain('<meta http-equiv="refresh" content="0; url=/fr/">');
+    expect(text).toContain('[ "$root" != 200 ] || [ "$refresh" != refresh ]');
+    expect(text).toContain('doctl apps get-deployment "$APP_ID" "$deployment"');
+    expect(text).toContain("source_commit_hash");
+    // the deployment is only read: the one write stays `doctl apps update`
+    expect(text).not.toMatch(/doctl apps (create-deployment|delete)/);
   });
 });

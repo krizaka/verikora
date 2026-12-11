@@ -132,6 +132,7 @@ jobs:
           token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
           version: "1.179.0"
       - name: Apply the spec to verikora-coming-soon and wait
+        id: apply
         run: |
           name=$(sed -n 's/^name: //p' deploy/digitalocean/www.app.yaml)
           ids=$(doctl apps list -o json | jq -r --arg n "$name" '.[] | select(.spec.name == $n) | .id')
@@ -139,7 +140,19 @@ jobs:
             echo "::error title=apply-www::expected one live app named $name, found: $ids"
             exit 1
           fi
+          echo "app=$ids" >> "$GITHUB_OUTPUT"
           doctl apps update "$ids" --spec deploy/digitalocean/www.app.yaml --wait
+      # Read-only: what the live deployment is (phase, cause, the commit it built), so a site that is not the export names its cause (krizaka-internal#6508).
+      - name: The live deployment
+        env:
+          APP_ID: ${{ steps.apply.outputs.app }}
+          SPEC_SHA: ${{ steps.spec.outputs.sha }}
+        run: |
+          deployment=$(doctl apps get "$APP_ID" -o json | jq -r '.[0].active_deployment.id')
+          doctl apps get-deployment "$APP_ID" "$deployment" -o json > deployment.json
+          line=$(jq -r '[.[0].id, .[0].phase, .[0].cause, ([.[0].static_sites[]?.source_commit_hash] | join(","))] | @tsv' deployment.json)
+          main=$(git rev-parse origin/main)
+          printf 'Live deployment (id, phase, cause, built commit): %s\nspec-sha %s, main %s\n' "$line" "$SPEC_SHA" "$main" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: The live site is the export
         env:
           GH_TOKEN: ${{ github.token }}
@@ -149,12 +162,15 @@ jobs:
         run: |
           home=$(curl -sS --proto '=https' --tlsv1.2 -o home.html -w '%{http_code}' https://www.verikora.com/fr/)
           title=$(grep -o '<title>[^<]*</title>' home.html | head -1)
+          root=$(curl -sS --proto '=https' --tlsv1.2 -o root.html -w '%{http_code}' https://www.verikora.com/)
           signin=$(curl -sS --proto '=https' --tlsv1.2 -o /dev/null -w '%{http_code}' https://www.verikora.com/fr/sign-in)
-          report=$(printf 'Applied spec-sha %s.\n\n- https://www.verikora.com/fr/ -> %s, %s\n- https://www.verikora.com/fr/sign-in -> %s\n' "$SPEC_SHA" "$home" "$title" "$signin")
+          # The root page of the export: 200 and its meta refresh to the French home.
+          if grep -qF '<meta http-equiv="refresh" content="0; url=/fr/">' root.html; then refresh=refresh; else refresh=no-refresh; fi
+          report=$(printf 'Applied spec-sha %s.\n\n- https://www.verikora.com/ -> %s, %s\n- https://www.verikora.com/fr/ -> %s, %s\n- https://www.verikora.com/fr/sign-in -> %s\n' "$SPEC_SHA" "$root" "$refresh" "$home" "$title" "$signin")
           echo "$report" >> "$GITHUB_STEP_SUMMARY"
           gh issue comment "$ISSUE" --body "$report"
-          if [ "$home" != 200 ] || [ -z "$title" ] || [ "$signin" != 404 ]; then
-            echo "::error title=apply-www::the live site is not the export (home $home, sign-in $signin)"
+          if [ "$root" != 200 ] || [ "$refresh" != refresh ] || [ "$home" != 200 ] || [ -z "$title" ] || [ "$signin" != 404 ]; then
+            echo "::error title=apply-www::the live site is not the export (root $root $refresh, home $home, sign-in $signin)"
             exit 1
           fi
           gh issue close "$ISSUE"
