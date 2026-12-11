@@ -70,7 +70,14 @@ jobs:
         run: |
           gh label create prod-approval --color B60205 --description "A production change waits for the founder's approve" 2>/dev/null || true
           body=$(printf 'Comment approve to apply deploy/digitalocean/www.app.yaml to the DigitalOcean app verikora-coming-soon (www.verikora.com), or deny to close.\n\nspec-sha: %s\n\nRollback: apply .do/app-verikora.yaml of krizaka-coming-soon to the same app.\n' "$SHA")
-          gh issue create --title "Approve the www.verikora.com spec of ${SHA:0:7}" --label prod-approval --body "$body"
+          url=$(gh issue create --title "Approve the www.verikora.com spec of ${SHA:0:7}" --label prod-approval --body "$body")
+          new=${url##*/}
+          # An older approval names a spec that is no longer the last merged one: close it, naming the new issue.
+          for old in $(gh issue list --label prod-approval --state open --json number --jq '.[].number'); do
+            if [ "$old" != "$new" ]; then
+              gh issue close "$old" --comment "Superseded by #$new (a newer merge of the spec), nothing applied."
+            fi
+          done
 
   deny-www:
     name: Close a denied approval
@@ -125,6 +132,7 @@ jobs:
           token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
           version: "1.179.0"
       - name: Apply the spec to verikora-coming-soon and wait
+        id: apply
         run: |
           name=$(sed -n 's/^name: //p' deploy/digitalocean/www.app.yaml)
           ids=$(doctl apps list -o json | jq -r --arg n "$name" '.[] | select(.spec.name == $n) | .id')
@@ -132,7 +140,28 @@ jobs:
             echo "::error title=apply-www::expected one live app named $name, found: $ids"
             exit 1
           fi
+          echo "app=$ids" >> "$GITHUB_OUTPUT"
           doctl apps update "$ids" --spec deploy/digitalocean/www.app.yaml --wait
+          # An update with the same source reused an old build (krizaka-internal#6508): build main again, from scratch.
+          doctl apps create-deployment "$ids" --force-rebuild --wait
+      # Read-only: what the live deployment is (phase, cause, the commit it built), so a site that is not the export names its cause (krizaka-internal#6508).
+      - name: The live deployment
+        env:
+          APP_ID: ${{ steps.apply.outputs.app }}
+          SPEC_SHA: ${{ steps.spec.outputs.sha }}
+        run: |
+          deployment=$(doctl apps get "$APP_ID" -o json | jq -r '.[0].active_deployment.id')
+          doctl apps get-deployment "$APP_ID" "$deployment" -o json > deployment.json
+          line=$(jq -r '[.[0].id, .[0].phase, .[0].cause, ([.[0].static_sites[]?.source_commit_hash] | join(","))] | @tsv' deployment.json)
+          main=$(git rev-parse origin/main)
+          built=$(jq -r '[.[0].static_sites[]?.source_commit_hash] | join(",")' deployment.json)
+          printf 'Live deployment (id, phase, cause, built commit): %s\nspec-sha %s, main %s\n' "$line" "$SPEC_SHA" "$main" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -z "$built" ]; then
+            echo "::warning title=apply-www::the deployment names no built commit; the live pages are checked instead"
+          elif [ "$built" != "$main" ]; then
+            echo "::error title=apply-www::the live deployment built $built, not main $main"
+            exit 1
+          fi
       - name: The live site is the export
         env:
           GH_TOKEN: ${{ github.token }}
@@ -142,12 +171,17 @@ jobs:
         run: |
           home=$(curl -sS --proto '=https' --tlsv1.2 -o home.html -w '%{http_code}' https://www.verikora.com/fr/)
           title=$(grep -o '<title>[^<]*</title>' home.html | head -1)
+          root=$(curl -sS --proto '=https' --tlsv1.2 -o root.html -w '%{http_code}' https://www.verikora.com/)
           signin=$(curl -sS --proto '=https' --tlsv1.2 -o /dev/null -w '%{http_code}' https://www.verikora.com/fr/sign-in)
-          report=$(printf 'Applied spec-sha %s.\n\n- https://www.verikora.com/fr/ -> %s, %s\n- https://www.verikora.com/fr/sign-in -> %s\n' "$SPEC_SHA" "$home" "$title" "$signin")
+          # The root page of the export: 200 and its meta refresh to the French home.
+          if grep -qF '<meta http-equiv="refresh" content="0; url=/fr/">' root.html; then refresh=refresh; else refresh=no-refresh; fi
+          # main's home is the ProductPage (its hero class), not the old landing.
+          if grep -qF 'kz-pp-hero-text' home.html; then hero=product-page; else hero=old-home; fi
+          report=$(printf 'Applied spec-sha %s.\n\n- https://www.verikora.com/ -> %s, %s\n- https://www.verikora.com/fr/ -> %s, %s, %s\n- https://www.verikora.com/fr/sign-in -> %s\n' "$SPEC_SHA" "$root" "$refresh" "$home" "$title" "$hero" "$signin")
           echo "$report" >> "$GITHUB_STEP_SUMMARY"
           gh issue comment "$ISSUE" --body "$report"
-          if [ "$home" != 200 ] || [ -z "$title" ] || [ "$signin" != 404 ]; then
-            echo "::error title=apply-www::the live site is not the export (home $home, sign-in $signin)"
+          if [ "$root" != 200 ] || [ "$refresh" != refresh ] || [ "$home" != 200 ] || [ -z "$title" ] || [ "$hero" != product-page ] || [ "$signin" != 404 ]; then
+            echo "::error title=apply-www::the live site is not the export (root $root $refresh, home $home $hero, sign-in $signin)"
             exit 1
           fi
           gh issue close "$ISSUE"
