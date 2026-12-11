@@ -26,6 +26,8 @@ const registry = z.object({
       location: z.string(),
       /** The page sections that show it, by role. */
       uses: z.array(z.object({ page: z.string(), role: z.string() })),
+      /** The languages whose clip is true (its screens are in that language): the clip guard of krizaka-internal#6170. Absent = every language; `[]` = none, the media is cut. */
+      locales: z.array(z.enum(["en", "fr"])).optional(),
     }),
   ),
 });
@@ -63,7 +65,9 @@ export function sectionMedia(
   videos: readonly AppVideo[] = APP_VIDEOS,
   theme: ClipTheme = "dark",
 ): RoleMedia[] {
-  const ids = media.media.filter((m) => m.uses.some((u) => u.page === page && u.role === role)).map((m) => m.id);
+  const ids = media.media
+    .filter((m) => m.uses.some((u) => u.page === page && u.role === role) && (m.locales?.includes(locale) ?? true))
+    .map((m) => m.id);
   const ofLocale = videosFor(locale, videos);
   return ids.flatMap((id) =>
     clipsOfTheme(

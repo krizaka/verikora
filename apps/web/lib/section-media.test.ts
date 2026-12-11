@@ -39,6 +39,15 @@ describe("section media, read by role", () => {
     expect(sectionMedia("docs", "what", "fr", registry, VIDEOS)).toEqual([]);
   });
 
+  it("an entry shows only in the languages it lists as true; an empty list cuts it (krizaka-internal#6170)", () => {
+    const gated = (locales: ("en" | "fr")[]): MediaRegistry => ({
+      media: [{ ...entry("web-binder", "home", "what"), locales }],
+    });
+    expect(sectionMedia("home", "what", "fr", gated(["fr"]), VIDEOS)).toHaveLength(1);
+    expect(sectionMedia("home", "what", "en", gated(["fr"]), VIDEOS)).toEqual([]);
+    expect(sectionMedia("home", "what", "fr", gated([]), VIDEOS)).toEqual([]);
+  });
+
   it("adding an entry to the registry shows it, with no code change", () => {
     const before: MediaRegistry = { media: [entry("web-binder", "home", "what")] };
     const after: MediaRegistry = { media: [...before.media, entry("web-report", "home", "what")] };
