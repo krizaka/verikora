@@ -6,10 +6,11 @@ import { z } from "zod";
 import data from "@/content/product-page.json";
 import { HERO, SAMPLES } from "@/content/recorded-runs/samples.mjs";
 
+import { APP_VIDEOS, type ClipTheme } from "./app-videos";
 import type { Locale } from "./i18n";
 import { recordedRun } from "./recorded-runs";
-import { APP_VIDEOS, type ClipTheme } from "./app-videos";
 import { MEDIA_REGISTRY, type RoleMedia, sectionMedia } from "./section-media";
+import { SITE_URL } from "./site";
 
 const BUDGET_KEYS = [
   "hero.title",
@@ -52,7 +53,9 @@ export const PRODUCT_PAGE: ProductPageTemplate = parseTemplate(data);
 /** The words of the template, as the catalogue holds them (`productPage`). */
 export interface ProductPageWords {
   hero: { title: string; lead: string };
-  scenes: Readonly<Record<string, { title: string; line?: string } | undefined>>;
+  scenes: Readonly<
+    Record<string, { title: string; line?: string; alt?: string; frameTitle?: string; note?: string } | undefined>
+  >;
   story: { steps: Readonly<Record<string, { title: string } | undefined>>; review: string; keep: string; seal: string };
   demo: { title: string };
   limits: { title: string; items: Readonly<Record<string, string | undefined>> };
@@ -115,6 +118,26 @@ const DEVICE: Readonly<Record<string, DeviceKind | undefined>> = {
   ios: "phone",
 };
 
+/** The host a web frame shows as its address: the site's own, from its one source (lib/site.ts). */
+const WEB_FRAME_HOST = new URL(SITE_URL).host;
+
+/** The frame's title and note of a scene: a web recording shows the app host; a desktop one its title and note from the words. */
+export function sceneFrame(
+  device: DeviceKind,
+  said: NonNullable<ProductPageWords["scenes"][string]>,
+): Pick<ProductScene, "frameTitle" | "note"> {
+  if (device === "browser") {
+    return { frameTitle: WEB_FRAME_HOST };
+  }
+  if (device === "desktop") {
+    return {
+      ...(said.frameTitle && { frameTitle: said.frameTitle }),
+      ...(said.note && { note: { text: said.note, icon: "local" as const } }),
+    };
+  }
+  return {};
+}
+
 /** The scenes the page shows in a language: a registry media with its words; one without words is left out. */
 export function productScenes(
   locale: Locale,
@@ -123,12 +146,16 @@ export function productScenes(
 ): ProductScene[] {
   return sceneMedia(locale, PRODUCT_PAGE, theme).flatMap((m) => {
     const said = words[m.id];
+    const device = DEVICE[m.video.platform] ?? "browser";
     return said
       ? [
           {
-            ...said,
+            title: said.title,
+            ...(said.line && { line: said.line }),
+            ...(said.alt && { alt: said.alt }),
+            ...sceneFrame(device, said),
             id: m.id,
-            device: DEVICE[m.video.platform] ?? "browser",
+            device,
             poster: m.poster,
             sources: { webm: m.webm, mp4: m.mp4 },
             width: m.width,
@@ -139,7 +166,7 @@ export function productScenes(
   });
 }
 
-/** The words a visitor reads on the page, counted: the text budget of the whole page (about ninety). */
+/** The words a visitor reads on the page, counted: the text budget of the whole page (about a hundred and twenty with the scene lines). */
 export function pageWords(words: ProductPageWords): number {
   const said = [
     words.hero.title,

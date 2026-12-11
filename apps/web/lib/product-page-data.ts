@@ -1,26 +1,36 @@
 import type { ProductPageData } from "@krizaka/ui/product-page";
 
-import type { ClipTheme } from "./app-videos";
-import { BRAND_ID } from "./brand";
 import { HERO, SAMPLES } from "@/content/recorded-runs/samples.mjs";
 
+import type { ClipTheme } from "./app-videos";
+import { BRAND_ID } from "./brand";
 import { getDictionary, type Locale } from "./i18n";
 import { heroFinding } from "./landing";
 import { demoLines, leaseLines, PRODUCT_PAGE, productScenes, toneOf } from "./product-page";
 import { ruleTitle } from "./rule-text";
 
-/** The addresses of the page's two ways in: the contact form (the first) and the sample report's page (the second). */
+/** The page's one way in: the contact form, tagged by where the visitor came from. */
 export interface ProductPageLinks {
   demo: (source: string) => string;
-  sample: string;
 }
+
+/**
+ * The home's data: the template's, with what the next krizaka-ui minor draws — the demo's anchor (the menu's « Exemple de bail »)
+ * and the width the story starts at (a phone gets no third copy of the lease). Until that bump the template ignores both; at the
+ * bump this type becomes `ProductPageData`. The scenes' frame title and note are already the template's own.
+ */
+export type HomePageData = Omit<ProductPageData, "scenes" | "demo" | "story"> & {
+  scenes: NonNullable<ProductPageData["scenes"]>;
+  demo: NonNullable<ProductPageData["demo"]> & { id: string };
+  story: NonNullable<ProductPageData["story"]> & { from: "md" };
+};
 
 /**
  * Everything the home shows, as the template's data (krizaka-internal#4692, #4634): the words come from the catalogue
  * (`productPage`), the media from the registry (by role), the lease and its finding from the recorded run — nothing is typed here,
  * and no product's name: the template draws, the data says.
  */
-export function homePageData(locale: Locale, links: ProductPageLinks, theme: ClipTheme = "dark"): ProductPageData {
+export function homePageData(locale: Locale, links: ProductPageLinks, theme: ClipTheme = "dark"): HomePageData {
   const dict = getDictionary(locale);
   const w = dict.productPage;
   const finding = heroFinding();
@@ -35,7 +45,6 @@ export function homePageData(locale: Locale, links: ProductPageLinks, theme: Cli
       title: w.hero.title,
       lead: w.hero.lead,
       primary: { href: links.demo("verikora-home-hero"), label: w.hero.primary },
-      secondary: { href: links.sample, label: w.hero.secondary },
       ...(scenes[0] && { backdrop: scenes[0].poster }),
     },
     moment: {
@@ -51,6 +60,7 @@ export function homePageData(locale: Locale, links: ProductPageLinks, theme: Cli
       id: "proof",
     },
     story: {
+      from: "md",
       label: w.story.label,
       steps: PRODUCT_PAGE.story.steps.map((id) => ({ id, cue: id, title: w.story.steps[id]?.title ?? id })),
       guide: PRODUCT_PAGE.story.bird,
@@ -61,6 +71,7 @@ export function homePageData(locale: Locale, links: ProductPageLinks, theme: Cli
       },
     },
     demo: {
+      id: "demo",
       title: w.demo.title,
       tag: w.hero.sample,
       lines: demoLines({

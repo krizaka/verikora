@@ -8,13 +8,13 @@ const COPIES = [
   {
     name: "fr",
     m: fr,
-    managers: /gestionnaires d['’]immeubles/i,
+    managers: /qui loue au Québec/i,
     preparing: /en préparation/i,
   },
   {
     name: "en",
     m: en,
-    managers: /property managers/i,
+    managers: /Québec landlords/i,
     preparing: /in preparation/i,
   },
 ];
