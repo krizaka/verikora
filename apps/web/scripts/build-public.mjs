@@ -6,7 +6,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeF
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PUBLIC_OUT_DIR, PUBLIC_SHARED_ENTRIES, stagedAppFiles } from "../lib/public-build/routes.mjs";
+import { PUBLIC_OUT_DIR, PUBLIC_SHARED_ENTRIES, rootPageHtml, stagedAppFiles } from "../lib/public-build/routes.mjs";
 import { checkNoPricingLinks, checkRoutes } from "./check-public-export.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -59,6 +59,8 @@ build();
 rmSync(OUT, { recursive: true, force: true });
 if (!existsSync(join(STAGE, "out"))) throw new Error("the export produced no out/ folder");
 cpSync(join(STAGE, "out"), OUT, { recursive: true });
+// `/` is a page of the export: the host's ingress cannot redirect an exact path (prefix matching only).
+writeFileSync(join(OUT, "index.html"), rootPageHtml());
 const problems = [...checkRoutes(OUT), ...checkNoPricingLinks(OUT)];
 if (problems.length) {
   console.error(problems.map((p) => `✗ ${p}`).join("\n"));
