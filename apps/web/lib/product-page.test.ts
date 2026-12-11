@@ -17,6 +17,7 @@ import {
   sceneMedia,
 } from "./product-page";
 import { homePageData } from "./product-page-data";
+import { MEDIA_REGISTRY } from "./section-media";
 
 const WORDS = { en: en.productPage, fr: fr.productPage } as const;
 
@@ -28,6 +29,14 @@ describe("product page template (krizaka-internal#4692)", () => {
       expect(s.poster).toMatch(/^https:/);
       expect(s.webm || s.mp4).toBeTruthy();
     }
+  });
+
+  it("shows the Mac scene only in a locale whose clip is true (krizaka-internal#6170)", () => {
+    const ids = (locale: "en" | "fr") => sceneMedia(locale).map((s) => s.id);
+    expect(ids("fr")).not.toContain("mac-library");
+    expect(ids("en")).toEqual(["web-binder", "web-report"]);
+    const mac = MEDIA_REGISTRY.media.find((m) => m.id === "mac-library");
+    expect(mac?.locales).toEqual([]);
   });
 
   it("has words for every scene it can show, in both languages", () => {
