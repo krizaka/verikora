@@ -14,7 +14,7 @@ import {
   guardArgs,
   routeOf,
 } from "../../scripts/check-public-export.mjs";
-import { PUBLIC_ROUTES } from "./routes.mjs";
+import { PUBLIC_ROUTES, rootPageHtml } from "./routes.mjs";
 
 /** The export check of the public build (krizaka-internal#4148): a clean export passes; each way out of the list fails. */
 let dir: string;
@@ -26,6 +26,7 @@ const cleanExport = () => {
   for (const route of PUBLIC_ROUTES) {
     put(`${route.slice(1)}/index.html`);
   }
+  put("index.html", rootPageHtml());
   put("404.html");
   put("_not-found/index.html");
   put("_next/static/chunks/app.js", "export const a = 1;");
@@ -169,5 +170,13 @@ describe("the videos of the exported pages (krizaka-internal#6072)", () => {
       "video not in the page language in en/index.html: web-binder-fr",
       "video not in the page language in fr/docs/index.html: web-report-en",
     ]);
+  });
+});
+
+describe("the root page of the export", () => {
+  it("is held: an export without index.html is refused", () => {
+    cleanExport();
+    rmSync(join(dir, "index.html"));
+    expect(checkRoutes(dir)).toEqual(["missing public route: /"]);
   });
 });

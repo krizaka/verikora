@@ -14,8 +14,8 @@
 # krizaka-prod token of the environment `prod` (never in a file), then checks the home (200, a title) and /fr/sign-in (404).
 # The DigitalOcean GitHub app of krizaka-prod must be allowed on krizaka/verikora (private) first.
 #
-# ROUTES (App Platform ingress): the apex answers 308 with www (the family www rule, krizaka/.github#119); `/` goes to the French home
-# (the export has no root page, French is the default language); every other path is the static site. A path the export does not
+# ROUTES (App Platform ingress): the apex answers 308 with www (the family www rule, krizaka/.github#119); `/` is a page of the export itself
+# (build-public.mjs writes out-public/index.html, which sends to the French home; ingress path rules match by prefix only); every other path is the static site. A path the export does not
 # hold answers its 404 page (error_document): /fr/sign-in is 404. Held by apps/web/lib/public-build/www-spec.test.ts.
 name: verikora-coming-soon
 region: tor
@@ -35,12 +35,6 @@ ingress:
       redirect:
         authority: www.verikora.com
         redirect_code: 308
-    - match:
-        path:
-          exact: /
-      redirect:
-        uri: /fr/
-        redirect_code: 302
     - match:
         path:
           prefix: /
