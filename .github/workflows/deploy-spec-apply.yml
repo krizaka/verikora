@@ -69,7 +69,7 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           gh label create prod-approval --color B60205 --description "A production change waits for the founder's approve" 2>/dev/null || true
-          body=$(printf 'Comment `approve` to apply `deploy/digitalocean/www.app.yaml` to the DigitalOcean app verikora-coming-soon (www.verikora.com), or `deny` to close.\n\nspec-sha: %s\n\nRollback: apply `.do/app-verikora.yaml` of krizaka-coming-soon to the same app.\n' "$SHA")
+          body=$(printf 'Comment approve to apply deploy/digitalocean/www.app.yaml to the DigitalOcean app verikora-coming-soon (www.verikora.com), or deny to close.\n\nspec-sha: %s\n\nRollback: apply .do/app-verikora.yaml of krizaka-coming-soon to the same app.\n' "$SHA")
           gh issue create --title "Approve the www.verikora.com spec of ${SHA:0:7}" --label prod-approval --body "$body"
 
   deny-www:
