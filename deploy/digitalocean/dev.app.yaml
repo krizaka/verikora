@@ -103,6 +103,24 @@ services:
 # The second job is the dead-man's switch: it fails when the newest backup is missing or older than 36 h. A failed run shows in the
 # job's history and exits 1 with « BACKUP_FAILED <code> ». Written, not applied: the founder applies it (see the PR).
 jobs:
+  # The migrations, before every deploy (krizaka-internal#3442): App Platform runs this job to completion BEFORE the new web version
+  # takes traffic; it exits 1 on a failed migration (scripts/migrate.mts), which stops the deploy and keeps the running version.
+  # The runner takes the same advisory lock as the app's start, so a second runner never races it. Prod joins krizaka-internal#2131.
+  - name: migrate
+    kind: PRE_DEPLOY
+    dockerfile_path: deploy/migrate/Dockerfile
+    source_dir: /
+    github:
+      repo: krizaka/verikora
+      branch: main
+      deploy_on_push: true
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    envs:
+      - { key: APP_ENVIRONMENT, scope: RUN_TIME, value: "dev" }
+      - { key: DATABASE_URL, scope: RUN_TIME, type: SECRET, value: "__DATABASE_URL__" }
+      - { key: DATABASE_DIRECT_URL, scope: RUN_TIME, type: SECRET, value: "__DATABASE_DIRECT_URL__" }
+      - { key: DATABASE_CA_CERT, scope: RUN_TIME, type: SECRET, value: "__DATABASE_CA_CERT__" }
   - name: backup
     kind: SCHEDULED
     schedule:

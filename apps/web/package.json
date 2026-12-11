@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "qa-accounts": "node scripts/qa-accounts.mjs",
+    "db:migrate": "esbuild scripts/migrate.mts --bundle --platform=node --format=esm '--external:@krizaka/*' --external:pg --external:zod '--external:date-fns*' '--external:@date-fns/*' --log-level=warning --outfile=node_modules/.cache/migrate.mjs && node node_modules/.cache/migrate.mjs",
     "db:rebuild": "esbuild scripts/db-rebuild.mts --bundle --platform=node --format=esm '--external:@krizaka/*' --external:pg --external:zod '--external:date-fns*' '--external:@date-fns/*' --log-level=warning --outfile=node_modules/.cache/db-rebuild.mjs && node node_modules/.cache/db-rebuild.mjs"
   },
   "dependencies": {
