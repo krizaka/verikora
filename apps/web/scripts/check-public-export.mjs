@@ -34,8 +34,7 @@ export function checkRoutes(dir) {
     .filter((r) => !NOT_ROUTES.has(r));
   const problems = [];
   const held = [PUBLIC_ROOT_ROUTE, ...PUBLIC_ROUTES];
-  for (const route of found)
-    if (!held.includes(route)) problems.push(`route outside the public list: ${route}`);
+  for (const route of found) if (!held.includes(route)) problems.push(`route outside the public list: ${route}`);
   for (const route of held) if (!found.includes(route)) problems.push(`missing public route: ${route}`);
   return problems;
 }
