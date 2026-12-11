@@ -1,12 +1,12 @@
-import type { ProductPageData } from "@krizaka/ui/product-page";
+import type { ProductPageData, ProductScene } from "@krizaka/ui/product-page";
+
+import { HERO, SAMPLES } from "@/content/recorded-runs/samples.mjs";
 
 import type { ClipTheme } from "./app-videos";
 import { BRAND_ID } from "./brand";
-import { HERO, SAMPLES } from "@/content/recorded-runs/samples.mjs";
-
 import { getDictionary, type Locale } from "./i18n";
 import { heroFinding } from "./landing";
-import { demoLines, leaseLines, PRODUCT_PAGE, productScenes, toneOf } from "./product-page";
+import { demoLines, leaseLines, PRODUCT_PAGE, productScenes, type SceneFrameExtras, toneOf } from "./product-page";
 import { ruleTitle } from "./rule-text";
 
 /** The page's one way in: the contact form, tagged by where the visitor came from. */
@@ -15,18 +15,22 @@ export interface ProductPageLinks {
 }
 
 /**
- * The demo's anchor (the menu's « Exemple de bail ») and the width the story starts at (a phone gets no third copy of the lease):
- * `ProductPageData.demo.id` and `story.from` of krizaka-ui UI-4. TO VALIDATE on the release: write them in the literal, drop these.
+ * The home's data: the template's, with what the next krizaka-ui minor draws (krizaka-internal#6174 to #6177) — each scene's
+ * frame title and note, the demo's anchor (the menu's « Exemple de bail ») and the width the story starts at (a phone gets no
+ * third copy of the lease). Until that bump the template ignores them; at the bump this type becomes `ProductPageData`.
  */
-const DEMO_ANCHOR = { id: "demo" } as const;
-const STORY_FROM = { from: "md" } as const;
+export type HomePageData = Omit<ProductPageData, "scenes" | "demo" | "story"> & {
+  scenes: Omit<NonNullable<ProductPageData["scenes"]>, "items"> & { items: (ProductScene & SceneFrameExtras)[] };
+  demo: NonNullable<ProductPageData["demo"]> & { id: string };
+  story: NonNullable<ProductPageData["story"]> & { from: "md" };
+};
 
 /**
  * Everything the home shows, as the template's data (krizaka-internal#4692, #4634): the words come from the catalogue
  * (`productPage`), the media from the registry (by role), the lease and its finding from the recorded run — nothing is typed here,
  * and no product's name: the template draws, the data says.
  */
-export function homePageData(locale: Locale, links: ProductPageLinks, theme: ClipTheme = "dark"): ProductPageData {
+export function homePageData(locale: Locale, links: ProductPageLinks, theme: ClipTheme = "dark"): HomePageData {
   const dict = getDictionary(locale);
   const w = dict.productPage;
   const finding = heroFinding();
@@ -56,7 +60,7 @@ export function homePageData(locale: Locale, links: ProductPageLinks, theme: Cli
       id: "proof",
     },
     story: {
-      ...STORY_FROM,
+      from: "md",
       label: w.story.label,
       steps: PRODUCT_PAGE.story.steps.map((id) => ({ id, cue: id, title: w.story.steps[id]?.title ?? id })),
       guide: PRODUCT_PAGE.story.bird,
@@ -67,7 +71,7 @@ export function homePageData(locale: Locale, links: ProductPageLinks, theme: Cli
       },
     },
     demo: {
-      ...DEMO_ANCHOR,
+      id: "demo",
       title: w.demo.title,
       tag: w.hero.sample,
       lines: demoLines({

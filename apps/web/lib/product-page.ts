@@ -6,11 +6,11 @@ import { z } from "zod";
 import data from "@/content/product-page.json";
 import { HERO, SAMPLES } from "@/content/recorded-runs/samples.mjs";
 
-import type { Locale } from "./i18n";
-import { SITE_URL } from "./site";
-import { recordedRun } from "./recorded-runs";
 import { APP_VIDEOS, type ClipTheme } from "./app-videos";
+import type { Locale } from "./i18n";
+import { recordedRun } from "./recorded-runs";
 import { MEDIA_REGISTRY, type RoleMedia, sectionMedia } from "./section-media";
+import { SITE_URL } from "./site";
 
 const BUDGET_KEYS = [
   "hero.title",
@@ -119,8 +119,8 @@ const DEVICE: Readonly<Record<string, DeviceKind | undefined>> = {
 };
 
 /**
- * What a scene carries beyond `@krizaka/ui` 5.4.1's `ProductScene`: the frame's title and the platform note (krizaka-ui
- * UI-1, UI-2). TO VALIDATE on the release: drop this type once the library's `ProductScene` has both.
+ * What a scene carries beyond `@krizaka/ui` 5.6.0's `ProductScene`: the frame's title and the platform note, in the shape of
+ * krizaka-ui UI-1 and UI-2 (krizaka-internal#6174, #6175). Drop this type at the bump that ships both.
  */
 export interface SceneFrameExtras {
   frameTitle?: string;
@@ -131,7 +131,10 @@ export interface SceneFrameExtras {
 const WEB_FRAME_HOST = new URL(SITE_URL).host;
 
 /** The frame's title and note of a scene: a web recording shows the app host; a desktop one its title and note from the words. */
-function frameExtras(device: DeviceKind, said: NonNullable<ProductPageWords["scenes"][string]>): SceneFrameExtras {
+export function sceneFrame(
+  device: DeviceKind,
+  said: NonNullable<ProductPageWords["scenes"][string]>,
+): SceneFrameExtras {
   if (device === "browser") {
     return { frameTitle: WEB_FRAME_HOST };
   }
@@ -159,7 +162,7 @@ export function productScenes(
             title: said.title,
             ...(said.line && { line: said.line }),
             ...(said.alt && { alt: said.alt }),
-            ...frameExtras(device, said),
+            ...sceneFrame(device, said),
             id: m.id,
             device,
             poster: m.poster,
@@ -172,7 +175,7 @@ export function productScenes(
   });
 }
 
-/** The words a visitor reads on the page, counted: the text budget of the whole page (about ninety). */
+/** The words a visitor reads on the page, counted: the text budget of the whole page (about a hundred and twenty with the scene lines). */
 export function pageWords(words: ProductPageWords): number {
   const said = [
     words.hero.title,

@@ -14,6 +14,7 @@ import {
   parseTemplate,
   PRODUCT_PAGE,
   recordedClauseLines,
+  sceneFrame,
   sceneMedia,
 } from "./product-page";
 import { homePageData } from "./product-page-data";
@@ -147,28 +148,26 @@ describe("the home says what each scene is and does (krizaka-internal#6171)", ()
     },
   );
 
-  it("passes each scene its alt, the web frames the app host from config and the Mac one its title from the catalogue", () => {
-    const data = homePageData("en", links) as unknown as {
-      scenes: { items: { id: string; alt?: string; frameTitle?: string; note?: unknown }[] };
-    };
-    const byId = Object.fromEntries(data.scenes.items.map((s) => [s.id, s]));
+  it("passes each web scene its alt and the app host from config as its frame title, with no note", () => {
+    const byId = Object.fromEntries(homePageData("en", links).scenes.items.map((s) => [s.id, s]));
     expect(byId["web-binder"]?.frameTitle).toBe("www.verikora.com");
     expect(byId["web-report"]?.frameTitle).toBe("www.verikora.com");
     expect(byId["web-binder"]?.alt).toBe(WORDS.en.scenes["web-binder"].alt);
     expect(byId["web-binder"]?.note).toBeUndefined();
-    const mac = byId["mac-library"];
-    if (mac) {
-      expect(mac.frameTitle).toBe("Verikora for Mac");
-      expect(mac.note).toEqual({ text: "Mac app · in development", icon: "local" });
-    }
+  });
+
+  it("frames a Mac recording with its title and its note from the catalogue (the scene is gated today, krizaka-internal#6170)", () => {
+    const mac = WORDS.en.scenes["mac-library"];
+    expect(sceneFrame("desktop", mac)).toEqual({
+      frameTitle: "Verikora for Mac",
+      note: { text: "Mac app · in development", icon: "local" },
+    });
+    expect(sceneFrame("desktop", WORDS.fr.scenes["mac-library"]).note?.text).toBe("App Mac · en développement");
+    expect(sceneFrame("phone", mac)).toEqual({});
   });
 
   it("has one action in the hero, the demo anchor, and the story from md", () => {
-    const data = homePageData("fr", links) as unknown as {
-      hero: { secondary?: unknown };
-      demo: { id?: string };
-      story: { from?: string };
-    };
+    const data = homePageData("fr", links);
     expect(data.hero.secondary).toBeUndefined();
     expect(data.demo.id).toBe("demo");
     expect(data.story.from).toBe("md");
