@@ -5,7 +5,7 @@
 #
 # www.verikora.com (krizaka-internal#6388, #4624): a merge of deploy/digitalocean/www.app.yaml applies nothing. It opens an issue
 # « Approve the www.verikora.com spec of <sha> » (label `prod-approval`); the founder's comment `approve` on it starts `apply-www`,
-# the only job that holds the production token (environment `prod-www`). Same rule as krizaka-infra's tofu-approve.yml: his account
+# the only job that holds the production token (environment `prod`). Same rule as krizaka-infra's tofu-approve.yml: his account
 # id is written in the `if:` (an `if:` cannot read `env`), the comment is compared there and never reaches a `run:`. The job applies
 # the last merged version of the file, whatever the issue says, to the app `verikora-coming-soon` (an update in place; the rollback is
 # krizaka-coming-soon/.do/app-verikora.yaml), then checks the live site and writes the result on the issue.
@@ -100,7 +100,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # The production token lives in this environment only (deployment branches: main).
-    environment: prod-www
+    environment: prod
     concurrency:
       group: apply-www
       cancel-in-progress: false
