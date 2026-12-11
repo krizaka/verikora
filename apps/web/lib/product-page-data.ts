@@ -1,4 +1,4 @@
-import type { ProductPageData, ProductScene } from "@krizaka/ui/product-page";
+import type { ProductPageData } from "@krizaka/ui/product-page";
 
 import { HERO, SAMPLES } from "@/content/recorded-runs/samples.mjs";
 
@@ -6,7 +6,7 @@ import type { ClipTheme } from "./app-videos";
 import { BRAND_ID } from "./brand";
 import { getDictionary, type Locale } from "./i18n";
 import { heroFinding } from "./landing";
-import { demoLines, leaseLines, PRODUCT_PAGE, productScenes, type SceneFrameExtras, toneOf } from "./product-page";
+import { demoLines, leaseLines, PRODUCT_PAGE, productScenes, toneOf } from "./product-page";
 import { ruleTitle } from "./rule-text";
 
 /** The page's one way in: the contact form, tagged by where the visitor came from. */
@@ -15,12 +15,12 @@ export interface ProductPageLinks {
 }
 
 /**
- * The home's data: the template's, with what the next krizaka-ui minor draws (krizaka-internal#6174 to #6177) — each scene's
- * frame title and note, the demo's anchor (the menu's « Exemple de bail ») and the width the story starts at (a phone gets no
- * third copy of the lease). Until that bump the template ignores them; at the bump this type becomes `ProductPageData`.
+ * The home's data: the template's, with what the next krizaka-ui minor draws — the demo's anchor (the menu's « Exemple de bail »)
+ * and the width the story starts at (a phone gets no third copy of the lease). Until that bump the template ignores both; at the
+ * bump this type becomes `ProductPageData`. The scenes' frame title and note are already the template's own.
  */
 export type HomePageData = Omit<ProductPageData, "scenes" | "demo" | "story"> & {
-  scenes: Omit<NonNullable<ProductPageData["scenes"]>, "items"> & { items: (ProductScene & SceneFrameExtras)[] };
+  scenes: NonNullable<ProductPageData["scenes"]>;
   demo: NonNullable<ProductPageData["demo"]> & { id: string };
   story: NonNullable<ProductPageData["story"]> & { from: "md" };
 };

@@ -118,15 +118,6 @@ const DEVICE: Readonly<Record<string, DeviceKind | undefined>> = {
   ios: "phone",
 };
 
-/**
- * What a scene carries beyond `@krizaka/ui` 5.6.0's `ProductScene`: the frame's title and the platform note, in the shape of
- * krizaka-ui UI-1 and UI-2 (krizaka-internal#6174, #6175). Drop this type at the bump that ships both.
- */
-export interface SceneFrameExtras {
-  frameTitle?: string;
-  note?: { text: string; icon: "local" };
-}
-
 /** The host a web frame shows as its address: the site's own, from its one source (lib/site.ts). */
 const WEB_FRAME_HOST = new URL(SITE_URL).host;
 
@@ -134,7 +125,7 @@ const WEB_FRAME_HOST = new URL(SITE_URL).host;
 export function sceneFrame(
   device: DeviceKind,
   said: NonNullable<ProductPageWords["scenes"][string]>,
-): SceneFrameExtras {
+): Pick<ProductScene, "frameTitle" | "note"> {
   if (device === "browser") {
     return { frameTitle: WEB_FRAME_HOST };
   }
@@ -152,7 +143,7 @@ export function productScenes(
   locale: Locale,
   words: ProductPageWords["scenes"],
   theme: ClipTheme = "dark",
-): (ProductScene & SceneFrameExtras)[] {
+): ProductScene[] {
   return sceneMedia(locale, PRODUCT_PAGE, theme).flatMap((m) => {
     const said = words[m.id];
     const device = DEVICE[m.video.platform] ?? "browser";
