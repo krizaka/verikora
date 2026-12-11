@@ -59,6 +59,12 @@ runs:
         KRIZAKA_FILM_DIR: ${{ inputs.film-dir }}
         JOURNEY_VARIANTS: ${{ inputs.variants }}
       run: |
+        # The persona's own home, next to the runner's (verikora#3974, `demoFolderPath`): the library shows `/Users/<persona>/Baux`,
+        # never the runner's home. The persona is the cast's member (`DEMO_USER`); the runner is thrown away after the run.
+        demo_user="$(node --input-type=module -e 'import { DEMO_USER } from "./scripts/desktop-journey-lib.mjs"; console.log(DEMO_USER)')"
+        demo_home="$(dirname "$HOME")/$demo_user"
+        sudo mkdir -p "$demo_home"
+        sudo chown "$(id -un)" "$demo_home"
         mkdir -p "$JOURNEY_OUT"
         for variant in $JOURNEY_VARIANTS; do
           locale="${variant%%:*}"

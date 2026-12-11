@@ -18,6 +18,7 @@ import { parseArgs } from "node:util";
 
 import { generateDocument } from "./demo-documents/index.mjs";
 import {
+  assertNoMachinePath,
   assertScreensIn,
   client,
   demoFolderPath,
@@ -125,6 +126,7 @@ const UNFIT = { error: "[data-testid$='-error']", empty: "[data-testid$='-empty'
 async function assertFit(drv, screen) {
   await assertScreensInChoice(drv, screen);
   if (!values.film) return;
+  assertNoMachinePath(String(await drv.run("return document.body.innerText")), { home, screen });
   for (const [what, css] of Object.entries(UNFIT))
     if (await drv.exists(css)) throw new Error(`the film of "${screen}" would show an ${what} (${css}): not published`);
 }
