@@ -70,7 +70,14 @@ jobs:
         run: |
           gh label create prod-approval --color B60205 --description "A production change waits for the founder's approve" 2>/dev/null || true
           body=$(printf 'Comment approve to apply deploy/digitalocean/www.app.yaml to the DigitalOcean app verikora-coming-soon (www.verikora.com), or deny to close.\n\nspec-sha: %s\n\nRollback: apply .do/app-verikora.yaml of krizaka-coming-soon to the same app.\n' "$SHA")
-          gh issue create --title "Approve the www.verikora.com spec of ${SHA:0:7}" --label prod-approval --body "$body"
+          url=$(gh issue create --title "Approve the www.verikora.com spec of ${SHA:0:7}" --label prod-approval --body "$body")
+          new=${url##*/}
+          # An older approval names a spec that is no longer the last merged one: close it, naming the new issue.
+          for old in $(gh issue list --label prod-approval --state open --json number --jq '.[].number'); do
+            if [ "$old" != "$new" ]; then
+              gh issue close "$old" --comment "Superseded by #$new (a newer merge of the spec), nothing applied."
+            fi
+          done
 
   deny-www:
     name: Close a denied approval

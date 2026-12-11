@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PUBLIC_OUT_DIR, PUBLIC_ROUTES } from "../lib/public-build/routes.mjs";
+import { PUBLIC_OUT_DIR, PUBLIC_ROOT_ROUTE, PUBLIC_ROUTES } from "../lib/public-build/routes.mjs";
 
 /** HTML that is not a route: the static host's 404 page (Next writes it twice). */
 const NOT_ROUTES = new Set(["/404", "/_not-found"]);
@@ -33,9 +33,9 @@ export function checkRoutes(dir) {
     .map((f) => routeOf(dir, f))
     .filter((r) => !NOT_ROUTES.has(r));
   const problems = [];
-  for (const route of found)
-    if (!PUBLIC_ROUTES.includes(route)) problems.push(`route outside the public list: ${route}`);
-  for (const route of PUBLIC_ROUTES) if (!found.includes(route)) problems.push(`missing public route: ${route}`);
+  const held = [PUBLIC_ROOT_ROUTE, ...PUBLIC_ROUTES];
+  for (const route of found) if (!held.includes(route)) problems.push(`route outside the public list: ${route}`);
+  for (const route of held) if (!found.includes(route)) problems.push(`missing public route: ${route}`);
   return problems;
 }
 

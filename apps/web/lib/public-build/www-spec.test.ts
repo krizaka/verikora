@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { z } from "zod";
 
-import { PUBLIC_LOCALES, PUBLIC_OUT_DIR, PUBLIC_ROUTES } from "./routes.mjs";
+import { PUBLIC_LOCALES, PUBLIC_OUT_DIR, PUBLIC_ROUTES, rootPageHtml } from "./routes.mjs";
 
 /**
  * The App Platform spec of www.verikora.com (krizaka-internal#4624) is held to the export it serves: it builds this repository's
@@ -17,7 +17,7 @@ const read = (file: string) => readFileSync(join(ROOT, file), "utf8");
 const Rule = z.object({
   match: z.object({
     authority: z.object({ exact: z.string() }).optional(),
-    path: z.object({ exact: z.string().optional(), prefix: z.string().optional() }).optional(),
+    path: z.object({ exact: z.string().optional(), prefix: z.string().optional() }).strict().optional(),
   }),
   redirect: z
     .object({ authority: z.string().optional(), uri: z.string().optional(), redirect_code: z.number() })
@@ -81,10 +81,20 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
     expect(apex?.redirect).toEqual({ authority: "www.verikora.com", redirect_code: 308 });
   });
 
-  it("sends `/` (the export has no root page) to the French home, a page the export holds", () => {
-    const root = spec.ingress.rules.find((r) => r.match.path?.exact === "/");
-    expect(root?.redirect?.uri).toBe(`/${PUBLIC_LOCALES[0]}/`);
+  it("refuses any ingress path that is not a prefix: App Platform routes by prefix only", () => {
+    for (const rule of spec.ingress.rules) {
+      expect(rule.match.path?.exact, "match.path.exact").toBeUndefined();
+    }
+  });
+
+  it("serves `/` as a page of the export: index.html, noindex, sending to the French home the export holds", () => {
+    const page = rootPageHtml();
+    const home = `/${PUBLIC_LOCALES[0]}/`;
+    expect(page).toContain(`<meta http-equiv="refresh" content="0; url=${home}">`);
+    expect(page).toContain(`<a href="${home}">`);
+    expect(page).toContain('<meta name="robots" content="noindex">');
     expect(PUBLIC_ROUTES).toContain(`/${PUBLIC_LOCALES[0]}`);
+    expect(read("apps/web/scripts/build-public.mjs")).toContain('join(OUT, "index.html"), rootPageHtml()');
   });
 
   it("routes every other path to the static site", () => {
@@ -124,6 +134,14 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
     // `doctl apps update` appears once, in the approved job; the spec's name is checked against the live app, not an id in a file
     expect(text.match(/doctl apps update/g)).toHaveLength(1);
     expect(text.indexOf("doctl apps update")).toBeGreaterThan(text.indexOf("  apply-www:"));
+  });
+
+  it("closes the older approval issues as superseded when it opens a new one", () => {
+    const text = read(".github/workflows/deploy-spec-apply.yml");
+    expect(text).toContain("gh issue list --label prod-approval --state open");
+    expect(text).toContain('gh issue close "$old" --comment "Superseded by #$new');
+    // the new issue is never closed by its own sweep
+    expect(text).toContain('"$old" != "$new"');
   });
 
   it("applies the last merged version of the spec, whatever the approval issue says", () => {

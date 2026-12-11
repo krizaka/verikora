@@ -33,3 +33,23 @@ export const stagedAppFiles = () => [
   join("[locale]", "layout.tsx"),
   ...PUBLIC_PAGES.map((page) => join("[locale]", page, "page.tsx")),
 ];
+
+/** The root `/` is a page of the export, never an ingress rule (App Platform routes by prefix only): it sends the visitor to the default language. */
+export const PUBLIC_ROOT_ROUTE = "/";
+
+/** The static root page: a meta refresh and a plain link to the French home, kept out of search results. */
+export const rootPageHtml = () => {
+  const home = `/${PUBLIC_LOCALES[0]}/`;
+  return `<!doctype html>
+<html lang="${PUBLIC_LOCALES[0]}">
+<head>
+<meta charset="utf-8">
+<title>Verikora</title>
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=${home}">
+<link rel="canonical" href="${home}">
+</head>
+<body><p><a href="${home}">Verikora</a></p></body>
+</html>
+`;
+};
