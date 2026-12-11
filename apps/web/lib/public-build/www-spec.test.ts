@@ -1,0 +1,102 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
+import { z } from "zod";
+
+import { PUBLIC_LOCALES, PUBLIC_OUT_DIR, PUBLIC_ROUTES } from "./routes.mjs";
+
+/**
+ * The App Platform spec of www.verikora.com (krizaka-internal#4624) is held to the export it serves: it builds this repository's
+ * public export, serves the folder the build writes, sends `/` to a page the export holds, and never answers an app route.
+ */
+const ROOT = join(__dirname, "..", "..", "..", "..");
+const read = (file: string) => readFileSync(join(ROOT, file), "utf8");
+
+const Rule = z.object({
+  match: z.object({
+    authority: z.object({ exact: z.string() }).optional(),
+    path: z.object({ exact: z.string().optional(), prefix: z.string().optional() }).optional(),
+  }),
+  redirect: z
+    .object({ authority: z.string().optional(), uri: z.string().optional(), redirect_code: z.number() })
+    .optional(),
+  component: z.object({ name: z.string() }).optional(),
+});
+
+const Spec = z.object({
+  name: z.string(),
+  domains: z.array(z.object({ domain: z.string(), type: z.enum(["PRIMARY", "ALIAS"]) })),
+  ingress: z.object({ rules: z.array(Rule) }),
+  static_sites: z.array(
+    z.object({
+      name: z.string(),
+      github: z.object({ repo: z.string(), branch: z.string(), deploy_on_push: z.boolean() }),
+      build_command: z.string(),
+      output_dir: z.string(),
+      error_document: z.string(),
+      envs: z.array(z.object({ key: z.string(), type: z.string().optional() })).optional(),
+    }),
+  ),
+  services: z.unknown().optional(),
+  jobs: z.unknown().optional(),
+});
+
+const spec = Spec.parse(parse(read("deploy/digitalocean/www.app.yaml")));
+const [site] = spec.static_sites;
+const rootScripts = z
+  .object({ scripts: z.record(z.string(), z.string()) })
+  .parse(JSON.parse(read("package.json"))).scripts;
+
+describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
+  it("is one static site and nothing else: no service, no job, no secret", () => {
+    expect(spec.static_sites).toHaveLength(1);
+    expect(spec.services).toBeUndefined();
+    expect(spec.jobs).toBeUndefined();
+    expect((site?.envs ?? []).filter((e) => e.type === "SECRET")).toEqual([]);
+  });
+
+  it("updates the coming-soon app in place, so its spec in krizaka-coming-soon stays the rollback", () => {
+    expect(spec.name).toBe("verikora-coming-soon");
+  });
+
+  it("builds this repository's main with the export build and its check", () => {
+    expect(site?.github).toEqual({ repo: "krizaka/verikora", branch: "main", deploy_on_push: true });
+    expect(site?.build_command).toBe("pnpm build:public && pnpm --filter @verikora/web check:public");
+    expect(rootScripts["build:public"]).toBeDefined();
+  });
+
+  it("serves the folder the export build writes, with its 404 page for any other route", () => {
+    expect(site?.output_dir).toBe(`apps/web/${PUBLIC_OUT_DIR}`);
+    expect(site?.error_document).toBe("404.html");
+  });
+
+  it("answers on www, the apex sent to www with a 308", () => {
+    expect(spec.domains).toEqual([
+      { domain: "www.verikora.com", type: "PRIMARY" },
+      { domain: "verikora.com", type: "ALIAS" },
+    ]);
+    const apex = spec.ingress.rules.find((r) => r.match.authority?.exact === "verikora.com");
+    expect(apex?.redirect).toEqual({ authority: "www.verikora.com", redirect_code: 308 });
+  });
+
+  it("sends `/` (the export has no root page) to the French home, a page the export holds", () => {
+    const root = spec.ingress.rules.find((r) => r.match.path?.exact === "/");
+    expect(root?.redirect?.uri).toBe(`/${PUBLIC_LOCALES[0]}/`);
+    expect(PUBLIC_ROUTES).toContain(`/${PUBLIC_LOCALES[0]}`);
+  });
+
+  it("routes every other path to the static site", () => {
+    const rest = spec.ingress.rules.find((r) => r.match.path?.prefix === "/");
+    expect(rest?.component?.name).toBe(site?.name);
+  });
+
+  it("holds no sign-in route: /fr/sign-in answers the 404 page", () => {
+    expect(PUBLIC_ROUTES.filter((route) => route.includes("sign-in"))).toEqual([]);
+  });
+
+  it("is never applied by a merge: production moves only on the founder's go", () => {
+    expect(read(".github/workflows/deploy-spec-apply.yml")).not.toContain("www.app.yaml");
+  });
+});

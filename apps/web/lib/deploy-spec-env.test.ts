@@ -38,21 +38,28 @@ function webEnv(spec: string): Record<string, string> {
 }
 
 const specs = readdirSync(specsDir).filter((name) => name.endsWith(".app.yaml"));
+const readSpec = (name: string): string => readFileSync(join(specsDir, name), "utf8");
+/** The specs that run the web container; a static site (www.app.yaml, krizaka-internal#4624) boots nothing. */
+const serviceSpecs = specs.filter((name) => /^services:/m.test(readSpec(name)));
 
 describe("the DigitalOcean specs give the container every key its boot requires", () => {
   it("finds the specs", () => {
-    expect(specs).toContain("dev.app.yaml");
+    expect(serviceSpecs).toContain("dev.app.yaml");
   });
 
-  it.each(specs)("%s: productionProblems is empty for the web service's env", (name) => {
-    const env = { ...webEnv(readFileSync(join(specsDir, name), "utf8")), NODE_ENV: "production" };
+  it("skips no spec silently: one without a service is a static site", () => {
+    for (const name of specs.filter((n) => !serviceSpecs.includes(n))) {
+      expect(readSpec(name), name).toMatch(/^static_sites:/m);
+    }
+  });
+
+  it.each(serviceSpecs)("%s: productionProblems is empty for the web service's env", (name) => {
+    const env = { ...webEnv(readSpec(name)), NODE_ENV: "production" };
     expect(productionProblems(readEnv(env))).toEqual([]);
   });
 
   it("refuses a spec that forgets the tenant (the test sees what #3878 was)", () => {
-    const { MEDIA_DOCUMENTS_TENANT: _omitted, ...without } = webEnv(
-      readFileSync(join(specsDir, "dev.app.yaml"), "utf8"),
-    );
+    const { MEDIA_DOCUMENTS_TENANT: _omitted, ...without } = webEnv(readSpec("dev.app.yaml"));
     expect(productionProblems(readEnv({ ...without, NODE_ENV: "production" })).join()).toContain(
       "MEDIA_DOCUMENTS_TENANT",
     );

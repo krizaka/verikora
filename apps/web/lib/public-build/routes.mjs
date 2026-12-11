@@ -21,6 +21,9 @@ export const PUBLIC_APP_ASSETS = ["globals.css", "icon.svg", "apple-icon.png"];
 /** What the staged project links to, unchanged, from `apps/web`: the code the pages import. */
 export const PUBLIC_SHARED_ENTRIES = ["components", "lib", "messages", "content", "package.json", "postcss.config.mjs"];
 
+/** The folder of `apps/web` the export is written to: read by the build, its check and the spec of www.verikora.com. */
+export const PUBLIC_OUT_DIR = "out-public";
+
 /** The target the staged build is made for (read at build time by lib/build-target.ts). */
 export const PUBLIC_TARGET = "public";
 

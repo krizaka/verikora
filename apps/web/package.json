@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "qa-accounts": "node scripts/qa-accounts.mjs",
+    "db:migrate": "esbuild scripts/migrate.mts --bundle --platform=node --format=esm '--external:@krizaka/*' --external:pg --external:zod '--external:date-fns*' '--external:@date-fns/*' --log-level=warning --outfile=node_modules/.cache/migrate.mjs && node node_modules/.cache/migrate.mjs",
     "db:rebuild": "esbuild scripts/db-rebuild.mts --bundle --platform=node --format=esm '--external:@krizaka/*' --external:pg --external:zod '--external:date-fns*' '--external:@date-fns/*' --log-level=warning --outfile=node_modules/.cache/db-rebuild.mjs && node node_modules/.cache/db-rebuild.mjs"
   },
   "dependencies": {
@@ -34,7 +35,7 @@
     "@krizaka/organize": "0.6.0",
     "@krizaka/payments": "0.7.2",
     "@krizaka/privacy": "0.2.4",
-    "@krizaka/query": "^0.3.1",
+    "@krizaka/query": "^0.4.0",
     "@krizaka/rate-limit": "0.3.1",
     "@krizaka/settings": "0.7.0",
     "@krizaka/sovkora-client": "^1.0.0",
@@ -79,6 +80,7 @@
     "postcss": "^8.5.6",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "yaml": "2.9.1"
   }
 }
