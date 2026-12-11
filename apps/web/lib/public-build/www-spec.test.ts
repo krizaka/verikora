@@ -136,6 +136,14 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
     expect(text.indexOf("doctl apps update")).toBeGreaterThan(text.indexOf("  apply-www:"));
   });
 
+  it("closes the older approval issues as superseded when it opens a new one", () => {
+    const text = read(".github/workflows/deploy-spec-apply.yml");
+    expect(text).toContain("gh issue list --label prod-approval --state open");
+    expect(text).toContain('gh issue close "$old" --comment "Superseded by #$new');
+    // the new issue is never closed by its own sweep
+    expect(text).toContain('"$old" != "$new"');
+  });
+
   it("applies the last merged version of the spec, whatever the approval issue says", () => {
     const text = read(".github/workflows/deploy-spec-apply.yml");
     expect(text).toContain("git log -1 --format=%H origin/main -- deploy/digitalocean/www.app.yaml");
