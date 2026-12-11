@@ -96,7 +96,45 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
     expect(PUBLIC_ROUTES.filter((route) => route.includes("sign-in"))).toEqual([]);
   });
 
-  it("is never applied by a merge: production moves only on the founder's go", () => {
-    expect(read(".github/workflows/deploy-spec-apply.yml")).not.toContain("www.app.yaml");
+  it("is never applied by a merge: production moves only on the founder's approve", () => {
+    const workflow = z
+      .object({
+        on: z.object({ push: z.object({ paths: z.array(z.string()) }), issue_comment: z.unknown() }).passthrough(),
+        jobs: z.record(
+          z.string(),
+          z.object({
+            if: z.string().optional(),
+            environment: z.string().optional(),
+            steps: z.array(z.unknown()).optional(),
+          }),
+        ),
+      })
+      .parse(parse(read(".github/workflows/deploy-spec-apply.yml")));
+    const text = read(".github/workflows/deploy-spec-apply.yml");
+    // a merge only opens the approval issue: the one job that holds the production token runs on the founder's comment alone
+    const appliers = Object.entries(workflow.jobs).filter(([, job]) => job.environment === "prod-www");
+    expect(appliers.map(([name]) => name)).toEqual(["apply-www"]);
+    const condition = appliers[0]?.[1].if ?? "";
+    expect(condition).toContain("github.event_name == 'issue_comment'");
+    expect(condition).toContain("github.event.comment.user.id == 7701298");
+    expect(condition).toContain("github.event.comment.body == 'approve'");
+    expect(condition).toContain("contains(github.event.issue.labels.*.name, 'prod-approval')");
+    expect(condition).toContain("github.event.issue.user.login == 'github-actions[bot]'");
+    expect(workflow.on.push.paths).toContain("deploy/digitalocean/www.app.yaml");
+    // `doctl apps update` appears once, in the approved job; the spec's name is checked against the live app, not an id in a file
+    expect(text.match(/doctl apps update/g)).toHaveLength(1);
+    expect(text.indexOf("doctl apps update")).toBeGreaterThan(text.indexOf("  apply-www:"));
+  });
+
+  it("applies the last merged version of the spec, whatever the approval issue says", () => {
+    const text = read(".github/workflows/deploy-spec-apply.yml");
+    expect(text).toContain("git log -1 --format=%H origin/main -- deploy/digitalocean/www.app.yaml");
+  });
+
+  it("checks the live site after the apply: the home answers 200 with a title, /fr/sign-in answers 404", () => {
+    const text = read(".github/workflows/deploy-spec-apply.yml");
+    expect(text).toContain("https://www.verikora.com/fr/");
+    expect(text).toContain("https://www.verikora.com/fr/sign-in");
+    expect(text).toMatch(/<title>/);
   });
 });
