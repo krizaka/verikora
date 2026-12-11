@@ -17,6 +17,7 @@ import {
   sceneFrame,
   sceneMedia,
 } from "./product-page";
+import { APP_VIDEOS } from "./app-videos";
 import { homePageData } from "./product-page-data";
 import { MEDIA_REGISTRY } from "./section-media";
 
@@ -32,12 +33,21 @@ describe("product page template (krizaka-internal#4692)", () => {
     }
   });
 
+  // krizaka-internal#3974: the clips of run 48854012345 are French on /fr, English on /en, and show no CI path.
   it("shows the Mac scene only in a locale whose clip is true (krizaka-internal#6170)", () => {
     const ids = (locale: "en" | "fr") => sceneMedia(locale).map((s) => s.id);
-    expect(ids("fr")).not.toContain("mac-library");
-    expect(ids("en")).toEqual(["web-binder", "web-report"]);
+    expect(ids("fr")).toEqual(["web-binder", "web-report", "mac-library"]);
+    expect(ids("en")).toEqual(["web-binder", "web-report", "mac-library"]);
     const mac = MEDIA_REGISTRY.media.find((m) => m.id === "mac-library");
-    expect(mac?.locales).toEqual([]);
+    expect(mac?.locales).toEqual(["fr", "en"]);
+  });
+
+  it("holds the Mac clip in both languages and both themes, and shows each page its own (krizaka-internal#3974)", () => {
+    const macFlows = APP_VIDEOS.filter((v) => v.platform === "mac").map((v) => v.flow);
+    expect([...macFlows].sort()).toEqual(["library-en", "library-fr", "library-light-en", "library-light-fr"]);
+    const macOf = (locale: "en" | "fr") => sceneMedia(locale).find((s) => s.id === "mac-library")?.video.flow;
+    expect(macOf("fr")).toBe("library-fr");
+    expect(macOf("en")).toBe("library-en");
   });
 
   it("has words for every scene it can show, in both languages", () => {
