@@ -112,7 +112,7 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
       .parse(parse(read(".github/workflows/deploy-spec-apply.yml")));
     const text = read(".github/workflows/deploy-spec-apply.yml");
     // a merge only opens the approval issue: the one job that holds the production token runs on the founder's comment alone
-    const appliers = Object.entries(workflow.jobs).filter(([, job]) => job.environment === "prod-www");
+    const appliers = Object.entries(workflow.jobs).filter(([, job]) => job.environment === "prod");
     expect(appliers.map(([name]) => name)).toEqual(["apply-www"]);
     const condition = appliers[0]?.[1].if ?? "";
     expect(condition).toContain("github.event_name == 'issue_comment'");
