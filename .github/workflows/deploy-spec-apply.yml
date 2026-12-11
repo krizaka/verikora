@@ -2,6 +2,13 @@
 # deploy-spec-apply workflow of krizaka/.github, which reads the target from its registry (deploy/apps.json), prints the diff
 # (keys only), applies the whole spec, jobs included (the live secrets kept), rebuilds main and waits for ACTIVE. The DigitalOcean write token stays in
 # the `dev` environment of krizaka/.github; this job holds only an App token that may start that one workflow.
+#
+# www.verikora.com (krizaka-internal#6388, #4624): a merge of deploy/digitalocean/www.app.yaml applies nothing. It opens an issue
+# « Approve the www.verikora.com spec of <sha> » (label `prod-approval`); the founder's comment `approve` on it starts `apply-www`,
+# the only job that holds the production token (environment `prod-www`). Same rule as krizaka-infra's tofu-approve.yml: his account
+# id is written in the `if:` (an `if:` cannot read `env`), the comment is compared there and never reaches a `run:`. The job applies
+# the last merged version of the file, whatever the issue says, to the app `verikora-coming-soon` (an update in place; the rollback is
+# krizaka-coming-soon/.do/app-verikora.yaml), then checks the live site and writes the result on the issue.
 name: Apply the merged App Platform spec
 
 on:
@@ -9,7 +16,10 @@ on:
     branches: [main]
     paths:
       - deploy/digitalocean/dev.app.yaml
+      - deploy/digitalocean/www.app.yaml
       - .krizaka-deploy.json
+  issue_comment: # zizmor: ignore[dangerous-triggers] runs main's code only; the comment's text is compared in `if:` and never reaches a `run:` step; only the founder's account id applies
+    types: [created]
   workflow_dispatch:
     inputs:
       dry-run:
@@ -19,13 +29,136 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: deploy-spec-apply
-  cancel-in-progress: false
-
 jobs:
+  changes:
+    name: Which spec changed
+    if: github.event_name != 'issue_comment'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      dev: ${{ steps.diff.outputs.dev }}
+      www: ${{ steps.diff.outputs.www }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: diff
+        run: |
+          files=$(git diff --name-only HEAD^ HEAD 2>/dev/null || true)
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || grep -qxE 'deploy/digitalocean/dev.app.yaml|.krizaka-deploy.json' <<<"$files"; then dev=true; else dev=false; fi
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && grep -qx 'deploy/digitalocean/www.app.yaml' <<<"$files"; then www=true; else www=false; fi
+          echo "dev=$dev" >> "$GITHUB_OUTPUT"
+          echo "www=$www" >> "$GITHUB_OUTPUT"
+
+  request-approval:
+    name: Ask the founder to approve the www.verikora.com spec
+    needs: changes
+    if: needs.changes.outputs.www == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open the approval issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          gh label create prod-approval --color B60205 --description "A production change waits for the founder's approve" 2>/dev/null || true
+          body=$(printf 'Comment approve to apply deploy/digitalocean/www.app.yaml to the DigitalOcean app verikora-coming-soon (www.verikora.com), or deny to close.\n\nspec-sha: %s\n\nRollback: apply .do/app-verikora.yaml of krizaka-coming-soon to the same app.\n' "$SHA")
+          gh issue create --title "Approve the www.verikora.com spec of ${SHA:0:7}" --label prod-approval --body "$body"
+
+  deny-www:
+    name: Close a denied approval
+    if: >-
+      github.event_name == 'issue_comment' && !github.event.issue.pull_request && github.event.issue.state == 'open'
+      && github.event.issue.user.login == 'github-actions[bot]'
+      && contains(github.event.issue.labels.*.name, 'prod-approval')
+      && github.event.comment.user.id == 7701298 && github.event.comment.body == 'deny'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: gh issue close "$ISSUE" --comment "Denied, nothing applied."
+
+  apply-www:
+    name: Apply www.app.yaml after the founder's approve
+    if: >-
+      github.event_name == 'issue_comment' && !github.event.issue.pull_request && github.event.issue.state == 'open'
+      && github.event.issue.user.login == 'github-actions[bot]'
+      && contains(github.event.issue.labels.*.name, 'prod-approval')
+      && github.event.comment.user.id == 7701298 && github.event.comment.body == 'approve'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The production token lives in this environment only (deployment branches: main).
+    environment: prod-www
+    concurrency:
+      group: apply-www
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      # The file applied is main's last version of the spec: an edited issue cannot name another one.
+      - name: Which version is applied
+        id: spec
+        run: |
+          sha=$(git log -1 --format=%H origin/main -- deploy/digitalocean/www.app.yaml)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          git checkout --detach "$sha"
+      - uses: digitalocean/action-doctl@3cb3953159719656269e044e0e24ca16dd2a690f # v2.5.2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+          version: "1.179.0"
+      - name: Apply the spec to verikora-coming-soon and wait
+        run: |
+          name=$(sed -n 's/^name: //p' deploy/digitalocean/www.app.yaml)
+          ids=$(doctl apps list -o json | jq -r --arg n "$name" '.[] | select(.spec.name == $n) | .id')
+          if [ "$(wc -w <<<"$ids")" -ne 1 ]; then
+            echo "::error title=apply-www::expected one live app named $name, found: $ids"
+            exit 1
+          fi
+          doctl apps update "$ids" --spec deploy/digitalocean/www.app.yaml --wait
+      - name: The live site is the export
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          SPEC_SHA: ${{ steps.spec.outputs.sha }}
+        run: |
+          home=$(curl -sS --proto '=https' --tlsv1.2 -o home.html -w '%{http_code}' https://www.verikora.com/fr/)
+          title=$(grep -o '<title>[^<]*</title>' home.html | head -1)
+          signin=$(curl -sS --proto '=https' --tlsv1.2 -o /dev/null -w '%{http_code}' https://www.verikora.com/fr/sign-in)
+          report=$(printf 'Applied spec-sha %s.\n\n- https://www.verikora.com/fr/ -> %s, %s\n- https://www.verikora.com/fr/sign-in -> %s\n' "$SPEC_SHA" "$home" "$title" "$signin")
+          echo "$report" >> "$GITHUB_STEP_SUMMARY"
+          gh issue comment "$ISSUE" --body "$report"
+          if [ "$home" != 200 ] || [ -z "$title" ] || [ "$signin" != 404 ]; then
+            echo "::error title=apply-www::the live site is not the export (home $home, sign-in $signin)"
+            exit 1
+          fi
+          gh issue close "$ISSUE"
+
   dispatch:
     name: Dispatch deploy-spec-apply for verikora-dev
+    needs: changes
+    if: needs.changes.outputs.dev == 'true'
+    concurrency:
+      group: deploy-spec-apply
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
