@@ -42,3 +42,17 @@ test("both catalogues name the persona's collection", () => {
     expect(messages.demo[DEMO].collections.lease.name).toBeTruthy();
   }
 });
+
+test("the seed never falls back to the built-in password on a non-loopback host (verikora#358)", async () => {
+  const { castAccounts } = await import("./cast.mjs");
+  for (const host of ["db", "postgres", "db.example.com"])
+    expect(() => castAccounts({ DATABASE_URL: `postgres://u@${host}:5432/x` })).toThrow(/loopback/);
+  expect(() => castAccounts({ DATABASE_URL: "postgres://u@127.0.0.1:5432/x" })).not.toThrow();
+  const given = {
+    DATABASE_URL: "postgres://u@db:5432/x",
+    APP_DEMO_ACCOUNT_PASSWORD: "a-long-enough-pass",
+    APP_DEMO_ADMIN_PASSWORD: "a-long-enough-pass",
+    QA_CAMILLE_PASSWORD: "a-long-enough-pass",
+  };
+  expect(() => castAccounts(given)).not.toThrow();
+});
