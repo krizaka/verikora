@@ -140,9 +140,9 @@ jobs:
           ISSUE: ${{ github.event.issue.number }}
           SPEC_SHA: ${{ steps.spec.outputs.sha }}
         run: |
-          home=$(curl -sSL -o home.html -w '%{http_code}' https://www.verikora.com/fr/)
+          home=$(curl -sS --proto '=https' --tlsv1.2 -o home.html -w '%{http_code}' https://www.verikora.com/fr/)
           title=$(grep -o '<title>[^<]*</title>' home.html | head -1)
-          signin=$(curl -sS -o /dev/null -w '%{http_code}' https://www.verikora.com/fr/sign-in)
+          signin=$(curl -sS --proto '=https' --tlsv1.2 -o /dev/null -w '%{http_code}' https://www.verikora.com/fr/sign-in)
           report=$(printf 'Applied spec-sha %s.\n\n- https://www.verikora.com/fr/ -> %s, %s\n- https://www.verikora.com/fr/sign-in -> %s\n' "$SPEC_SHA" "$home" "$title" "$signin")
           echo "$report" >> "$GITHUB_STEP_SUMMARY"
           gh issue comment "$ISSUE" --body "$report"
