@@ -34,22 +34,22 @@ export const stagedAppFiles = () => [
   ...PUBLIC_PAGES.map((page) => join("[locale]", page, "page.tsx")),
 ];
 
-/** The root `/` is a page of the export, never an ingress rule (App Platform routes by prefix only): it sends the visitor to the default language. */
+/** The language the root `/` shows: the same page as its own home, English being the default of the sites. */
+export const PUBLIC_ROOT_LOCALE = "en";
+
+/** The origin of the public site: the root copy names its own home as the canonical page. */
+export const PUBLIC_ORIGIN = "https://www.verikora.com";
+
+/** The root `/` is a page of the export, never an ingress rule (App Platform routes by prefix only). */
 export const PUBLIC_ROOT_ROUTE = "/";
 
-/** The static root page: a meta refresh and a plain link to the French home, kept out of search results. */
-export const rootPageHtml = () => {
-  const home = `/${PUBLIC_LOCALES[0]}/`;
-  return `<!doctype html>
-<html lang="${PUBLIC_LOCALES[0]}">
-<head>
-<meta charset="utf-8">
-<title>Verikora</title>
-<meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0; url=${home}">
-<link rel="canonical" href="${home}">
-</head>
-<body><p><a href="${home}">Verikora</a></p></body>
-</html>
-`;
-};
+/** The canonical link of the root copy: one page for search engines, the one of the English home. */
+export const rootCanonicalLink = () => `<link rel="canonical" href="${PUBLIC_ORIGIN}/${PUBLIC_ROOT_LOCALE}/">`;
+
+const CANONICAL_LINK = /<link rel="canonical"[^>]*>/;
+
+/** The root page: the bytes of the English home, its canonical link pointing at `/en/`, so `/` and `/en/` are one page. */
+export const rootPageFromHome = (homeHtml) =>
+  CANONICAL_LINK.test(homeHtml)
+    ? homeHtml.replace(CANONICAL_LINK, rootCanonicalLink())
+    : homeHtml.replace("</head>", `${rootCanonicalLink()}</head>`);

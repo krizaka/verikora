@@ -14,10 +14,10 @@ const REFUSED =
   /Apache|\bMIT\b|open[- ]source|\blibre\b|audit gratuit|free audit|coming soon|bientôt|lisez avant de signer/i;
 
 describe("the words of the public pages", () => {
-  it.each(LOCALES)("%s: the hero and the meta description state the sentence", (locale) => {
+  it.each(LOCALES)("%s: the hero states the sentence and the meta description names its reader", (locale) => {
     const t = getDictionary(locale);
     expect(t.landing.title).toContain(SENTENCE[locale]);
-    expect(t.meta.description).toContain(SENTENCE[locale]);
+    expect(t.meta.description).toContain(locale === "fr" ? "Pour qui loue au Québec." : "For Québec landlords.");
   });
 
   it("names only the licence of the file, with a link to it", () => {

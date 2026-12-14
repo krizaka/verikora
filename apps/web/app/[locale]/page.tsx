@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  */
 export default async function Home({ params }: Readonly<{ params: Promise<{ locale: string }> }>) {
   const locale = asLocale((await params).locale);
-  const links = { demo: (source: string) => contactHref(source, locale, "business"), sample: "#proof" };
+  const links = { demo: (source: string) => contactHref(source, locale, "business") };
   // The clips follow the page's theme: one set of data per theme, the leaf below picks by the active one.
   const dark = homePageData(locale, links, "dark");
   const light = homePageData(locale, links, "light");

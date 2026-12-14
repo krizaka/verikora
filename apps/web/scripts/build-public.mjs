@@ -2,11 +2,17 @@
 // It stages a Next project (apps/web/.public-build) whose `app/` links the REAL page files of the public routes (never copies),
 // builds it with `output: "export"` and leaves the result in apps/web/out-public. The dev app and its build are untouched.
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PUBLIC_OUT_DIR, PUBLIC_SHARED_ENTRIES, rootPageHtml, stagedAppFiles } from "../lib/public-build/routes.mjs";
+import {
+  PUBLIC_OUT_DIR,
+  PUBLIC_ROOT_LOCALE,
+  PUBLIC_SHARED_ENTRIES,
+  rootPageFromHome,
+  stagedAppFiles,
+} from "../lib/public-build/routes.mjs";
 import { checkNoPricingLinks, checkRoutes } from "./check-public-export.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -59,8 +65,11 @@ build();
 rmSync(OUT, { recursive: true, force: true });
 if (!existsSync(join(STAGE, "out"))) throw new Error("the export produced no out/ folder");
 cpSync(join(STAGE, "out"), OUT, { recursive: true });
-// `/` is a page of the export: the host's ingress cannot redirect an exact path (prefix matching only).
-writeFileSync(join(OUT, "index.html"), rootPageHtml());
+// `/` is a page of the export, the English home itself: the host's ingress cannot redirect an exact path (prefix matching only).
+writeFileSync(
+  join(OUT, "index.html"),
+  rootPageFromHome(readFileSync(join(OUT, PUBLIC_ROOT_LOCALE, "index.html"), "utf8")),
+);
 const problems = [...checkRoutes(OUT), ...checkNoPricingLinks(OUT)];
 if (problems.length) {
   console.error(problems.map((p) => `✗ ${p}`).join("\n"));

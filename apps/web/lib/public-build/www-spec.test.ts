@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { z } from "zod";
 
-import { PUBLIC_LOCALES, PUBLIC_OUT_DIR, PUBLIC_ROUTES, rootPageHtml } from "./routes.mjs";
+import { PUBLIC_OUT_DIR, PUBLIC_ROOT_LOCALE, PUBLIC_ROUTES, rootPageFromHome } from "./routes.mjs";
 
 /**
  * The App Platform spec of www.verikora.com (krizaka-internal#4624) is held to the export it serves: it builds this repository's
@@ -35,6 +35,7 @@ const Spec = z.object({
       github: z.object({ repo: z.string(), branch: z.string(), deploy_on_push: z.boolean() }),
       build_command: z.string(),
       output_dir: z.string(),
+      index_document: z.string(),
       error_document: z.string(),
       envs: z.array(z.object({ key: z.string(), type: z.string().optional() })).optional(),
     }),
@@ -72,6 +73,10 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
     expect(site?.error_document).toBe("404.html");
   });
 
+  it("names its index document: `/` is answered by the export's index.html, never by a default (krizaka-internal#6508)", () => {
+    expect(site?.index_document).toBe("index.html");
+  });
+
   it("answers on www, the apex sent to www with a 308", () => {
     expect(spec.domains).toEqual([
       { domain: "www.verikora.com", type: "PRIMARY" },
@@ -87,14 +92,19 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
     }
   });
 
-  it("serves `/` as a page of the export: index.html, noindex, sending to the French home the export holds", () => {
-    const page = rootPageHtml();
-    const home = `/${PUBLIC_LOCALES[0]}/`;
-    expect(page).toContain(`<meta http-equiv="refresh" content="0; url=${home}">`);
-    expect(page).toContain(`<a href="${home}">`);
-    expect(page).toContain('<meta name="robots" content="noindex">');
-    expect(PUBLIC_ROUTES).toContain(`/${PUBLIC_LOCALES[0]}`);
-    expect(read("apps/web/scripts/build-public.mjs")).toContain('join(OUT, "index.html"), rootPageHtml()');
+  it("serves `/` as the English home itself: the bytes of en/index.html, canonical to /en/, no redirect page", () => {
+    const home =
+      '<!DOCTYPE html><html lang="en"><head><title>Verikora</title><link rel="canonical" href="https://www.verikora.com/en"/></head><body class="kz-pp-hero-text">Hero</body></html>';
+    const page = rootPageFromHome(home);
+    expect(page).toBe(home.replace('href="https://www.verikora.com/en"/', 'href="https://www.verikora.com/en/"'));
+    expect(page).toContain('<link rel="canonical" href="https://www.verikora.com/en/">');
+    expect(page).toContain('lang="en"');
+    expect(page).not.toContain("http-equiv");
+    expect(rootPageFromHome(home.replace(/<link[^>]*>/, ""))).toContain(
+      '<link rel="canonical" href="https://www.verikora.com/en/"></head>',
+    );
+    expect(PUBLIC_ROUTES).toContain(`/${PUBLIC_ROOT_LOCALE}`);
+    expect(read("apps/web/scripts/build-public.mjs")).toContain("rootPageFromHome(");
   });
 
   it("routes every other path to the static site", () => {
@@ -154,5 +164,25 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
     expect(text).toContain("https://www.verikora.com/fr/");
     expect(text).toContain("https://www.verikora.com/fr/sign-in");
     expect(text).toMatch(/<title>/);
+  });
+
+  it("checks the live root after the apply: the English home itself (English, its hero, no meta refresh), and prints the live deployment's commit (krizaka-internal#6508)", () => {
+    const text = read(".github/workflows/deploy-spec-apply.yml");
+    expect(text).toContain("https://www.verikora.com/)");
+    expect(text).toContain("grep -qF '<meta http-equiv=\"refresh\"' root.html");
+    expect(text).toContain("grep -qF '<html lang=\"en\"' root.html");
+    expect(text).toContain("grep -qF 'kz-pp-hero-text' root.html");
+    expect(text).toContain(
+      '[ "$root" != 200 ] || [ "$rootlang" != en ] || [ "$roothero" != product-page ] || [ "$refresh" != no-refresh ]',
+    );
+    expect(text).toContain('doctl apps get-deployment "$APP_ID" "$deployment"');
+    expect(text).toContain("source_commit_hash");
+    // an update with the same source reused an old build: the apply rebuilds main from scratch, then compares the built commit with main
+    expect(text).toContain('doctl apps create-deployment "$ids" --force-rebuild --wait');
+    expect(text).toContain('[ "$built" != "$main" ]');
+    // the live home is main's ProductPage, not the old landing (no pricing check: that page returns when sign-ups open)
+    expect(text).toContain("kz-pp-hero-text");
+    expect(text).not.toContain("/fr/pricing/");
+    expect(text).not.toMatch(/doctl apps delete/);
   });
 });

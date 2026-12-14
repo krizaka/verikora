@@ -1,6 +1,8 @@
 // The pure parts of the Mac journey (verikora#636, ADR-017): where the app keeps its folder scope, what a pre-granted scope
 // looks like, and the small W3C client of the embedded WebDriver (tauri-plugin-webdriver, 127.0.0.1:4445). No dependency.
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+
+import { CAST_MEMBER } from "./demo-seed/cast.mjs";
 
 export const IDENTIFIER = "com.krizaka.verikora.desktop";
 export const WEBDRIVER = "http://127.0.0.1:4445";
@@ -35,15 +37,25 @@ export const clipFlow = ({ locale, theme }) => `library${theme === "light" ? "-l
 /** What a person calls the folder of their leases, in the language of the clip. */
 const DEMO_FOLDER_NAMES = { fr: "Baux", en: "Leases" };
 
+/** The cast's member, the persona the clips sign in as: on the CI runner the demo folder lives in that persona's own home. */
+export const DEMO_USER = CAST_MEMBER.id;
+
 /**
- * Where the demo folder lives. On the CI runner it is a folder of the runner user's own home, named like a person's own
- * (« Baux »), so the library shows no work path (`/Users/runner/work/_temp/...`, verikora#3974); the runner is thrown away after the
- * run. Anywhere else (a person's Mac) it stays out of the home: the runner's temp, else the Krizaka workspace's `tmp/`.
+ * Where the demo folder lives. On the CI runner it is in the persona's own home, next to the runner's (`/Users/eric/Baux`; the
+ * action makes it), named like a person's own, so the library shows neither the runner's home nor its work path
+ * (`/Users/runner/...`, verikora#3974); the runner is thrown away after the run. Anywhere else (a person's Mac) it stays out of
+ * the home: the runner's temp, else the Krizaka workspace's `tmp/`.
  */
 export function demoFolderPath({ env, home, locale }) {
   const name = DEMO_FOLDER_NAMES[locale];
-  if (env.GITHUB_ACTIONS === "true") return join(home, name);
+  if (env.GITHUB_ACTIONS === "true") return join(dirname(home), DEMO_USER, name);
   return join(env.RUNNER_TEMP ?? join(env.KRIZAKA_WORKSPACE ?? join(home, "krizaka-workspace"), "tmp"), name);
+}
+
+/** Fails a filmed screen whose text shows the home of the machine that ran it (verikora#3974): no clip is made of it. */
+export function assertNoMachinePath(text, { home, screen }) {
+  if (text.includes(`${home}/`) || text.split(/\s/).includes(home))
+    throw new Error(`the film of "${screen}" shows the machine's home (${home}): not published`);
 }
 
 /** Fails a screen that is not in the language and the theme the clip is named after: no clip is made of it. `seen` is `{ lang, light }`. */

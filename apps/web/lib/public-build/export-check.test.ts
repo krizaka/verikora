@@ -14,7 +14,7 @@ import {
   guardArgs,
   routeOf,
 } from "../../scripts/check-public-export.mjs";
-import { PUBLIC_ROUTES, rootPageHtml } from "./routes.mjs";
+import { PUBLIC_ROUTES, rootPageFromHome } from "./routes.mjs";
 
 /** The export check of the public build (krizaka-internal#4148): a clean export passes; each way out of the list fails. */
 let dir: string;
@@ -22,11 +22,13 @@ const put = (file: string, text = "<html></html>") => {
   mkdirSync(dirname(join(dir, file)), { recursive: true });
   writeFileSync(join(dir, file), text);
 };
+const HOME =
+  '<html lang="en"><head><link rel="canonical" href="https://www.verikora.com/en"></head><body></body></html>';
 const cleanExport = () => {
   for (const route of PUBLIC_ROUTES) {
     put(`${route.slice(1)}/index.html`);
   }
-  put("index.html", rootPageHtml());
+  put("index.html", rootPageFromHome(HOME));
   put("404.html");
   put("_not-found/index.html");
   put("_next/static/chunks/app.js", "export const a = 1;");
