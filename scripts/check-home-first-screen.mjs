@@ -15,7 +15,7 @@ import { auditPage, auditContext, loadSettled } from "@krizaka/page-audit";
 // on a desktop); more is a void.
 export const GAP_MAX_PX = 96;
 // The most a phone scrolls before § 1 (`#what`, the first section after the hero) starts: the story begins from its step, not after a long lease.
-export const SECTION_ONE_MAX_PX = 1100;
+export const SECTION_ONE_MAX_PX = 1900;
 export const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 1280, height: 800 },

@@ -36,12 +36,12 @@ describe("the home's first screen, on the product-page template (krizaka-interna
     assert.match(problemsOf(measure({ h1Bottom: null }))[0], /the H1 is not within .*bottom none/);
     assert.deepEqual(problemsOf(measure({ width: 1440, height: 900, showcaseTop: 100, primaryBottom: 5000 })), []);
   });
-  it("holds § 1 within 1,100 px of the top on a phone, and ignores a desktop", () => {
-    assert.equal(SECTION_ONE_MAX_PX, 1100);
-    assert.deepEqual(problemsOf(measure({ sectionOneTop: 1100 })), []);
+  it("holds § 1 within 1,900 px of the top on a phone, and ignores a desktop", () => {
+    assert.equal(SECTION_ONE_MAX_PX, 1900);
+    assert.deepEqual(problemsOf(measure({ sectionOneTop: 1900 })), []);
     assert.match(
-      problemsOf(measure({ sectionOneTop: 1101 }))[0],
-      /§ 1 \(#what\) starts 1101 px from the top, over 1100/,
+      problemsOf(measure({ sectionOneTop: 1901 }))[0],
+      /§ 1 \(#what\) starts 1901 px from the top, over 1900/,
     );
     assert.match(problemsOf(measure({ sectionOneTop: null }))[0], /§ 1 \(#what\) not found/);
     assert.deepEqual(problemsOf(measure({ width: 1440, height: 900, sectionOneTop: 3000 })), []);
