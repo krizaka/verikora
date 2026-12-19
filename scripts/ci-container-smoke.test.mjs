@@ -36,7 +36,7 @@ describe("the container smoke check", () => {
   it("the runtime stage upgrades its apk packages, so a base image not yet rebuilt never ships a fixed HIGH (krizaka-internal#5566: busybox, OpenSSL)", () => {
     const dockerfile = read("deploy/docker/Dockerfile");
     const run = dockerfile.slice(dockerfile.indexOf(" AS run"));
-    expect(run).toMatch(/RUN apk upgrade --no-cache && apk add --no-cache libstdc\+\+ libgcc/);
+    expect(run).toMatch(/RUN apk upgrade --no-cache && apk add --no-cache (?:"busybox>=[\w.-]+" )?libstdc\+\+ libgcc/);
   });
   it("the runtime stage is a slim Alpine plus the node binary, never the full node image (npm, yarn and the headers made 35 MB nobody runs)", () => {
     const dockerfile = read("deploy/docker/Dockerfile");
