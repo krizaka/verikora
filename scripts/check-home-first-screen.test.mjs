@@ -39,8 +39,8 @@ describe("the home's first screen, on the product-page template (krizaka-interna
   it("holds § 1 within 1,100 px of the top on a phone, and ignores a desktop", () => {
     assert.equal(SECTION_ONE_MAX_PX, 1100);
     assert.deepEqual(problemsOf(measure({ sectionOneTop: 1100 })), []);
-    assert.match(problemsOf(measure({ sectionOneTop: 1101 }))[0], /§ 1 starts 1101 px from the top, over 1100/);
-    assert.match(problemsOf(measure({ sectionOneTop: null }))[0], /§ 1 .*none/);
+    assert.match(problemsOf(measure({ sectionOneTop: 1101 }))[0], /§ 1 \(#what\) starts 1101 px from the top, over 1100/);
+    assert.match(problemsOf(measure({ sectionOneTop: null }))[0], /§ 1 \(#what\) not found/);
     assert.deepEqual(problemsOf(measure({ width: 1440, height: 900, sectionOneTop: 3000 })), []);
   });
   it("names a fixed bar that covers the notice (verikora#449)", () => {

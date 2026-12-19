@@ -14,7 +14,7 @@ import { auditPage, auditContext, loadSettled } from "@krizaka/page-audit";
 // The most the template leaves between the bar's bottom and the hero's text (it centres the text in its hero: 44 px on a phone, 76 px
 // on a desktop); more is a void.
 export const GAP_MAX_PX = 96;
-// The most a phone scrolls before § 1 (the recorded check, `#proof`) starts: the story begins from its step, not after a long lease.
+// The most a phone scrolls before § 1 (`#what`, the first section after the hero) starts: the story begins from its step, not after a long lease.
 export const SECTION_ONE_MAX_PX = 1100;
 export const VIEWPORTS = [
   { width: 390, height: 844 },
@@ -30,7 +30,7 @@ export const MEASURE = `(() => {
   const bar = rect(document.querySelector("[data-site-bar] > *") ?? document.querySelector("nav"));
   const text = rect(document.querySelector("main .kz-pp-hero-text"));
   const stage = rect(document.querySelector("main .kz-pp-stage"));
-  const one = rect(document.querySelector("main #proof"));
+  const one = rect(document.querySelector("main #what"));
   const bottom = (sel) => { const el = document.querySelector(sel); return el ? el.getBoundingClientRect().bottom : null; };
   return { h1Bottom: bottom("main h1"), primaryBottom: bottom("main .kz-pp-actions a"), barBottom: bar ? bar.bottom : null, contentTop: text ? text.top : null, showcaseTop: stage ? stage.top : null, sectionOneTop: one ? one.top + window.scrollY : null };
 })()`;
@@ -48,8 +48,10 @@ function phoneProblems(m, where) {
   if (m.showcaseTop === null || m.showcaseTop >= m.height) {
     out.push(`${where}: the product's visual is not on the first screen (top ${px(m.showcaseTop)} of ${m.height})`);
   }
-  if (m.sectionOneTop == null || m.sectionOneTop > SECTION_ONE_MAX_PX) {
-    out.push(`${where}: § 1 starts ${px(m.sectionOneTop)} px from the top, over ${SECTION_ONE_MAX_PX}`);
+  if (m.sectionOneTop === null) {
+    out.push(`${where}: § 1 (#what) not found`);
+  } else if (m.sectionOneTop > SECTION_ONE_MAX_PX) {
+    out.push(`${where}: § 1 (#what) starts ${px(m.sectionOneTop)} px from the top, over ${SECTION_ONE_MAX_PX}`);
   }
   const fiveSeconds = [
     ["the H1", m.h1Bottom],
