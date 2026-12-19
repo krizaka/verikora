@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { z } from "zod";
 
-import { PUBLIC_LOCALES, PUBLIC_OUT_DIR, PUBLIC_ROUTES } from "./routes.mjs";
+import { PUBLIC_OUT_DIR, PUBLIC_ROOT_LOCALE, PUBLIC_ROUTES, rootPageFromHome } from "./routes.mjs";
 
 /**
  * The App Platform spec of www.verikora.com (krizaka-internal#4624) is held to the export it serves: it builds this repository's
@@ -17,7 +17,7 @@ const read = (file: string) => readFileSync(join(ROOT, file), "utf8");
 const Rule = z.object({
   match: z.object({
     authority: z.object({ exact: z.string() }).optional(),
-    path: z.object({ exact: z.string().optional(), prefix: z.string().optional() }).optional(),
+    path: z.object({ exact: z.string().optional(), prefix: z.string().optional() }).strict().optional(),
   }),
   redirect: z
     .object({ authority: z.string().optional(), uri: z.string().optional(), redirect_code: z.number() })
@@ -35,6 +35,7 @@ const Spec = z.object({
       github: z.object({ repo: z.string(), branch: z.string(), deploy_on_push: z.boolean() }),
       build_command: z.string(),
       output_dir: z.string(),
+      index_document: z.string(),
       error_document: z.string(),
       envs: z.array(z.object({ key: z.string(), type: z.string().optional() })).optional(),
     }),
@@ -72,6 +73,10 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
     expect(site?.error_document).toBe("404.html");
   });
 
+  it("names its index document: `/` is answered by the export's index.html, never by a default (krizaka-internal#6508)", () => {
+    expect(site?.index_document).toBe("index.html");
+  });
+
   it("answers on www, the apex sent to www with a 308", () => {
     expect(spec.domains).toEqual([
       { domain: "www.verikora.com", type: "PRIMARY" },
@@ -81,10 +86,25 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
     expect(apex?.redirect).toEqual({ authority: "www.verikora.com", redirect_code: 308 });
   });
 
-  it("sends `/` (the export has no root page) to the French home, a page the export holds", () => {
-    const root = spec.ingress.rules.find((r) => r.match.path?.exact === "/");
-    expect(root?.redirect?.uri).toBe(`/${PUBLIC_LOCALES[0]}/`);
-    expect(PUBLIC_ROUTES).toContain(`/${PUBLIC_LOCALES[0]}`);
+  it("refuses any ingress path that is not a prefix: App Platform routes by prefix only", () => {
+    for (const rule of spec.ingress.rules) {
+      expect(rule.match.path?.exact, "match.path.exact").toBeUndefined();
+    }
+  });
+
+  it("serves `/` as the English home itself: the bytes of en/index.html, canonical to /en/, no redirect page", () => {
+    const home =
+      '<!DOCTYPE html><html lang="en"><head><title>Verikora</title><link rel="canonical" href="https://www.verikora.com/en"/></head><body class="kz-pp-hero-text">Hero</body></html>';
+    const page = rootPageFromHome(home);
+    expect(page).toBe(home.replace('href="https://www.verikora.com/en"/', 'href="https://www.verikora.com/en/"'));
+    expect(page).toContain('<link rel="canonical" href="https://www.verikora.com/en/">');
+    expect(page).toContain('lang="en"');
+    expect(page).not.toContain("http-equiv");
+    expect(rootPageFromHome(home.replace(/<link[^>]*>/, ""))).toContain(
+      '<link rel="canonical" href="https://www.verikora.com/en/"></head>',
+    );
+    expect(PUBLIC_ROUTES).toContain(`/${PUBLIC_ROOT_LOCALE}`);
+    expect(read("apps/web/scripts/build-public.mjs")).toContain("rootPageFromHome(");
   });
 
   it("routes every other path to the static site", () => {
@@ -96,7 +116,73 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
     expect(PUBLIC_ROUTES.filter((route) => route.includes("sign-in"))).toEqual([]);
   });
 
-  it("is never applied by a merge: production moves only on the founder's go", () => {
-    expect(read(".github/workflows/deploy-spec-apply.yml")).not.toContain("www.app.yaml");
+  it("is never applied by a merge: production moves only on the founder's approve", () => {
+    const workflow = z
+      .object({
+        on: z.object({ push: z.object({ paths: z.array(z.string()) }), issue_comment: z.unknown() }).passthrough(),
+        jobs: z.record(
+          z.string(),
+          z.object({
+            if: z.string().optional(),
+            environment: z.string().optional(),
+            steps: z.array(z.unknown()).optional(),
+          }),
+        ),
+      })
+      .parse(parse(read(".github/workflows/deploy-spec-apply.yml")));
+    const text = read(".github/workflows/deploy-spec-apply.yml");
+    // a merge only opens the approval issue: the one job that holds the production token runs on the founder's comment alone
+    const appliers = Object.entries(workflow.jobs).filter(([, job]) => job.environment === "prod");
+    expect(appliers.map(([name]) => name)).toEqual(["apply-www"]);
+    const condition = appliers[0]?.[1].if ?? "";
+    expect(condition).toContain("github.event_name == 'issue_comment'");
+    expect(condition).toContain("github.event.comment.user.id == 7701298");
+    expect(condition).toContain("github.event.comment.body == 'approve'");
+    expect(condition).toContain("contains(github.event.issue.labels.*.name, 'prod-approval')");
+    expect(condition).toContain("github.event.issue.user.login == 'github-actions[bot]'");
+    expect(workflow.on.push.paths).toContain("deploy/digitalocean/www.app.yaml");
+    // `doctl apps update` appears once, in the approved job; the spec's name is checked against the live app, not an id in a file
+    expect(text.match(/doctl apps update/g)).toHaveLength(1);
+    expect(text.indexOf("doctl apps update")).toBeGreaterThan(text.indexOf("  apply-www:"));
+  });
+
+  it("closes the older approval issues as superseded when it opens a new one", () => {
+    const text = read(".github/workflows/deploy-spec-apply.yml");
+    expect(text).toContain("gh issue list --label prod-approval --state open");
+    expect(text).toContain('gh issue close "$old" --comment "Superseded by #$new');
+    // the new issue is never closed by its own sweep
+    expect(text).toContain('"$old" != "$new"');
+  });
+
+  it("applies the last merged version of the spec, whatever the approval issue says", () => {
+    const text = read(".github/workflows/deploy-spec-apply.yml");
+    expect(text).toContain("git log -1 --format=%H origin/main -- deploy/digitalocean/www.app.yaml");
+  });
+
+  it("checks the live site after the apply: the home answers 200 with a title, /fr/sign-in answers 404", () => {
+    const text = read(".github/workflows/deploy-spec-apply.yml");
+    expect(text).toContain("https://www.verikora.com/fr/");
+    expect(text).toContain("https://www.verikora.com/fr/sign-in");
+    expect(text).toMatch(/<title>/);
+  });
+
+  it("checks the live root after the apply: the English home itself (English, its hero, no meta refresh), and prints the live deployment's commit (krizaka-internal#6508)", () => {
+    const text = read(".github/workflows/deploy-spec-apply.yml");
+    expect(text).toContain("https://www.verikora.com/)");
+    expect(text).toContain("grep -qF '<meta http-equiv=\"refresh\"' root.html");
+    expect(text).toContain("grep -qF '<html lang=\"en\"' root.html");
+    expect(text).toContain("grep -qF 'kz-pp-hero-text' root.html");
+    expect(text).toContain(
+      '[ "$root" != 200 ] || [ "$rootlang" != en ] || [ "$roothero" != product-page ] || [ "$refresh" != no-refresh ]',
+    );
+    expect(text).toContain('doctl apps get-deployment "$APP_ID" "$deployment"');
+    expect(text).toContain("source_commit_hash");
+    // an update with the same source reused an old build: the apply rebuilds main from scratch, then compares the built commit with main
+    expect(text).toContain('doctl apps create-deployment "$ids" --force-rebuild --wait');
+    expect(text).toContain('[ "$built" != "$main" ]');
+    // the live home is main's ProductPage, not the old landing (no pricing check: that page returns when sign-ups open)
+    expect(text).toContain("kz-pp-hero-text");
+    expect(text).not.toContain("/fr/pricing/");
+    expect(text).not.toMatch(/doctl apps delete/);
   });
 });

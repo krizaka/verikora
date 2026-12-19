@@ -3,9 +3,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "vitest";
 
 import {
+  assertNoMachinePath,
   assertScreensIn,
   client,
   clipFlow,
+  DEMO_USER,
   demoFolderPath,
   elementId,
   IDENTIFIER,
@@ -235,10 +237,32 @@ describe("the journey's locale and theme (verikora#3974)", () => {
     );
     assert.doesNotThrow(() => assertScreensIn({ locale: "en", theme: "light" }, { lang: "en", light: true }, "result"));
   });
-  it("puts the demo folder in the user's own home on the CI runner, named in the clip's language, never in the runner's temp", () => {
+  // The clips of run 48644697850 showed « /Users/runner/Baux »: the test above passed `home: "/Users/eric"`, but the runner's home is
+  // the runner's. The folder now lives in the persona's own home, next to the runner's, whatever the machine's home is.
+  it("puts the demo folder in the persona's own home on the CI runner, named in the clip's language, never the runner's home", () => {
     const ci = { GITHUB_ACTIONS: "true", RUNNER_TEMP: "/Users/runner/work/_temp" };
-    assert.equal(demoFolderPath({ env: ci, home: "/Users/eric", locale: "fr" }), "/Users/eric/Baux");
-    assert.equal(demoFolderPath({ env: ci, home: "/Users/eric", locale: "en" }), "/Users/eric/Leases");
+    assert.equal(DEMO_USER, "eric");
+    assert.equal(demoFolderPath({ env: ci, home: "/Users/runner", locale: "fr" }), "/Users/eric/Baux");
+    assert.equal(demoFolderPath({ env: ci, home: "/Users/runner", locale: "en" }), "/Users/eric/Leases");
+  });
+  it("fails a filmed screen that shows the home of the machine that ran it, before any clip exists", () => {
+    const home = "/Users/runner";
+    assert.throws(
+      () => assertNoMachinePath("Baux\n/Users/runner/Baux\nVérifier", { home, screen: "folder" }),
+      /the film of "folder" shows the machine's home \(\/Users\/runner\)/,
+    );
+    assert.throws(() => assertNoMachinePath("/Users/runner/work/_temp/Leases", { home, screen: "folder" }), /folder/);
+    assert.doesNotThrow(() => assertNoMachinePath("Baux\n/Users/eric/Baux", { home, screen: "folder" }));
+    assert.doesNotThrow(() => assertNoMachinePath("/Users/runners-guide", { home, screen: "folder" }));
+  });
+  it("the action makes the persona's home next to the runner's, and the journey checks every filmed screen for the machine's home", () => {
+    const action = code(read("../.github/actions/desktop-journey/action.yml"));
+    assert.match(action, /import \{ DEMO_USER \} from "\.\/scripts\/desktop-journey-lib\.mjs"/);
+    assert.ok(action.includes('demo_home="$(dirname "$HOME")/$demo_user"'), "the persona's home");
+    assert.match(action, /sudo mkdir -p "\$demo_home"/);
+    assert.match(action, /sudo chown "\$\(id -un\)" "\$demo_home"/);
+    const journey = read("./desktop-journey.mjs");
+    assert.match(journey, /assertNoMachinePath\(/);
   });
   it("keeps a run on a person's Mac out of their home (the guard of no-home-writes)", () => {
     assert.equal(

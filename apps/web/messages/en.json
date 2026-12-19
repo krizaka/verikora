@@ -4425,14 +4425,14 @@
   "meta": {
     "siteName": "Verikora",
     "titleTemplate": "{title} · Verikora",
-    "description": "Check the file before you offer the unit. For property managers in Québec: Verikora reads the documents an applicant sends and your lease template, and ties every finding to its line and its article of law."
+    "description": "For Québec landlords. Verikora spots lease clauses to review, with their line and article."
   },
   "chrome": {
     "brandHome": "Verikora, home",
     "navLabel": "Verikora",
     "nav": {
       "what": "What it does",
-      "proof": "A real run",
+      "demo": "Sample lease",
       "privacy": "Privacy",
       "docs": "Docs",
       "pricing": "Pricing"
@@ -4483,22 +4483,29 @@
   },
   "productPage": {
     "hero": {
-      "title": "Spot clauses to fix before you send.",
-      "lead": "Each finding shows the lease line and its article. You decide.",
+      "title": "Spot lease clauses to review before sending.",
+      "lead": "For Québec landlords. Each finding cites its lease line and article.",
       "primary": "Book a demo",
-      "secondary": "See a report",
       "sample": "Fictional sample",
       "moment": "A lease clause, flagged with its article"
     },
     "scenes": {
       "web-binder": {
-        "title": "The file, in order."
+        "title": "Every document, its status.",
+        "line": "Your documents filed by folder, each showing its check status.",
+        "alt": "Silent video: the library files documents by folder, each showing its check status. Fictional data."
       },
       "web-report": {
-        "title": "The report, shared."
+        "title": "One report per lease.",
+        "line": "What was checked, and against which rules, ready to show.",
+        "alt": "Silent video: a lease's report lists what was checked and the rules applied. Fictional data."
       },
       "mac-library": {
-        "title": "On the Mac too."
+        "title": "Your folders, your Mac.",
+        "line": "Documents stay on your Mac. Only what a check needs is sent.",
+        "alt": "Silent video: the Mac app opens a folder of documents and shows each check's status. Fictional data.",
+        "frameTitle": "Verikora for Mac",
+        "note": "Mac app · in development"
       }
     },
     "limits": {
@@ -4506,7 +4513,7 @@
       "items": {
         "decide": "It does not decide. You do.",
         "law": "It is not legal advice.",
-        "files": "It reads only what you upload."
+        "files": "It reads only what you give it."
       }
     },
     "owl": {
@@ -4525,7 +4532,7 @@
       "label": "From file to decision",
       "steps": {
         "arrive": {
-          "title": "The file arrives."
+          "title": "The lease arrives."
         },
         "read": {
           "title": "It reads every line."
@@ -4545,7 +4552,7 @@
       "keep": "Keep as is"
     },
     "demo": {
-      "title": "Tap a clause."
+      "title": "Pick a clause."
     }
   }
 }

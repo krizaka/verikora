@@ -17,13 +17,52 @@
     },
     {
       "platform": "mac",
-      "flow": "library-fr",
-      "seconds": 6.5,
-      "capturedAt": "2026-12-09T19:13:33.821Z",
+      "flow": "library-en",
+      "seconds": 6,
+      "capturedAt": "2026-12-11T19:17:17.718Z",
       "files": {
-        "webm": "sites/verikora/download/mac-library-fr.bfc2d104b4.webm",
-        "mp4": "sites/verikora/download/mac-library-fr.2550676a88.mp4",
-        "poster": "sites/verikora/download/mac-library-fr.fad3e75894.jpg"
+        "webm": "sites/verikora/download/mac-library-en.68d788ea5b.webm",
+        "mp4": "sites/verikora/download/mac-library-en.33104c271c.mp4",
+        "poster": "sites/verikora/download/mac-library-en.02ac7cd111.jpg"
+      },
+      "width": 720,
+      "height": 450
+    },
+    {
+      "platform": "mac",
+      "flow": "library-fr",
+      "seconds": 6.9,
+      "capturedAt": "2026-12-11T19:17:23.810Z",
+      "files": {
+        "webm": "sites/verikora/download/mac-library-fr.b4247d3250.webm",
+        "mp4": "sites/verikora/download/mac-library-fr.7e7448f102.mp4",
+        "poster": "sites/verikora/download/mac-library-fr.7cc5c9f1e6.jpg"
+      },
+      "width": 720,
+      "height": 450
+    },
+    {
+      "platform": "mac",
+      "flow": "library-light-en",
+      "seconds": 5.9,
+      "capturedAt": "2026-12-11T19:17:29.749Z",
+      "files": {
+        "webm": "sites/verikora/download/mac-library-light-en.407b1e25c6.webm",
+        "mp4": "sites/verikora/download/mac-library-light-en.710872c827.mp4",
+        "poster": "sites/verikora/download/mac-library-light-en.d14cd3db81.jpg"
+      },
+      "width": 720,
+      "height": 450
+    },
+    {
+      "platform": "mac",
+      "flow": "library-light-fr",
+      "seconds": 6.3,
+      "capturedAt": "2026-12-11T19:17:47.794Z",
+      "files": {
+        "webm": "sites/verikora/download/mac-library-light-fr.9673e6127c.webm",
+        "mp4": "sites/verikora/download/mac-library-light-fr.5499a43d16.mp4",
+        "poster": "sites/verikora/download/mac-library-light-fr.7b3c2b1d0e.jpg"
       },
       "width": 720,
       "height": 450

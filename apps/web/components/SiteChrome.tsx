@@ -49,7 +49,7 @@ export function SiteHeader({
             </NavBar.Brand>
             <NavBar.Items>
               {items.map((i) => (
-                <NavBar.Link key={i.id} asChild active={i.active}>
+                <NavBar.Link key={i.id} asChild active={i.active} className="md:max-lg:px-2.5">
                   <Link href={i.href}>{i.label}</Link>
                 </NavBar.Link>
               ))}
