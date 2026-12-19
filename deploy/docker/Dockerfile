@@ -32,7 +32,7 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=8080 HOSTNAME=0.0.0.0
 # `apk upgrade` first: the pinned base can lag the Alpine repository (busybox 1.37.0-r32, OpenSSL 3.5.10, krizaka-internal#5566);
 # drop it when a bumped digest already carries the fixes.
-RUN apk upgrade --no-cache && apk add --no-cache libstdc++ libgcc && addgroup -S verikora && adduser -S verikora -G verikora
+RUN apk upgrade --no-cache && apk add --no-cache "busybox>=1.37.0-r35" libstdc++ libgcc && addgroup -S verikora && adduser -S verikora -G verikora
 COPY --from=build /usr/local/bin/node /usr/local/bin/node
 COPY --from=build --chown=verikora:verikora /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=verikora:verikora /repo/apps/web/.next/static ./apps/web/.next/static
