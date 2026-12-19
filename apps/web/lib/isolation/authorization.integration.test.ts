@@ -50,6 +50,15 @@ interface Answer {
 /** A value for each `[segment]` of the path: the routes' own vocabularies where they have one, a fresh id elsewhere. */
 const VALUES: Record<string, string> = { kind: "applicant_file", cloud: "dropbox" };
 
+/**
+ * The headers a row's own authority rides in, sent by every caller: the applicant's upload reads its link token from a header before
+ * one byte of the body is parsed (krizaka-internal#6804), so the table sends it there, never in the body. An unknown link is the route's
+ * own « not found », not a gate's refusal.
+ */
+const ROW_HEADERS: Partial<Record<RouteKey, Record<string, string>>> = {
+  "POST /api/applicant/documents": { "x-applicant-token": crypto.randomBytes(16).toString("hex") },
+};
+
 const codeOf = (text: string): string | null => {
   try {
     const code = (JSON.parse(text) as { code?: unknown }).code;
@@ -149,7 +158,7 @@ describe.runIf(enabled)("authorization matrix: each caller gets what its row say
       /\[(\w+)\]/g,
       (_, name: string) => (params[name] = VALUES[name] ?? crypto.randomUUID()),
     );
-    const headers = await headersOf(caller, row);
+    const headers = { ...ROW_HEADERS[key], ...(await headersOf(caller, row)) };
     const write = method !== "GET";
     if (write) headers["content-type"] = "application/json";
     const res = await handler(
