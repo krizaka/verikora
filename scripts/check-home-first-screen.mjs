@@ -16,6 +16,8 @@ import { auditPage, auditContext, loadSettled } from "@krizaka/page-audit";
 // on a desktop); more is a void.
 export const GAP_MAX_PX = 96;
 // The most a phone scrolls before § 1 (`#what`, the first section after the hero) starts: the story begins from its step, not after a long lease.
+// The margin is tight (about 1,897 px measured in French, 1,881 in English): a red here is a layout or font regression, not flakiness
+// (krizaka-internal#7381 owns going lower).
 export const SECTION_ONE_MAX_PX = 1900;
 export const VIEWPORTS = [
   { width: 390, height: 844 },
@@ -125,6 +127,6 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop()
   for (const p of problems) console.error(`check-home-first-screen: ${p}`);
   if (problems.length) process.exit(1);
   console.log(
-    `home first screen: the hero's text under the bar, the product's stage on a phone's first screen, § 1 within ${SECTION_ONE_MAX_PX} px —${PAGES.length} pages x ${VIEWPORTS.length} viewports x ${THEMES.length} themes`,
+    `home first screen: the hero's text under the bar, the product's stage on a phone's first screen, § 1 within ${SECTION_ONE_MAX_PX} px — ${PAGES.length} pages x ${VIEWPORTS.length} viewports x ${THEMES.length} themes`,
   );
 }
