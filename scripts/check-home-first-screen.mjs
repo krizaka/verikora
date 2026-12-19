@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The home's first screen (the UX review's Y9 — F6, F8), on the product-page template of @krizaka/ui (krizaka-internal#4634): the hero's
 // text starts under the fixed bar, within the template's own spacing (never hidden by it, never a void), and at 390 × 844 the stage
-// of the product (the flagged lease clause) is inside the first screen, and no two blocks of the top chrome (the notice, the fixed bar) overlap
+// of the product (the flagged lease clause) is inside the first screen, § 1 (`#what`) starts at most 1,900 px from the top at 390 px (the story
+// begins from its step), and no two blocks of the top chrome (the notice, the fixed bar) overlap
 // at 390, 1280 and 1600 px (verikora#449) — both languages, both themes, in a real browser.
 //
 //   node scripts/check-home-first-screen.mjs --base http://localhost:3000
@@ -24,7 +25,7 @@ export const VIEWPORTS = [
 export const PAGES = ["/fr", "/en"];
 export const THEMES = ["dark", "light"];
 
-/** Runs in the page: the bar's bottom (the bar stands below the notice of a non-production deployment), where the hero's text starts, the stage's top, the H1's and the primary action's bottom. */
+/** Runs in the page: the bar's bottom (the bar stands below the notice of a non-production deployment), where the hero's text starts, the stage's top, the H1's and the primary action's bottom, and where § 1 (`#what`) starts from the top of the page. */
 export const MEASURE = `(() => {
   const rect = (el) => (el ? el.getBoundingClientRect() : null);
   const bar = rect(document.querySelector("[data-site-bar] > *") ?? document.querySelector("nav"));
@@ -124,6 +125,6 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop()
   for (const p of problems) console.error(`check-home-first-screen: ${p}`);
   if (problems.length) process.exit(1);
   console.log(
-    `home first screen: the hero's text under the bar, the product's stage on a phone's first screen — ${PAGES.length} pages x ${VIEWPORTS.length} viewports x ${THEMES.length} themes`,
+    `home first screen: the hero's text under the bar, the product's stage on a phone's first screen, § 1 within ${SECTION_ONE_MAX_PX} px —${PAGES.length} pages x ${VIEWPORTS.length} viewports x ${THEMES.length} themes`,
   );
 }
