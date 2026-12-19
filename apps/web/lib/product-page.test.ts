@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 import en from "@/messages/site/en.json";
 import fr from "@/messages/site/fr.json";
@@ -181,6 +181,8 @@ describe("the home says what each scene is and does (krizaka-internal#6171)", ()
     expect(data.hero.secondary).toBeUndefined();
     expect(data.demo.id).toBe("demo");
     expect(data.story.from).toBe("md");
+    expectTypeOf(data.demo.id).toEqualTypeOf<string | undefined>();
+    expectTypeOf(data.story.from).toEqualTypeOf<"md" | undefined>();
   });
 
   it("words the hero, nav, demo, limits, story step 1 and meta as the spec's After section", () => {
