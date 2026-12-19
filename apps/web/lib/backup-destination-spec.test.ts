@@ -19,7 +19,9 @@ const DESTINATION_KEYS = [
 /** The destination keys missing from the `web` service when the spec declares a `backup` job; empty when there is no such job. */
 function missingDestination(appSpec: string): string[] {
   const [web = "", jobs = ""] = appSpec.split(/^jobs:/m);
-  if (!/^\s*- name: backup\s*$/m.test(jobs)) return [];
+  if (!/^\s*- name: backup\s*$/m.test(jobs)) {
+    return [];
+  }
   return DESTINATION_KEYS.filter((key) => !new RegExp(String.raw`key:\s*${key}\b`).test(web));
 }
 
@@ -46,7 +48,9 @@ describe("a spec with a backup job declares where the backups go (krizaka-intern
   });
 
   it("the disaster recovery doc says the destination comes from the deploy environment", () => {
-    for (const key of DESTINATION_KEYS) expect(recovery).toContain(key);
+    for (const key of DESTINATION_KEYS) {
+      expect(recovery).toContain(key);
+    }
     expect(recovery).toMatch(/declares that bucket as the default for « backups »/);
   });
 });
