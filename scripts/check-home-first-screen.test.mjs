@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { GAP_MAX_PX, PAGES, problemsOf, VIEWPORTS } from "./check-home-first-screen.mjs";
+import { GAP_MAX_PX, PAGES, SECTION_ONE_MAX_PX, problemsOf, VIEWPORTS } from "./check-home-first-screen.mjs";
 
 const measure = (patch = {}) => ({
   path: "/fr",
@@ -13,6 +13,7 @@ const measure = (patch = {}) => ({
   showcaseTop: 437,
   h1Bottom: 240,
   primaryBottom: 382,
+  sectionOneTop: 900,
   ...patch,
 });
 
@@ -34,6 +35,13 @@ describe("the home's first screen, on the product-page template (krizaka-interna
     assert.match(problemsOf(measure({ primaryBottom: 1000 }))[0], /the primary action is not within/);
     assert.match(problemsOf(measure({ h1Bottom: null }))[0], /the H1 is not within .*bottom none/);
     assert.deepEqual(problemsOf(measure({ width: 1440, height: 900, showcaseTop: 100, primaryBottom: 5000 })), []);
+  });
+  it("holds § 1 within 1,100 px of the top on a phone, and ignores a desktop", () => {
+    assert.equal(SECTION_ONE_MAX_PX, 1100);
+    assert.deepEqual(problemsOf(measure({ sectionOneTop: 1100 })), []);
+    assert.match(problemsOf(measure({ sectionOneTop: 1101 }))[0], /§ 1 starts 1101 px from the top, over 1100/);
+    assert.match(problemsOf(measure({ sectionOneTop: null }))[0], /§ 1 .*none/);
+    assert.deepEqual(problemsOf(measure({ width: 1440, height: 900, sectionOneTop: 3000 })), []);
   });
   it("names a fixed bar that covers the notice (verikora#449)", () => {
     assert.match(
