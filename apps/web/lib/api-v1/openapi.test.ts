@@ -68,11 +68,11 @@ describe("the OpenAPI document of /api/v1 (verikora#202)", () => {
     for (const name of refs) expect(spec.components.schemas, name).toHaveProperty(name);
   });
 
-  it("is served as JSON at the caller's own address", async () => {
-    const res = openApiRoute(new Request("http://localhost:3000/api/v1/openapi.json"));
+  it("is served as JSON at the public URL, never at a Host the caller chose (verikora#358)", async () => {
+    const res = openApiRoute();
     expect(res.headers.get("content-type")).toContain("application/json");
     const body = await res.json();
     expect(body.openapi).toBe("3.1.0");
-    expect(body.servers).toEqual([{ url: "http://localhost:3000" }]);
+    expect(body.servers).toEqual([{ url: process.env.APP_PUBLIC_URL ?? "https://www.verikora.com" }]);
   });
 });

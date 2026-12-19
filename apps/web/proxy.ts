@@ -1,6 +1,7 @@
 import { landingRedirect, sessionHint } from "@krizaka/auth";
 import { type NextRequest, NextResponse } from "next/server";
 
+import { isCrossSiteWrite } from "./lib/cross-site-write";
 import { type HostRoute, isAdminHost, routeFor } from "./lib/host";
 import { CLOSED_ROBOTS, devRedirect, indexableOn, isDevHost, NOINDEX_HEADER } from "./lib/indexing";
 import { SESSION_COOKIE } from "./lib/session-cookie";
@@ -13,6 +14,10 @@ import { SITE_URL } from "./lib/site";
  * every response — pages, redirects and the API — and a closed robots.txt without a sitemap.
  */
 const isLocale = (value: string | undefined): value is "en" | "fr" => value === "en" || value === "fr";
+/** The cookie is Secure whenever the visitor reached us over https (behind the ingress: x-forwarded-proto). */
+const isSecure = (request: NextRequest): boolean =>
+  (request.headers.get("x-forwarded-proto") ?? request.nextUrl.protocol.replace(":", "")) === "https" ||
+  process.env.NODE_ENV === "production";
 const closedRobots = () => new NextResponse(CLOSED_ROBOTS, { headers: { "content-type": "text/plain" } });
 const notFound = () => new NextResponse("Not found", { status: 404 });
 /** krizaka-ui#827: a signed-in person never sees the public landing page; the cookie is a hint, the app and the API still resolve the session. */
@@ -25,6 +30,25 @@ const seal = <T extends Response>(response: T, closed: boolean): T => {
   }
   return response;
 };
+
+/** verikora#358: a state-changing API call with a cookie must come from this site's own origin. */
+function refusesCrossSiteWrite(request: NextRequest, host: string | null): boolean {
+  const publicHost = new URL(process.env.APP_PUBLIC_URL ?? SITE_URL).host;
+  return isCrossSiteWrite({
+    method: request.method,
+    cookie: request.headers.get("cookie"),
+    origin: request.headers.get("origin"),
+    fetchSite: request.headers.get("sec-fetch-site"),
+    ownHosts: [publicHost, ...(host ? [host] : [])],
+  });
+}
+
+/** The API passes through, except a cross-site write with a cookie. */
+function apiResponse(request: NextRequest, host: string | null): NextResponse {
+  return refusesCrossSiteWrite(request, host)
+    ? NextResponse.json({ error: "Cross-site request refused", code: "CROSS_SITE" }, { status: 403 })
+    : NextResponse.next();
+}
 
 /** dev.verikora.com (APP_DEV_HOST): robots.txt closes everything; a page goes to www (308); healthz keeps serving. */
 function devResponse(request: NextRequest): NextResponse {
@@ -67,7 +91,7 @@ export function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   // The API (and /.well-known) is not routed by language or host: it only carries the noindex header.
   if (pathname.startsWith("/api/") || pathname.startsWith("/.well-known/")) {
-    return seal(NextResponse.next(), closed);
+    return seal(apiResponse(request, host), closed);
   }
   if (dev) {
     return seal(devResponse(request), closed);
@@ -103,7 +127,12 @@ export function proxy(request: NextRequest) {
       ? NextResponse.rewrite(new URL(route.path, request.url), { request: { headers: forwarded } })
       : NextResponse.next({ request: { headers: forwarded } });
   if (isLocale(segment) && request.cookies.get("NEXT_LOCALE")?.value !== segment) {
-    response.cookies.set("NEXT_LOCALE", segment, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+    response.cookies.set("NEXT_LOCALE", segment, {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+      secure: isSecure(request),
+    });
   }
   return seal(hinted(response, request), closed);
 }

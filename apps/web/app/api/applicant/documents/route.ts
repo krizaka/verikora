@@ -13,6 +13,8 @@ import { settingsFor } from "@/lib/settings/guards";
 
 export const dynamic = "force-dynamic";
 
+/** The header that carries the link token of the applicant. */
+const TOKEN_HEADER = "x-applicant-token";
 const token = z.string().min(20).max(80);
 const typeId = z.string().min(2).max(40);
 
@@ -24,13 +26,18 @@ const typeId = z.string().min(2).max(40);
 export function POST(req: Request) {
   return handle(async () => {
     await limit("applicantUpload", req, null);
+    // The link is checked before one byte of the body is parsed (verikora#358): the token rides in a header.
+    const parsedToken = token.safeParse(req.headers.get(TOKEN_HEADER));
+    if (!parsedToken.success) {
+      throw refuse(401, "UNAUTHENTICATED", "The link token is missing");
+    }
+    const link = await fileByToken(parsedToken.data);
     const form = await req.formData().catch(() => null);
-    const parsedToken = token.safeParse(form?.get("token"));
     const parsedType = typeId.safeParse(form?.get("typeId"));
     const file = form?.get("file");
-    if (!parsedToken.success || !parsedType.success || !(file instanceof File))
-      throw refuse(400, "BAD_REQUEST", "A token, a document type and a file are expected");
-    const link = await fileByToken(parsedToken.data);
+    if (!parsedType.success || !(file instanceof File)) {
+      throw refuse(400, "BAD_REQUEST", "A document type and a file are expected");
+    }
     const stores = await storesOf(link.landlord_id);
     const settings = await settingsFor(link.landlord_id);
     const made = await uploadApplicantDocument(
