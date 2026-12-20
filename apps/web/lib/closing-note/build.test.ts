@@ -194,7 +194,10 @@ describe("the closing note", () => {
         },
         lang,
       ).notChecked.items.join(" ");
-    const sentence = lang === "fr" ? "chiffre mal lu sur la photo peut changer le résultat" : "digit misread on the photo can change the result";
+    const sentence =
+      lang === "fr"
+        ? "chiffre mal lu sur la photo peut changer le résultat"
+        : "digit misread on the photo can change the result";
     expect(input({ kind: "ocr", confidence: 91, lowConfidence: false })).toContain(sentence);
     expect(input({ kind: "vision" })).toContain(sentence);
     expect(input(null)).not.toContain(sentence);
