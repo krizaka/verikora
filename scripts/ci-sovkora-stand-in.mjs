@@ -18,11 +18,48 @@ const ROUTES = {
   run: /^\/api\/v1\/studios\/runs\/([0-9a-f-]{36})$/i,
 };
 
-/** The stand-in's answers as a pure function of (method, path): `{ status, json }`. Runs are kept in `runs`. */
+const PASSAGE_CHARS = 40;
+
+/**
+ * The recorded run quotes a lease; the app refuses a report whose quotes are not passages of the document it was given
+ * (REPORT_CITATION), so a drop of an invoice got no report at all. Each quote is re-pointed to the opening passage of the submitted
+ * text, with its span: what the stand-in replays is the recorded verdicts, never the recorded document.
+ */
+export function groundedIn(run, text) {
+  const start = text.search(/\S/);
+  if (start < 0) return run;
+  const quote = text.slice(start, start + PASSAGE_CHARS).trimEnd();
+  const span = { start, end: start + quote.length, quote };
+  const ground = (node) => {
+    if (Array.isArray(node)) return node.map(ground);
+    if (!node || typeof node !== "object") return node;
+    return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, k === "evidenceSpan" && v ? span : ground(v)]));
+  };
+  return {
+    ...run,
+    outputs: run.outputs.map((o) =>
+      o.key === "report" && typeof o.value === "string"
+        ? { ...o, value: JSON.stringify(ground(JSON.parse(o.value))) }
+        : o,
+    ),
+  };
+}
+
+/** The document a start request carries (`{ inputs: { document } }`), or "" when the body holds none. */
+const documentOf = (body) => {
+  try {
+    const document = JSON.parse(body)?.inputs?.document;
+    return typeof document === "string" ? document : "";
+  } catch {
+    return "";
+  }
+};
+
+/** The stand-in's answers as a pure function of (method, path, body): `{ status, json }`. Runs are kept in `runs`. */
 export function createStandIn(recorded = JSON.parse(readFileSync(RECORDED, "utf8")).run, runs = new Map()) {
   const installation = { studioKey: STUDIO, pinnedVersion: recorded.blueprintVersion };
   const notFound = { status: 404, json: { error: "not found" } };
-  return function answer(method, path) {
+  return function answer(method, path, body = "") {
     const pathname = path.split("?")[0];
     if (method === "GET" && ROUTES.installations.test(pathname)) return { status: 200, json: [installation] };
     const install = ROUTES.install.exec(pathname);
@@ -32,7 +69,7 @@ export function createStandIn(recorded = JSON.parse(readFileSync(RECORDED, "utf8
     const start = ROUTES.start.exec(pathname);
     if (method === "POST" && start) {
       if (start[1] !== STUDIO) return notFound;
-      const run = { ...recorded, id: randomUUID() };
+      const run = { ...groundedIn(recorded, documentOf(body)), id: randomUUID() };
       runs.set(run.id, run);
       return { status: 202, json: run };
     }
@@ -48,10 +85,13 @@ export function createStandIn(recorded = JSON.parse(readFileSync(RECORDED, "utf8
 /** Listens on the loopback only: the stand-in is never reachable from outside the job. */
 export function serve(port, answer = createStandIn()) {
   const server = createServer((req, res) => {
-    req.resume();
-    const { status, json } = answer(req.method ?? "GET", req.url ?? "/");
-    res.writeHead(status, { "content-type": "application/json" });
-    res.end(JSON.stringify(json));
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("end", () => {
+      const { status, json } = answer(req.method ?? "GET", req.url ?? "/", Buffer.concat(chunks).toString("utf8"));
+      res.writeHead(status, { "content-type": "application/json" });
+      res.end(JSON.stringify(json));
+    });
   });
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve(server)));
 }

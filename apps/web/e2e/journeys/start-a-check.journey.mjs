@@ -127,10 +127,11 @@ for (const locale of ["fr", "en"]) {
       // A text the engine cannot place, unique per run so it is never a duplicate of an earlier run's file.
       buffer: Buffer.from(`Un papier sans titre ${Date.now()} ${locale}, que Verikora ne reconnaît pas.`),
     };
-    const started = startRequest(page);
     await dropFile(page, paper);
     const question = page.getByTestId("check-kind-question");
     await expect(question, "the question is asked for a text nobody recognised").toBeVisible({ timeout: 30_000 });
+    // Listened for from the click that names the document: the request is its consequence, and the wait must not count the drop, the reading of the file and the question before it.
+    const started = startRequest(page);
     await question.getByRole("radio", { name: locale === "fr" ? /Bail/ : /Lease/ }).click();
     expect((await started).postDataJSON(), "choosing the type sends the start, no second click").toMatchObject({
       studio: "compliance-check",

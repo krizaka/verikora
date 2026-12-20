@@ -63,4 +63,10 @@ describe("the journey catalogue of Verikora", () => {
     }
     expect(readFileSync(new URL("start-a-check.journey.mjs", DIR), "utf8")).toContain("asNewFile(");
   });
+  // krizaka-internal#7414: the wait for `POST /api/documents/{id}` counted the drop and the reading of the file in its 30 s; it starts at the click that names the document.
+  it("start-a-check listens for the start request at the click that names the document, not before the drop", () => {
+    const source = readFileSync(new URL("start-a-check.journey.mjs", DIR), "utf8");
+    const named = source.slice(source.indexOf("Eric names the document"));
+    expect(named.indexOf("startRequest(page)")).toBeGreaterThan(named.indexOf("check-kind-question"));
+  });
 });

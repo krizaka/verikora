@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 
 import { reportOf, sovkoraRun } from "../packages/core/src/index.ts";
+import { checkReportOutput } from "../apps/web/lib/report-contract.ts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createStandIn, serve } from "./ci-sovkora-stand-in.mjs";
@@ -33,6 +34,23 @@ describe("the CI's Sovkora stand-in", () => {
     expect(run.status).toBe("SUCCEEDED");
     expect(reportOf("compliance-check", run.outputs)?.findings.length).toBeGreaterThan(0);
     expect((await call(`/api/v1/studios/runs/${run.id}`)).body.id).toBe(run.id);
+  });
+
+  it("quotes the document it was given, so the app accepts the report of an invoice (REPORT_CITATION is the refusal it avoids)", async () => {
+    const invoice = "Facture 2026-01\nFournisseur : Plomberie Nord inc.\nTotal : 114,98 $ (TPS 5 $, TVQ 9,98 $)";
+    const res = await fetch(`${base}/api/v1/studios/compliance-check/runs`, {
+      method: "POST",
+      body: JSON.stringify({ inputs: { document: invoice, jurisdiction: "QC", ruleset: "qc-invoice" } }),
+    });
+    const run = sovkoraRun.parse(await res.json());
+    const checked = checkReportOutput({
+      studio: "compliance-check",
+      outputs: run.outputs,
+      documentText: invoice,
+      refusedWords: [],
+    });
+    expect(checked).toMatchObject({ ok: true });
+    expect(checked.report.findings.some((f) => f.verdict === "FAIL")).toBe(true);
   });
 
   it("gives every run an id of its own", async () => {
