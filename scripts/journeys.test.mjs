@@ -31,12 +31,21 @@ describe("the journey catalogue of Verikora", () => {
     expect(() => assertNoRetries(config)).not.toThrow();
   });
   // A click or a file given before the page is hydrated is lost (krizaka-internal#7414): these journeys wait on the page's state first.
-  it.each(["visitor-to-sign-in", "upgrade-from-home", "invoice-by-role", "start-a-check"])(
-    "waits for the page to be hydrated before it acts (%s)",
-    (id) => {
-      const source = readFileSync(new URL(`${id}.journey.mjs`, DIR), "utf8");
-      expect(source).toContain("whenHydrated");
-      expect(source).not.toContain('waitForLoadState("networkidle")');
-    },
-  );
+  const waitsForHydration = (id) => {
+    const source = readFileSync(new URL(`${id}.journey.mjs`, DIR), "utf8");
+    expect(source).toContain("whenHydrated");
+    expect(source).not.toContain('waitForLoadState("networkidle")');
+  };
+  it("visitor-to-sign-in waits for the page to be hydrated before it clicks", () => {
+    waitsForHydration("visitor-to-sign-in");
+  });
+  it("upgrade-from-home waits for the page to be hydrated before it clicks", () => {
+    waitsForHydration("upgrade-from-home");
+  });
+  it("invoice-by-role waits for the page to be hydrated before it drops", () => {
+    waitsForHydration("invoice-by-role");
+  });
+  it("start-a-check waits for the page to be hydrated before it drops", () => {
+    waitsForHydration("start-a-check");
+  });
 });
