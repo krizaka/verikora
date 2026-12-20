@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+import { revisionSignals } from "./forensics-revisions";
+import { pdfSignal } from "./forensics-signal";
+import type { Signal } from "./index";
+
 /**
  * Document forensics, slice 1 (krizaka-internal#6): what the bytes of a PDF say about how it was made. Pure functions, no I/O,
  * no model. Everything here is a signal read from the file, never a verdict and never a score (ADR-0014): a report says « inconsistency found », it does not
@@ -34,6 +38,8 @@ export const fraudReport = z.object({
   anomalies: z.array(anomaly),
   revisions: z.number().int().min(1),
   producer: z.string().nullable(),
+  /** The signals of ADR-0014 read from the file (`PDF-REV-002`, `PDF-META-005`, then `PDF-LAYER-001` and `PDF-FONT-002` from the text runs), each with its evidence and no value of the document. */
+  signals: z.array(z.custom<Signal>()),
 });
 export type FraudReport = z.infer<typeof fraudReport>;
 
@@ -132,6 +138,66 @@ export function countRevisions(text: string): number {
   return Math.max(1, linearized ? eofs - 1 : eofs);
 }
 
+const classOf = (value: string | null): "payroll" | "editor" | null => {
+  if (includesAny(value, PAYROLL_PROCESSORS)) return "payroll";
+  return includesAny(value, CONSUMER_EDITORS) ? "editor" : null;
+};
+
+function tagValues(text: string, tag: string): string[] {
+  const [open, close] = [`<${tag}>`, `</${tag}>`];
+  const out: string[] = [];
+  for (let at = text.indexOf(open); at >= 0; at = text.indexOf(open, at + open.length)) {
+    const end = text.indexOf(close, at);
+    if (end < 0) break;
+    out.push(text.slice(at + open.length, end).trim());
+  }
+  return out.filter(Boolean);
+}
+
+const sameSoftware = (a: string, b: string): boolean => {
+  const [x, y] = [a.toLowerCase(), b.toLowerCase()];
+  const [cx, cy] = [classOf(a), classOf(b)];
+  return x.includes(y) || y.includes(x) || (cx !== null && cx === cy);
+};
+
+/** Whether what the XMP packet names (producer, creator tool, history agents) is the software the information dictionary names. */
+function xmpAgrees(text: string, creator: string | null, producer: string | null): boolean | null {
+  const infos = [creator, producer].filter((v): v is string => v !== null);
+  const checks: ReadonlyArray<readonly [string, readonly string[]]> = [
+    ["pdf:Producer", producer ? [producer] : []],
+    ["xmp:CreatorTool", creator ? [creator] : []],
+    ["stEvt:softwareAgent", infos],
+  ];
+  const named = checks.flatMap(([tag, expected]) => tagValues(text, tag).map((n) => ({ n, expected })));
+  if (named.length === 0) return null;
+  return named.every(({ n, expected }) => expected.some((e) => sameSoftware(n, e)));
+}
+
+/** PDF-META-005: `/Creator` and `/Producer` of different classes (a payroll generator and an editor), and whether the XMP agrees. */
+function metadataSignals(text: string): Signal[] {
+  const creator = stringValues(text, "Creator").at(-1) ?? null;
+  const producer = stringValues(text, "Producer").at(-1) ?? null;
+  const [creatorClass, producerClass] = [classOf(creator), classOf(producer)];
+  if (!creatorClass || !producerClass || creatorClass === producerClass) return [];
+  const agrees = xmpAgrees(text, creator, producer);
+  const info = [...text.matchAll(/\/Info\s+(\d+)\s+\d+\s+R/g)].at(-1)?.[1];
+  const xmp =
+    agrees === null
+      ? ""
+      : agrees
+        ? " The XMP metadata names the same software."
+        : " The XMP metadata names other software.";
+  return [
+    pdfSignal(
+      "PDF-META-005",
+      agrees === null ? "xmpAbsent" : agrees ? "xmpAgrees" : "xmpDiffers",
+      agrees === false ? "inconsistent" : "unusual",
+      `The creator and the producer of the file are software of different kinds (${creatorClass} generator, ${producerClass}).${xmp}`,
+      info ? { objectRef: `${info} 0 R` } : {},
+    ),
+  ];
+}
+
 export function analysePdf(bytes: Uint8Array, options: ForensicsOptions = {}): FraudReport {
   if (latin1(bytes.subarray(0, 5)) !== "%PDF-") throw new NotAPdfError();
   const text = latin1(bytes);
@@ -168,5 +234,6 @@ export function analysePdf(bytes: Uint8Array, options: ForensicsOptions = {}): F
         `A pay stub is expected from a payroll system; this file was produced by "${producer}", a general PDF editor.`,
       );
   }
-  return { anomalies, revisions, producer };
+  const signals = [...revisionSignals(text, /\/ByteRange\s*\[/.test(text)), ...metadataSignals(text)];
+  return { anomalies, revisions, producer, signals };
 }

@@ -1,6 +1,6 @@
 import { analysePdf, type ForensicsDocumentKind, type FraudReport, withTextRuns } from "@verikora/core";
 
-import { readTextRuns } from "../forensics-runs";
+import { readPages } from "../forensics-runs";
 
 /**
  * The traces of editing a PDF carries, as a `FraudReport` of signals with their level (ADR-0014: no score, never a verdict). The
@@ -10,7 +10,8 @@ import { readTextRuns } from "../forensics-runs";
 export async function examinePdf(bytes: Uint8Array, documentKind?: ForensicsDocumentKind): Promise<FraudReport> {
   const report = analysePdf(bytes, documentKind ? { documentKind } : {});
   try {
-    return withTextRuns(report, await readTextRuns(bytes));
+    const { runs, marks } = await readPages(bytes);
+    return withTextRuns(report, runs, marks);
   } catch {
     return report;
   }
