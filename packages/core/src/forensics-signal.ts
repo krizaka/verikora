@@ -94,7 +94,7 @@ const isDateToken = (token: string): boolean => {
   );
 };
 
-const AMOUNT_FIGURE = /\d[\d ,.]*[.,]\d{2}(?!\d)/;
+const AMOUNT_FIGURE = /\d[.,]\d{2}(?!\d)/;
 
 /** What kind of figure a text is, or null when it is neither digits nor a word to name. */
 export function figureField(text: string): FigureField | null {

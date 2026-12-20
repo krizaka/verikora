@@ -11,8 +11,8 @@ interface PdfObject {
   body: string;
 }
 
-const OBJECT_HEAD = /(\d+) \d+ obj\b/g;
-const REFERENCE = /(\d+) \d+ R\b/g;
+const OBJECT_HEAD = /(\d{1,10}) \d{1,5} obj\b/g;
+const REFERENCE = /(\d{1,10}) \d{1,5} R\b/g;
 const DEFAULT_PAGE_BOX: readonly number[] = [0, 0, 612, 792];
 // @fixed: pdf.js-free estimate of a glyph's advance, half an em, used only to size the box of a drawn string.
 const GLYPH_EM = 0.5;
@@ -68,15 +68,15 @@ const streamOf = (body: string): string | null => {
   return end > start ? body.slice(start + "stream".length, end) : null;
 };
 
-const SHOWN_STRING = /\(((?:\\.|[^\\)])*)\)\s*Tj/g;
+const SHOWN_STRING = /\(([^)\\]*(?:\\.[^)\\]*)*)\)\s{0,8}Tj/g;
 
 interface DrawnFigure {
   field: "amount" | "date";
   box: [number, number, number, number];
 }
 
-const TEXT_SIZE = /(\d+(?:\.\d+)?)\s+Tf\b/g;
-const TEXT_MOVE = /(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(?:Td|Tm)\b/g;
+const TEXT_SIZE = /(\d{1,6}(?:\.\d{1,6})?)\s{1,8}Tf\b/g;
+const TEXT_MOVE = /(-?\d{1,6}(?:\.\d{1,6})?)\s{1,8}(-?\d{1,6}(?:\.\d{1,6})?)\s{1,8}(?:Td|Tm)\b/g;
 
 /** The size set by the last `Tf` before an offset, and the position set by the last `Td` or `Tm`. */
 function textStateBefore(stream: string, at: number): { size: number; x: number; y: number } {
@@ -130,9 +130,8 @@ function changeOf(
 
 /** The sentence, English, saying what was replaced and never what it said. */
 function observationOf(change: PageChange): string {
-  const what = change.figure
-    ? ` and the replaced object draws ${change.figure.field === "date" ? "a date" : "an amount"}`
-    : "";
+  const drawn = change.figure?.field === "date" ? "a date" : "an amount";
+  const what = change.figure ? ` and the replaced object draws ${drawn}` : "";
   return `Save ${change.revision} replaced an object of page ${change.page}${what}.`;
 }
 

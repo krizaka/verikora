@@ -166,6 +166,16 @@ function xmpAgrees(text: string, creator: string | null, producer: string | null
   return named.every(({ n, expected }) => expected.some((e) => sameSoftware(n, e)));
 }
 
+function xmpSentence(agrees: boolean | null): string {
+  if (agrees === null) return "";
+  return agrees ? " The XMP metadata names the same software." : " The XMP metadata names other software.";
+}
+
+function xmpVariant(agrees: boolean | null): "xmpAbsent" | "xmpAgrees" | "xmpDiffers" {
+  if (agrees === null) return "xmpAbsent";
+  return agrees ? "xmpAgrees" : "xmpDiffers";
+}
+
 /** PDF-META-005: `/Creator` and `/Producer` of different classes (a payroll generator and an editor), and whether the XMP agrees. */
 function metadataSignals(text: string): PdfSignal[] {
   const creator = stringValues(text, "Creator").at(-1) ?? null;
@@ -174,16 +184,12 @@ function metadataSignals(text: string): PdfSignal[] {
   if (!creatorClass || !producerClass || creatorClass === producerClass) return [];
   const agrees = xmpAgrees(text, creator, producer);
   const info = [...text.matchAll(/\/Info\s+(\d+)\s+\d+\s+R/g)].at(-1)?.[1];
-  const xmp =
-    agrees === null
-      ? ""
-      : agrees
-        ? " The XMP metadata names the same software."
-        : " The XMP metadata names other software.";
+  const xmp = xmpSentence(agrees);
+  const variant = xmpVariant(agrees);
   return [
     pdfSignal(
       "PDF-META-005",
-      agrees === null ? "xmpAbsent" : agrees ? "xmpAgrees" : "xmpDiffers",
+      variant,
       agrees === false ? "inconsistent" : "unusual",
       `The creator and the producer of the file are software of different kinds (${creatorClass} generator, ${producerClass}).${xmp}`,
       info ? { objectRef: `${info} 0 R` } : {},

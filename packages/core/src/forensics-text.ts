@@ -195,6 +195,8 @@ function difference(piece: TextRun, face: string | null, size: number | null): "
   return size !== null && Math.abs(piece.size - size) > SIZE_TOLERANCE ? "size" : null;
 }
 
+const DIFFERENCE_WORDS = { size: "size", subset: "font subset", face: "font" } as const;
+
 function figureSignals(page: number, figure: readonly TextRun[]): PdfSignal[] {
   const face = majority(figure.map((r) => r.font));
   const size = majority(figure.map((r) => r.size));
@@ -207,7 +209,7 @@ function figureSignals(page: number, figure: readonly TextRun[]): PdfSignal[] {
         "PDF-FONT-002",
         how,
         "unusual",
-        `Inside a figure on page ${page}, one glyph run has a different ${how === "size" ? "size" : how === "subset" ? "font subset" : "font"} from its neighbours.`,
+        `Inside a figure on page ${page}, one glyph run has a different ${DIFFERENCE_WORDS[how]} from its neighbours.`,
         { page, box: boxOfRun(piece), ...(field ? { field } : {}) },
       ),
     ];
