@@ -81,3 +81,79 @@ describe("analysePdf", () => {
     expect(() => analysePdf(bytesOf("hello"))).toThrow(NotAPdfError);
   });
 });
+
+/** A one-page stub with a content stream drawing a pay figure and a date, and an Info dictionary: fictional cast data. */
+const content = (draws: string) => `BT /F1 10 Tf 300 700 Td (${draws}) Tj ET`;
+const stream = (body: string, id: number) =>
+  `${id} 0 obj\n<< /Length ${body.length} >>\nstream\n${body}\nendstream\nendobj\n`;
+const page = `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R >>\nendobj\n`;
+const pdfText = (info: string, draws = "2400.00") =>
+  `%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n${page}4 0 obj\n${info}\nendobj\n${stream(content(draws), 5)}xref\n0 6\ntrailer\n<< /Size 6 /Root 1 0 R /Info 4 0 R >>\nstartxref\n300\n%%EOF\n`;
+const info = (creator: string, producer: string) => `<< /Creator (${creator}) /Producer (${producer}) >>`;
+const laterSave = (original: string, body: string) =>
+  bytesOf(`${original}${body}xref\n0 1\ntrailer\n<< /Size 6 /Root 1 0 R /Prev 300 >>\nstartxref\n900\n%%EOF\n`);
+
+describe("PDF-REV-002: what a later save changed", () => {
+  const original = pdfText(info("ADP", "ADP"));
+
+  it("reports a replaced content stream that draws an amount, with its page and box, and no document value", () => {
+    const report = analysePdf(laterSave(original, stream(content("9400.00"), 5)));
+    const rev = report.signals.filter((s) => s.signalId === "PDF-REV-002");
+    expect(rev).toHaveLength(1);
+    expect(rev[0]).toMatchObject({
+      level: "inhabituel",
+      family: "history",
+      evidence: { page: 1, revision: 2, objectRef: "5 0 R", field: "amount", box: [300, 700, 335, 710] },
+    });
+    expect(JSON.stringify(rev)).not.toMatch(/9400|2400/);
+  });
+
+  it("reports a date drawn by the replaced object as a date", () => {
+    const report = analysePdf(laterSave(original, stream(content("2026-10-31"), 5)));
+    expect(report.signals.find((s) => s.signalId === "PDF-REV-002")?.evidence).toMatchObject({ field: "date" });
+  });
+
+  it("reports a replaced page object, without a field when it draws no figure", () => {
+    const report = analysePdf(laterSave(original, page));
+    const rev = report.signals.find((s) => s.signalId === "PDF-REV-002");
+    expect(rev?.evidence).toMatchObject({ page: 1, revision: 2, objectRef: "3 0 R" });
+    expect(rev?.evidence?.field).toBeUndefined();
+  });
+
+  it("reads a later save that signs the file as observed", () => {
+    const signed = laterSave(
+      original.replace("/Type /Page ", "/ByteRange [0 10 20 30] /Type /Page "),
+      stream(content("9400.00"), 5),
+    );
+    expect(analysePdf(signed).signals.find((s) => s.signalId === "PDF-REV-002")?.level).toBe("observé");
+  });
+
+  it("gives nothing for a later save that only rewrites the information dictionary, nor for the clean file", () => {
+    expect(analysePdf(bytesOf(original)).signals).toEqual([]);
+    const metaOnly = laterSave(original, `4 0 obj\n${info("ADP", "ADP")}\nendobj\n`);
+    expect(analysePdf(metaOnly).signals.filter((s) => s.signalId === "PDF-REV-002")).toEqual([]);
+  });
+});
+
+describe("PDF-META-005: creator and producer of different classes", () => {
+  it("reports a payroll generator as creator with an editor as producer, an object reference and no value", () => {
+    const report = analysePdf(bytesOf(pdfText(info("ADP Payroll Services", "iLovePDF"))));
+    const meta = report.signals.filter((s) => s.signalId === "PDF-META-005");
+    expect(meta).toHaveLength(1);
+    expect(meta[0]).toMatchObject({ level: "inhabituel", family: "history", evidence: { objectRef: "4 0 R" } });
+    expect(JSON.stringify(meta)).not.toMatch(/iLovePDF|ADP/);
+  });
+
+  it("gives nothing when creator and producer are of one class, or of an unknown class", () => {
+    expect(analysePdf(bytesOf(pdfText(info("ADP", "Ceridian")))).signals).toEqual([]);
+    expect(analysePdf(bytesOf(pdfText(info("Writer", "LibreOffice")))).signals).toEqual([]);
+  });
+
+  it("reads the XMP history: agreeing leaves it unusual, a contradiction with the information dictionary is inconsistent", () => {
+    const xmp = (producer: string) => `<x:xmpmeta><pdf:Producer>${producer}</pdf:Producer></x:xmpmeta>`;
+    const agree = analysePdf(bytesOf(`${pdfText(info("ADP", "Sejda"))}${xmp("Sejda")}`));
+    const differ = analysePdf(bytesOf(`${pdfText(info("ADP", "Sejda"))}${xmp("ADP Payroll")}`));
+    expect(agree.signals.find((s) => s.signalId === "PDF-META-005")?.level).toBe("inhabituel");
+    expect(differ.signals.find((s) => s.signalId === "PDF-META-005")?.level).toBe("incohérent");
+  });
+});

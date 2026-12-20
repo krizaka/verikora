@@ -7,7 +7,17 @@ import type { AuthenticityReport, TextSource } from "@verikora/core";
 import { useSay } from "@/lib/i18n-client";
 import { photoOriginSignals } from "@/lib/photo-origin";
 import type { Answer } from "@/lib/signal-answers";
-import { askForOf, groupByFamily, levelTone, ordinaryOf, type TraceSay, whereOf } from "@/lib/signal-cards";
+import {
+  askForOf,
+  groupByFamily,
+  levelTone,
+  mayIndicateOf,
+  observationOf,
+  ordinaryOf,
+  pdfNotExaminedOf,
+  type TraceSay,
+  whereOf,
+} from "@/lib/signal-cards";
 
 import { formatDate } from "./format";
 
@@ -48,7 +58,7 @@ export function AuthenticitySignals({
   return (
     <section className="flex flex-col gap-3" aria-label={say("title")} data-testid="traces">
       <h2 className="font-display text-lg font-bold text-fg">{say("title")}</h2>
-      <NotACheck say={say} notExamined={asList(report.notExamined)} />
+      <NotACheck say={say} notExamined={[...asList(report.notExamined), ...pdfNotExaminedOf(say, report.signals)]} />
       {report.header ? <Alert tone="info">{report.header}</Alert> : null}
       {groupByFamily(report.signals).map((g) => (
         <div key={g.family} className="flex flex-col gap-2" data-family={g.family}>
@@ -66,13 +76,13 @@ export function AuthenticitySignals({
                 </div>
                 <p className="mt-1 text-fg">
                   <strong className="font-semibold">{say("observed")} · </strong>
-                  {s.observation}
+                  {observationOf(say, s)}
                 </p>
                 {whereOf(say, s) ? <p className="mt-1 text-xs text-fg-muted">{whereOf(say, s)}</p> : null}
-                {s.mayIndicate ? (
+                {mayIndicateOf(say, s) ? (
                   <p className="mt-1 text-fg-secondary">
                     <strong className="font-semibold">{sayAll("analysis.mayIndicate")} · </strong>
-                    {s.mayIndicate}
+                    {mayIndicateOf(say, s)}
                   </p>
                 ) : null}
                 <p className="mt-1 text-fg-secondary">
