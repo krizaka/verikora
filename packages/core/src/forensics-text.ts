@@ -1,6 +1,5 @@
 import type { Anomaly, FraudReport } from "./forensics";
-import { pdfSignal } from "./forensics-signal";
-import type { Signal } from "./index";
+import { figureField, type PdfSignal, pdfSignal } from "./forensics-signal";
 
 /**
  * Document forensics, slice 2 (krizaka-internal#6): the typography of a page's numbers. Pure: the text runs come from a reader
@@ -98,28 +97,6 @@ export interface PageMarks {
   annotations: PageAnnotation[];
 }
 
-export type FigureField = "amount" | "date" | "name" | "number";
-
-const allDigits = (part: string, length: number): boolean => part.length === length && /^\d+$/.test(part);
-
-/** A date as a document prints it: `2026-10-31` or `31/10/2026`, one token. */
-const isDateToken = (token: string): boolean => {
-  const [dash, slash] = [token.split("-"), token.split("/")];
-  return (
-    (dash.length === 3 && allDigits(dash[0] ?? "", 4) && allDigits(dash[1] ?? "", 2) && allDigits(dash[2] ?? "", 2)) ||
-    (slash.length === 3 && allDigits(slash[0] ?? "", 2) && allDigits(slash[1] ?? "", 2) && allDigits(slash[2] ?? "", 4))
-  );
-};
-const AMOUNT_FIGURE = /\d[\d ,.]*[.,]\d{2}(?!\d)/;
-
-/** What kind of figure a text is, or null when it is neither digits nor a word to name. */
-export function figureField(text: string): FigureField | null {
-  if (text.split(/\s+/).some(isDateToken)) return "date";
-  if (AMOUNT_FIGURE.test(text)) return "amount";
-  if (/\d/.test(text)) return "number";
-  return /\p{L}{3,}/u.test(text) ? "name" : null;
-}
-
 const boxOfRun = (r: TextRun): Box => [r.x, r.y, r.x + r.width, r.y + r.height];
 const centreIn = (r: TextRun, box: Box): boolean => {
   const [cx, cy] = [r.x + r.width / 2, r.y + r.height / 2];
@@ -136,7 +113,7 @@ const union = (boxes: readonly Box[]): Box => [
 /** The annotation subtypes that put visible marks on a page: a link or a widget draws nothing over a figure. */
 const MARKING_ANNOTATIONS = new Set(["FreeText", "Stamp"]);
 
-function maskSignal(page: number, runs: readonly TextRun[], fill: PageFill): Signal[] {
+function maskSignal(page: number, runs: readonly TextRun[], fill: PageFill): PdfSignal[] {
   const inside = runs.map((r, i) => ({ r, i })).filter(({ r }) => centreIn(r, fill.box));
   const over = inside.filter(({ i }) => i >= fill.after).map(({ r }) => r);
   const covered = inside.filter(({ i }) => i < fill.after);
@@ -153,7 +130,7 @@ function maskSignal(page: number, runs: readonly TextRun[], fill: PageFill): Sig
   ];
 }
 
-function annotationSignal(a: PageAnnotation, runs: readonly TextRun[]): Signal[] {
+function annotationSignal(a: PageAnnotation, runs: readonly TextRun[]): PdfSignal[] {
   if (!MARKING_ANNOTATIONS.has(a.subtype)) return [];
   const figure = runs.find((r) => /\d/.test(r.text) && overlaps(boxOfRun(r), a.box));
   if (!figure) return [];
@@ -174,7 +151,7 @@ function annotationSignal(a: PageAnnotation, runs: readonly TextRun[]): Signal[]
 }
 
 /** PDF-LAYER-001: text drawn over a filled rectangle that covers other text; a FreeText or Stamp annotation over a figure (reported as an annotation, which a signature or a stamp also is). */
-export function analyseTextLayers(runs: readonly TextRun[], marks: PageMarks): Signal[] {
+export function analyseTextLayers(runs: readonly TextRun[], marks: PageMarks): PdfSignal[] {
   const onPage = (page: number) => runs.filter((r) => r.page === page);
   return [
     ...marks.fills.flatMap((f) => maskSignal(f.page, onPage(f.page), f)),
@@ -218,7 +195,7 @@ function difference(piece: TextRun, face: string | null, size: number | null): "
   return size !== null && Math.abs(piece.size - size) > SIZE_TOLERANCE ? "size" : null;
 }
 
-function figureSignals(page: number, figure: readonly TextRun[]): Signal[] {
+function figureSignals(page: number, figure: readonly TextRun[]): PdfSignal[] {
   const face = majority(figure.map((r) => r.font));
   const size = majority(figure.map((r) => r.size));
   const field = figureField(figure.map((r) => r.text).join(""));
@@ -238,7 +215,7 @@ function figureSignals(page: number, figure: readonly TextRun[]): Signal[] {
 }
 
 /** PDF-FONT-002: inside a run of digits, a glyph run in a font, subset or size different from its neighbours. */
-export function analyseMixedFigures(runs: readonly TextRun[]): Signal[] {
+export function analyseMixedFigures(runs: readonly TextRun[]): PdfSignal[] {
   const pages = [...new Set(runs.map((r) => r.page))].sort((a, b) => a - b);
   return pages.flatMap((page) => figuresOf(runs.filter((r) => r.page === page)).flatMap((f) => figureSignals(page, f)));
 }

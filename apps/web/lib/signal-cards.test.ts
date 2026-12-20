@@ -33,7 +33,9 @@ describe("the words of the PDF signals (PDF-REV-002, PDF-META-005, PDF-LAYER-001
         expect(observationOf(tables[lang], signal)).not.toMatch(VERDICT_WORDS);
         expect(mayIndicateOf(tables[lang], signal)).not.toMatch(VERDICT_WORDS);
       }
-      for (const id of PDF_NOT_EXAMINED) expect(tables[lang](`notExaminedItems.${id}`)).not.toMatch(VERDICT_WORDS);
+      for (const id of PDF_NOT_EXAMINED) {
+        expect(tables[lang](`notExaminedItems.${id}`)).not.toMatch(VERDICT_WORDS);
+      }
     }
   });
 

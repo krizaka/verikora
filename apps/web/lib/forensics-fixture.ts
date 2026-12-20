@@ -19,7 +19,8 @@ const drawn = (line: FixtureLine): string =>
 export function fixture(lines: readonly FixtureLine[], annotations: readonly FixtureAnnotation[] = []): Uint8Array {
   const stream = lines.map(drawn).join("\n");
   const first = 7;
-  const annots = annotations.length ? ` /Annots [${annotations.map((_, i) => `${first + i} 0 R`).join(" ")}]` : "";
+  const refs = annotations.map((_, i) => `${first + i} 0 R`).join(" ");
+  const annots = annotations.length ? ` /Annots [${refs}]` : "";
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",

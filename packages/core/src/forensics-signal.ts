@@ -1,5 +1,31 @@
-import type { SignalLevel } from "./forensics";
-import type { Signal, SignalEvidence } from "./index";
+import { z } from "zod";
+
+/**
+ * The three levels of ADR-0014, in words, never a number: what was seen, what is unusual, what two facts of the file contradict.
+ * No score, no total, no sort across documents. Only a contradiction between two facts of the file may be `inconsistent`.
+ */
+export const SIGNAL_LEVELS = ["observed", "unusual", "inconsistent"] as const;
+export const signalLevel = z.enum(SIGNAL_LEVELS);
+export type SignalLevel = z.infer<typeof signalLevel>;
+
+/** Where a signal sits: the shape of `Signal.evidence` of the report. Never a value of the document. */
+export interface PdfSignalEvidence {
+  page?: number;
+  box?: [number, number, number, number];
+  revision?: number;
+  objectRef?: string;
+  field?: string;
+}
+
+/** A signal read from a PDF, in the shape of the report's `Signal`. */
+export interface PdfSignal {
+  signalId: string;
+  variant: string;
+  level: string;
+  family: string;
+  observation: string;
+  evidence: PdfSignalEvidence;
+}
 
 /** The report words the levels of a signal (`Signal.level`), in French as the engine's own signals do. */
 export const SIGNAL_LEVEL_WORD = {
@@ -30,8 +56,8 @@ export function pdfSignal(
   variant: string,
   level: SignalLevel,
   observation: string,
-  evidence: SignalEvidence,
-): Signal {
+  evidence: PdfSignalEvidence,
+): PdfSignal {
   return { signalId, variant, level: SIGNAL_LEVEL_WORD[level], family: FAMILY_OF[signalId], observation, evidence };
 }
 
@@ -54,3 +80,26 @@ export const PDF_NOT_EXAMINED = [
   "appearanceStreams",
 ] as const;
 export type PdfNotExamined = (typeof PDF_NOT_EXAMINED)[number];
+
+export type FigureField = "amount" | "date" | "name" | "number";
+
+const allDigits = (part: string, length: number): boolean => part.length === length && /^\d+$/.test(part);
+
+/** A date as a document prints it: `2026-10-31` or `31/10/2026`, one token. */
+const isDateToken = (token: string): boolean => {
+  const [dash, slash] = [token.split("-"), token.split("/")];
+  return (
+    (dash.length === 3 && allDigits(dash[0] ?? "", 4) && allDigits(dash[1] ?? "", 2) && allDigits(dash[2] ?? "", 2)) ||
+    (slash.length === 3 && allDigits(slash[0] ?? "", 2) && allDigits(slash[1] ?? "", 2) && allDigits(slash[2] ?? "", 4))
+  );
+};
+
+const AMOUNT_FIGURE = /\d[\d ,.]*[.,]\d{2}(?!\d)/;
+
+/** What kind of figure a text is, or null when it is neither digits nor a word to name. */
+export function figureField(text: string): FigureField | null {
+  if (text.split(/\s+/).some(isDateToken)) return "date";
+  if (AMOUNT_FIGURE.test(text)) return "amount";
+  if (/\d/.test(text)) return "number";
+  return /\p{L}{3,}/u.test(text) ? "name" : null;
+}

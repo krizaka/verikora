@@ -1,6 +1,4 @@
-import { boxOf, pdfSignal } from "./forensics-signal";
-import { figureField } from "./forensics-text";
-import type { Signal, SignalEvidence } from "./index";
+import { boxOf, figureField, type PdfSignal, type PdfSignalEvidence, pdfSignal } from "./forensics-signal";
 
 /**
  * PDF-REV-002 (ADR-0014): what a later save of the file changed. Read from the bytes of the saves after the first, never from a
@@ -139,7 +137,7 @@ function observationOf(change: PageChange): string {
 }
 
 /** The pages a later save replaced, as signals; none for a save that only rewrites the information dictionary or adds a signature. */
-export function revisionSignals(text: string, signed: boolean): Signal[] {
+export function revisionSignals(text: string, signed: boolean): PdfSignal[] {
   if (/\/Linearized\b/.test(text.slice(0, 1024))) return [];
   const objects = readObjects(text);
   const current = currentOf(objects);
@@ -152,7 +150,8 @@ export function revisionSignals(text: string, signed: boolean): Signal[] {
     const pageBody = current.get(pageNumbers[change.page - 1] ?? 0)?.body ?? "";
     const mediaBox =
       /\/MediaBox\s*\[([^\]]*)\]/.exec(pageBody)?.[1]?.trim().split(/\s+/).map(Number) ?? DEFAULT_PAGE_BOX;
-    const box = change.figure?.box ?? ([mediaBox[0], mediaBox[1], mediaBox[2], mediaBox[3]] as SignalEvidence["box"]);
+    const box =
+      change.figure?.box ?? ([mediaBox[0], mediaBox[1], mediaBox[2], mediaBox[3]] as PdfSignalEvidence["box"]);
     const level = signed || !change.figure ? "observed" : "unusual";
     return pdfSignal("PDF-REV-002", change.figure ? "figure" : "page", level, observationOf(change), {
       page: change.page,

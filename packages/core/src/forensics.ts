@@ -1,8 +1,9 @@
 import { z } from "zod";
 
 import { revisionSignals } from "./forensics-revisions";
-import { pdfSignal } from "./forensics-signal";
-import type { Signal } from "./index";
+import { type PdfSignal, pdfSignal, SIGNAL_LEVELS, signalLevel, type SignalLevel } from "./forensics-signal";
+
+export { SIGNAL_LEVELS, signalLevel, type SignalLevel };
 
 /**
  * Document forensics, slice 1 (krizaka-internal#6): what the bytes of a PDF say about how it was made. Pure functions, no I/O,
@@ -12,14 +13,6 @@ import type { Signal } from "./index";
 export const ANOMALY_KINDS = ["incremental-update", "producer-changed", "producer-mismatch", "font-mismatch"] as const;
 export const anomalyKind = z.enum(ANOMALY_KINDS);
 export type AnomalyKind = z.infer<typeof anomalyKind>;
-
-/**
- * The three levels of ADR-0014, in words, never a number: what was seen, what is unusual, what two facts of the file contradict.
- * No score, no total, no sort across documents. Only a contradiction between two facts of the file may be `inconsistent`.
- */
-export const SIGNAL_LEVELS = ["observed", "unusual", "inconsistent"] as const;
-export const signalLevel = z.enum(SIGNAL_LEVELS);
-export type SignalLevel = z.infer<typeof signalLevel>;
 
 export const boundingBox = z.object({ x: z.number(), y: z.number(), width: z.number(), height: z.number() });
 
@@ -39,7 +32,7 @@ export const fraudReport = z.object({
   revisions: z.number().int().min(1),
   producer: z.string().nullable(),
   /** The signals of ADR-0014 read from the file (`PDF-REV-002`, `PDF-META-005`, then `PDF-LAYER-001` and `PDF-FONT-002` from the text runs), each with its evidence and no value of the document. */
-  signals: z.array(z.custom<Signal>()),
+  signals: z.array(z.custom<PdfSignal>()),
 });
 export type FraudReport = z.infer<typeof fraudReport>;
 
@@ -174,7 +167,7 @@ function xmpAgrees(text: string, creator: string | null, producer: string | null
 }
 
 /** PDF-META-005: `/Creator` and `/Producer` of different classes (a payroll generator and an editor), and whether the XMP agrees. */
-function metadataSignals(text: string): Signal[] {
+function metadataSignals(text: string): PdfSignal[] {
   const creator = stringValues(text, "Creator").at(-1) ?? null;
   const producer = stringValues(text, "Producer").at(-1) ?? null;
   const [creatorClass, producerClass] = [classOf(creator), classOf(producer)];
