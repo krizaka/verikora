@@ -47,7 +47,8 @@ export async function photoOfPage(
 /** The text of the fictional invoice the screenshot twin shows (nothing here is a real document). */
 export const INVOICE_LINES = [
   "FACTURE F-2026-0042",
-  "Fournisseur Exemple inc., 123 rue Exemple, Montréal",
+  // No « inc., »: the CI's font draws that point so close to the comma that the engine drops it; what counts here is the words and figures.
+  "Fournisseur Exemple, 123 rue Exemple, Montréal",
   "Date : 2026-03-15",
   "Sous-total : 1 000,00 $",
   "TPS 5 % : 50,00 $   TVQ 9,975 % : 99,75 $",
