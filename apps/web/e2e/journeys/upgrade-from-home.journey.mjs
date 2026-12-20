@@ -6,7 +6,9 @@ import { expect, test } from "@playwright/test";
 
 import { BASE, sessionsFor, whenHydrated } from "./session.mjs";
 
-test("Eric reaches the plans from the home in one step and starts the checkout of the plan on sale", async ({ browser }, info) => {
+test("Eric reaches the plans from the home in one step and starts the checkout of the plan on sale", async ({
+  browser,
+}, info) => {
   const state = await sessionsFor(browser, info.workerIndex).stateFor("eric");
   const context = await browser.newContext({ storageState: state, viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
