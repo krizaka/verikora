@@ -17,11 +17,21 @@ export async function readPhotoText(
     origin?: PhotoOrigin | null;
     /** The upload day (`YYYY-MM-DD`), for the issue date that cannot be after it; none: that check is skipped. */
     today?: string;
+    /** The document kind the upload names (`lease`, `invoice`…); none (« auto », not known yet): only the general checks. */
+    kind?: string | null;
+    /** What the text turns out to be, asked only when the upload names no kind (« auto »); null: still not known. */
+    kindOf?: (text: string) => string | null;
   },
 ): Promise<{ text: string; source: TextSource; words?: OcrWord[][] }> {
   const read = await chooseReading(images, deps);
   const finding = readingFinding(
-    { text: read.text, source: read.source, mimeType: "application/pdf", today: deps.today },
+    {
+      text: read.text,
+      source: read.source,
+      mimeType: "application/pdf",
+      today: deps.today,
+      kind: deps.kind ?? deps.kindOf?.(read.text) ?? null,
+    },
     deps.rules,
   );
   const reading: ReadingDecision = finding

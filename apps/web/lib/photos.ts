@@ -1,7 +1,7 @@
 import { localDay } from "@krizaka/intl";
 import type { DocumentKind, PhotoOrigin, TextSource } from "@verikora/core";
 
-import { inspectUpload, type StoragePolicy, storeDocument } from "./documents";
+import { inspectUpload, kindFromNature, type StoragePolicy, storeDocument } from "./documents";
 import { HttpError, refuse } from "./http";
 import {
   createImageCleaner,
@@ -29,6 +29,7 @@ import type { PreflightRules } from "./preflight/port";
 import { VERIKORA_RULES } from "./preflight/rules";
 import { ReadingRefused } from "./reading-refused";
 import { LAW_TIME_ZONE } from "./rulesets";
+import { understanding } from "./understanding";
 
 /**
  * Photos of a document become ONE document (ADR-0010): each is checked by the pre-flight (real type by its bytes, pixel limit),
@@ -155,13 +156,21 @@ async function cleanPhotos(files: readonly PhotoFile[], rules: PreflightRules, d
 /** The text of the cleaned photos, read and held to the reading check: a refused reading is a `ReadingRefused`, never text. */
 async function readCleaned(
   cleaned: readonly Cleaned[],
-  ctx: { deps: PhotoDeps; origin: PhotoOrigin | null; today: string | undefined },
+  ctx: { deps: PhotoDeps; origin: PhotoOrigin | null; today: string | undefined; kind: DocumentKind | null },
 ): Promise<{ text: string; source: TextSource; file?: Uint8Array }> {
-  const { deps, origin, today } = ctx;
+  const { deps, origin, today, kind } = ctx;
   try {
     const read = await readPhotoText(
       cleaned.map((c) => c.page.jpeg),
-      { ocr: deps.ocr, vision: deps.vision, rules: deps.ocrRules, origin, today },
+      {
+        ocr: deps.ocr,
+        vision: deps.vision,
+        rules: deps.ocrRules,
+        origin,
+        today,
+        kind,
+        kindOf: (text) => kindFromNature(understanding.understand(text, { pages: cleaned.length }).nature?.id ?? null),
+      },
     );
     // The reading check (VER-019): a reading that fails it is never analysed and never kept as text; the document is flagged for a human.
     if (read.source.reading?.verdict === "refused") {
@@ -221,6 +230,7 @@ export async function storePhotos(
       readCleaned(cleaned, {
         deps,
         origin,
+        kind: requested === "auto" ? null : requested,
         today: options.policy ? localDay(options.policy.now, LAW_TIME_ZONE) : undefined,
       }),
     // The reading (Tesseract, up to its own 90 s) is the slow part: the upload route has it run after the 202 (krizaka-internal#4056).

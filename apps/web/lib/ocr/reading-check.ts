@@ -1,6 +1,6 @@
 import { formatOfMime, TEXT_SOURCE } from "@verikora/core";
 
-import type { OcrRules, ReadingDecision, TextSource } from "./port";
+import type { AmountRules, KindReadingRules, OcrRules, ReadingDecision, TextSource } from "./port";
 
 /**
  * The reading gate (ADR VER-019, decision 3): deterministic, the host's. A document read from an image (OCR, or a PDF made of
@@ -17,6 +17,7 @@ export const READING_FAILURE = {
   dueBeforeIssue: "DUE_BEFORE_ISSUE",
   issuedAfterUpload: "ISSUED_AFTER_UPLOAD",
   mixedCurrencies: "MIXED_CURRENCIES",
+  dateUnreadable: "DATE_UNREADABLE",
 } as const;
 export type ReadingFailure = (typeof READING_FAILURE)[keyof typeof READING_FAILURE];
 
@@ -41,11 +42,6 @@ const failureOf = (code: string | null): ReadingFailure =>
 
 const AMOUNT = /(?<![\d.,])\d{1,3}(?:[\s,]\d{3})*[.,]\d{2}(?![\d%]|\s*%)/;
 const LABEL_TAX = "tax";
-const LABEL = {
-  subtotal: /sub-?total|sous-?total/i,
-  total: /\btotal\b|montant d[ûu]/i,
-  tax: /\b(?:tps|tvq|gst|qst|hst|pst|tvh|tax(?:e|es)?|vat)\b/i,
-};
 const cents = (raw: string): number => {
   const digits = raw.replace(/[\s,.]/g, "");
   return Number.parseInt(digits, 10);
@@ -63,7 +59,7 @@ function valueOf(lines: readonly string[], at: number): number | null {
 }
 
 interface Labelled {
-  kind: keyof typeof LABEL;
+  kind: AmountLabel;
   value: number | null;
   /** The percentage the label states (« QST (9.975%) »), when it does. */
   rate: number | null;
@@ -75,11 +71,11 @@ const TAX_LABEL_AT = /(?=\b(?:tps|tvq|gst|qst|hst|pst|tvh)\b)/gi;
 const rowsOfLine = (line: string): string[] =>
   [...line.matchAll(TAX_LABEL_AT)].length > 1 ? line.split(TAX_LABEL_AT).filter((part) => part.trim() !== "") : [line];
 
-function labelled(text: string): Labelled[] {
+function labelled(text: string, labels: AmountRules["labels"]): Labelled[] {
   const lines = text.split("\n").flatMap(rowsOfLine);
   const out: Labelled[] = [];
   lines.forEach((line, at) => {
-    const kind = (Object.keys(LABEL) as (keyof typeof LABEL)[]).find((k) => LABEL[k].test(line));
+    const kind = (Object.keys(labels) as AmountLabel[]).find((k) => labels[k].test(line));
     // « Total » inside « Subtotal » is the subtotal; a long sentence that merely says « tax » is prose, not a figure line.
     if (kind && line.trim().length <= 60) {
       const pct = line.match(/(\d[\d.,]{0,8}) ?%/)?.[1];
@@ -102,8 +98,8 @@ function taxOffItsRate(row: Labelled, subtotal: number): boolean {
   return Math.abs(subtotal * Math.round(row.rate * 1000) - row.value * scale) > scale;
 }
 
-function arithmeticFinding(text: string): ReadingFinding | null {
-  const rows = labelled(text);
+function arithmeticFinding(text: string, rules: AmountRules): ReadingFinding | null {
+  const rows = labelled(text, rules.labels);
   if (rows.length === 0) {
     return null;
   }
@@ -122,7 +118,9 @@ function arithmeticFinding(text: string): ReadingFinding | null {
     return failed(READING_FAILURE.taxNotRateOfBase, LABEL_TAX, off.value, taxByRate(off, subtotal));
   }
   const sum = subtotal + one("tax").reduce((a, b) => a + b, 0);
-  return Math.abs(sum - total) > 1 ? failed(READING_FAILURE.totalsDoNotAdd, "total", total, sum) : null;
+  return Math.abs(sum - total) > rules.toleranceCents
+    ? failed(READING_FAILURE.totalsDoNotAdd, "total", total, sum)
+    : null;
 }
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -136,11 +134,20 @@ const sortable = (y: string, m: number, d: string): number => Number(y) * 10000 
 function dayOf(line: string): number | null {
   const iso = ISO_DAY.exec(line);
   if (iso) {
-    return sortable(iso[1]!, Number(iso[2]), iso[3]!);
+    return realDay(Number(iso[2]), Number(iso[3])) ? sortable(iso[1]!, Number(iso[2]), iso[3]!) : null;
   }
   const word = WORD_DAY.exec(line);
   const month = word ? MONTHS.indexOf(word[1]!.toLowerCase()) : -1;
-  return word && month >= 0 ? sortable(word[3]!, month + 1, word[2]!) : null;
+  return word && month >= 0 && realDay(month + 1, Number(word[2])) ? sortable(word[3]!, month + 1, word[2]!) : null;
+}
+
+const realDay = (month: number, day: number): boolean => month >= 1 && month <= 12 && day >= 1 && day <= 31;
+
+/** An issue or due date is written on the page (a day-shaped figure on a date label) but cannot be read as a day: a misread digit or month. */
+function dateUnreadable(text: string): boolean {
+  return text
+    .split("\n")
+    .some((l) => (ISSUED.test(l) || DUE.test(l)) && (ISO_DAY.test(l) || WORD_DAY.test(l)) && dayOf(l) === null);
 }
 
 function firstDay(lines: readonly string[]): number | null {
@@ -177,7 +184,7 @@ function mixedCurrencies(text: string): boolean {
  * second-guessed). `today` is the upload day (`YYYY-MM-DD`), given by the caller: the check reads no clock.
  */
 export function readingFinding(
-  doc: { text: string; source: TextSource | null | undefined; mimeType: string; today?: string },
+  doc: { text: string; source: TextSource | null | undefined; mimeType: string; today?: string; kind?: string | null },
   rules: OcrRules,
 ): ReadingFinding | null {
   const fromImage = doc.source != null;
@@ -201,13 +208,22 @@ export function readingFinding(
   if (!fromImage) {
     return null;
   }
+  return kindFinding(doc, doc.kind ? rules.kinds[doc.kind] : undefined);
+}
+
+/** The checks of a kind that has rules: its amounts add up, its dates read and agree, its amounts share one currency. */
+function kindFinding(doc: { text: string; today?: string }, kind: KindReadingRules | undefined): ReadingFinding | null {
+  if (!kind) {
+    return null;
+  }
   const dated = [
-    [dueBeforeIssue(doc.text), READING_FAILURE.dueBeforeIssue],
-    [issuedAfter(doc.text, doc.today), READING_FAILURE.issuedAfterUpload],
-    [mixedCurrencies(doc.text), READING_FAILURE.mixedCurrencies],
+    [kind.dates && dueBeforeIssue(doc.text), READING_FAILURE.dueBeforeIssue],
+    [kind.dates && issuedAfter(doc.text, doc.today), READING_FAILURE.issuedAfterUpload],
+    [kind.dates && dateUnreadable(doc.text), READING_FAILURE.dateUnreadable],
+    [kind.oneCurrency && mixedCurrencies(doc.text), READING_FAILURE.mixedCurrencies],
   ] as const;
   const hit = dated.find(([yes]) => yes);
-  return arithmeticFinding(doc.text) ?? (hit ? failed(hit[1]) : null);
+  return (kind.amounts ? arithmeticFinding(doc.text, kind.amounts) : null) ?? (hit ? failed(hit[1]) : null);
 }
 
 /** The code of the failed check alone (what the analysis gate needs). */

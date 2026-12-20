@@ -87,12 +87,12 @@ describe("reading the text of photos", () => {
       "Receipt of the month\nDate paid: Nov 14, 2026\nSubtotal\nQST (9.975%)\nGST (5%)\nTotal USD\nThank you";
 
     it("records « trusted » on a confident reading whose amounts add up", async () => {
-      const r = await readPhotoText(images, { ocr: engine(RECEIPT, 91), rules: VERIKORA_OCR_RULES });
+      const r = await readPhotoText(images, { ocr: engine(RECEIPT, 91), rules: VERIKORA_OCR_RULES, kind: "invoice" });
       expect(r.source).toMatchObject({ reading: { verdict: "trusted", reason: null } });
     });
 
     it("refuses a reading at confidence 78 that lost its amounts (the photo of a screen), naming the first one lost", async () => {
-      const r = await readPhotoText(images, { ocr: engine(LOST, 78), rules: VERIKORA_OCR_RULES });
+      const r = await readPhotoText(images, { ocr: engine(LOST, 78), rules: VERIKORA_OCR_RULES, kind: "invoice" });
       expect(r.source).toMatchObject({
         kind: "ocr",
         lowConfidence: false,
@@ -104,28 +104,44 @@ describe("reading the text of photos", () => {
       const r = await readPhotoText(images, {
         ocr: engine(RECEIPT.replace("$57.49", "$51.49"), 90),
         rules: VERIKORA_OCR_RULES,
+        kind: "invoice",
       });
       expect(r.source).toMatchObject({
         reading: { verdict: "refused", reason: "TOTALS_DO_NOT_ADD", label: "total", found: 5149, expected: 5749 },
       });
     });
 
+    it("holds a lease to the general checks only, and takes the kind from the text when the upload names none", async () => {
+      const lease = await readPhotoText(images, { ocr: engine(LOST, 78), rules: VERIKORA_OCR_RULES, kind: "lease" });
+      expect(lease.source).toMatchObject({ reading: { verdict: "trusted" } });
+      const unknown = await readPhotoText(images, { ocr: engine(LOST, 78), rules: VERIKORA_OCR_RULES });
+      expect(unknown.source).toMatchObject({ reading: { verdict: "trusted" } });
+      const inferred = await readPhotoText(images, {
+        ocr: engine(LOST, 78),
+        rules: VERIKORA_OCR_RULES,
+        kindOf: () => "invoice",
+      });
+      expect(inferred.source).toMatchObject({ reading: { verdict: "refused", reason: "AMOUNTS_MISSING" } });
+    });
+
     it("refuses an issue date after the upload day when the day is given", async () => {
       const r = await readPhotoText(images, {
         ocr: engine(RECEIPT, 90),
         rules: VERIKORA_OCR_RULES,
+        kind: "invoice",
         today: "2026-11-01",
       });
       expect(r.source).toMatchObject({ reading: { verdict: "refused", reason: "ISSUED_AFTER_UPLOAD" } });
     });
 
     it("refuses a low local reading that no model replaced, and checks a model's reading too", async () => {
-      const low = await readPhotoText(images, { ocr: engine(RECEIPT, 30), rules: VERIKORA_OCR_RULES });
+      const low = await readPhotoText(images, { ocr: engine(RECEIPT, 30), rules: VERIKORA_OCR_RULES, kind: "invoice" });
       expect(low.source).toMatchObject({ reading: { verdict: "refused", reason: "LOW_CONFIDENCE" } });
       const model = await readPhotoText(images, {
         ocr: engine(RECEIPT, 30),
         vision: vision({ text: LOST, runId: "r", model: null }),
         rules: VERIKORA_OCR_RULES,
+        kind: "invoice",
       });
       expect(model.source).toMatchObject({
         kind: "vision",

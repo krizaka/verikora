@@ -445,6 +445,7 @@
         "TAX_NOT_RATE_OF_BASE": "the tax read {found} is not its rate of the subtotal ({expected})",
         "DUE_BEFORE_ISSUE": "the due date is before the issue date",
         "ISSUED_AFTER_UPLOAD": "the issue date is after the day of the upload",
+        "DATE_UNREADABLE": "a date written on the page could not be read as a day",
         "MIXED_CURRENCIES": "two currencies appear on the page"
       },
       "decimalSeparator": ".",

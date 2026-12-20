@@ -12,8 +12,12 @@ const ocr = (lowConfidence = false): TextSource => ({
   lowConfidence,
   origin: null,
 });
-const check = (text: string, source: TextSource | null, mimeType = "application/pdf") =>
-  readingProblem({ text, source, mimeType }, VERIKORA_OCR_RULES);
+const check = (
+  text: string,
+  source: TextSource | null,
+  mimeType = "application/pdf",
+  kind: string | null = "invoice",
+) => readingProblem({ text, source, mimeType, kind }, VERIKORA_OCR_RULES);
 
 const RECEIPT = [
   "Runway AI receipt",
@@ -77,7 +81,7 @@ describe("the reading check of a document read from an image", () => {
 
 describe("the finding names the failed check: which amount, which rule (the review list shows it)", () => {
   const finding = (text: string, today?: string) =>
-    readingFinding({ text, source: ocr(), mimeType: "application/pdf", today }, VERIKORA_OCR_RULES);
+    readingFinding({ text, source: ocr(), mimeType: "application/pdf", today, kind: "invoice" }, VERIKORA_OCR_RULES);
 
   it("names the total and both figures, in cents, when the amounts do not add up", () => {
     expect(finding(RECEIPT.replace("$57.49", "$51.49"))).toEqual({
@@ -109,5 +113,39 @@ describe("the finding names the failed check: which amount, which rule (the revi
 
   it("has no finding for a reading that passes", () => {
     expect(finding(RECEIPT)).toBeNull();
+  });
+});
+
+describe("the check follows the kind of the document (the labels, the tolerance and the fields are data per kind)", () => {
+  const LEASE = [
+    "Bail de logement entre le locateur et le locataire",
+    "Loyer mensuel : 1 000,00 $ payable le premier du mois",
+    "Taxes",
+    "Le locataire garde le logement propre.",
+  ].join("\n");
+  const LOST_RECEIPT =
+    "Runway AI receipt\nDate paid: Nov 14, 2026\nSubtotal\nQST (9.975%)\nGST (5%)\nTotal USD\nThank you for your business";
+
+  it("does not refuse a lease for its amounts: a short « Taxes » line with no figure beside it", () => {
+    expect(check(LEASE, ocr(), "application/pdf", "lease")).toBeNull();
+  });
+
+  it("still refuses a receipt (an invoice) whose amounts were lost, and the same text as a lease is not", () => {
+    expect(check(LOST_RECEIPT, ocr(), "application/pdf", "invoice")).toBe(READING_FAILURE.amountsMissing);
+    expect(check(LOST_RECEIPT, ocr(), "application/pdf", "lease")).toBeNull();
+  });
+
+  it("holds an unknown kind, or none yet, to the general checks only: enough text, confidence", () => {
+    expect(check(LOST_RECEIPT, ocr(), "application/pdf", "hologram")).toBeNull();
+    expect(check(LOST_RECEIPT, ocr(), "application/pdf", null)).toBeNull();
+    expect(check(LOST_RECEIPT, ocr(true), "application/pdf", "hologram")).toBe(READING_FAILURE.lowConfidence);
+    expect(check("Page 1", ocr(), "application/pdf", "hologram")).toBe(READING_FAILURE.tooLittle);
+  });
+
+  it("refuses an issue date written but unreadable as a day, only for the kind whose data names it", () => {
+    const misread = RECEIPT.replace("Nov 14, 2026", "2026-13-45");
+    expect(check(misread, ocr(), "application/pdf", "invoice")).toBe(READING_FAILURE.dateUnreadable);
+    expect(check(misread, ocr(), "application/pdf", "lease")).toBeNull();
+    expect(check(RECEIPT.replace("Nov 14, 2026", "Nvo 14, 2026"), ocr())).toBe(READING_FAILURE.dateUnreadable);
   });
 });

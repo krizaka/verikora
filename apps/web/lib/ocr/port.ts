@@ -42,12 +42,30 @@ export interface VisionReader {
   read(images: readonly Uint8Array[], languages: readonly string[]): Promise<VisionResult | null>;
 }
 
+/** What a document kind that carries amounts is held to: the labels that name them and how far the sum may drift (cents). */
+export interface AmountRules {
+  toleranceCents: number;
+  labels: { subtotal: RegExp; total: RegExp; tax: RegExp };
+}
+
+/** The reading check of one document kind, as DATA: a kind with nothing here gets only the general checks (text, confidence). */
+export interface KindReadingRules {
+  /** The kind carries amounts that must be found and add up; null: it does not, however a « Taxes » line reads. */
+  amounts: AmountRules | null;
+  /** The kind's data names an issue and a due date: a date written but unreadable refuses the reading. */
+  dates: boolean;
+  /** The kind's amounts are in one currency: two currencies named on the page refuse the reading. */
+  oneCurrency: boolean;
+}
+
 /** The rules, as DATA (lib/ocr/rules.ts). */
 export interface OcrRules {
   languages: readonly string[];
   /** Below this confidence (or fewer characters than `minChars`) the local reading is not trusted. */
   minConfidence: number;
   minChars: number;
+  /** Per document kind (the kinds of the product); a kind absent, or not known yet, is held to the general checks only. */
+  kinds: Readonly<Record<string, KindReadingRules>>;
 }
 
 /** Where a document's text came from, kept with the document and shown wherever it is shown (« Ce document », the closing note). */

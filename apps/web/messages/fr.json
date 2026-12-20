@@ -445,6 +445,7 @@
         "TAX_NOT_RATE_OF_BASE": "la taxe lue {found} n'est pas son taux du sous-total ({expected})",
         "DUE_BEFORE_ISSUE": "l'échéance est avant la date d'émission",
         "ISSUED_AFTER_UPLOAD": "la date d'émission est après le jour de l'envoi",
+        "DATE_UNREADABLE": "une date écrite sur la page n'a pas pu être lue comme un jour",
         "MIXED_CURRENCIES": "deux devises apparaissent sur la page"
       },
       "decimalSeparator": ",",
