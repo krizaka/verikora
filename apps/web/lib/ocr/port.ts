@@ -57,6 +57,15 @@ export interface PhotoOrigin {
   hadGps: boolean;
 }
 
+/** The reading check's decision, kept on the document (never the image): `trusted`, or `refused` with the failed check named (amounts in cents). */
+export interface ReadingDecision {
+  verdict: "trusted" | "refused";
+  reason: string | null;
+  label: "subtotal" | "total" | "tax" | null;
+  found: number | null;
+  expected: number | null;
+}
+
 export type TextSource =
   | {
       kind: "ocr";
@@ -65,6 +74,7 @@ export type TextSource =
       photos: number;
       lowConfidence: boolean;
       origin: PhotoOrigin | null;
+      reading?: ReadingDecision;
     }
   | {
       kind: "vision";
@@ -74,6 +84,7 @@ export type TextSource =
       localConfidence: number;
       photos: number;
       origin: PhotoOrigin | null;
+      reading?: ReadingDecision;
     };
 
 export class OcrError extends Error {

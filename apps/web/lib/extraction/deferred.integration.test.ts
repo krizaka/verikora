@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { startAnalysis } from "../analyses";
 import { migrate, query } from "../db";
 import { getDocument, listDocuments, storeDocument } from "../documents";
+import { ReadingRefused } from "../reading-refused";
 import { textPdf } from "../test-pdf";
 
 /** The text is read after the upload answered (verikora#21). Against a real PostgreSQL (skipped without DATABASE_IT=1 and DATABASE_URL). */
@@ -72,6 +73,49 @@ describe.runIf(enabled)("a deferred upload (202 Accepted)", () => {
     expect(again.duplicate).toBe(false);
     await again.finish!();
     expect((await getDocument(owner, first.summary.id)).extraction).toBe("done");
+  });
+
+  it("keeps a refused reading on the row as « not read » with its decision, and lists it in the review list with the failed check", async () => {
+    const owner = await account();
+    const source = {
+      kind: "ocr" as const,
+      engine: "tesseract",
+      confidence: 78,
+      photos: 1,
+      lowConfidence: false,
+      origin: null,
+      reading: {
+        verdict: "refused" as const,
+        reason: "AMOUNTS_MISSING",
+        label: "subtotal" as const,
+        found: null,
+        expected: null,
+      },
+    };
+    const { summary, finish } = await storeDocument(
+      owner,
+      file,
+      textPdf([...LEASE, "refused"]),
+      "lease",
+      undefined,
+      async () => {
+        throw new ReadingRefused(source);
+      },
+      { defer: true },
+    );
+    await finish!();
+    expect(await getDocument(owner, summary.id)).toMatchObject({
+      extraction: "failed",
+      extractionError: "PHOTO_NOT_READ",
+      text: "",
+      textSource: { reading: { verdict: "refused", reason: "AMOUNTS_MISSING", label: "subtotal" } },
+    });
+    const listed = (await listDocuments(owner)).find((d) => d.id === summary.id);
+    expect(listed?.readingRefused).toMatchObject({ reason: "AMOUNTS_MISSING", label: "subtotal" });
+    await expect(startAnalysis(owner, summary.id, COMPLIANCE)).rejects.toMatchObject({
+      status: 422,
+      body: { code: "PHOTO_NOT_READ" },
+    });
   });
 
   it("shows a reading that never ended (the process restarted) as failed, never as an endless wait", async () => {

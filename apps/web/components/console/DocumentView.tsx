@@ -30,6 +30,7 @@ import { useSay } from "@/lib/i18n-client";
 import type { LeaseBundle } from "@/lib/lease-bundle";
 import { collectionLabel } from "@/lib/organisation/display";
 import { libraryPath } from "@/lib/organisation/rules";
+import { readingRefusalLine } from "@/lib/reading-line";
 import type { RegistryReport } from "@/lib/registries/report";
 import type { Answer } from "@/lib/signal-answers";
 
@@ -86,6 +87,18 @@ function bringIntoView(id: string, viewer: HTMLElement | null, textShown: boolea
   if (textShown) {
     document.getElementById(`passage-${id}`)?.scrollIntoView({ block: "center" });
   }
+}
+
+/** The reading of the document failed: the code's message, and for a reading the check refused, the failed check named (which amount, which rule). */
+function ExtractionFailed({ doc }: Readonly<{ doc: Pick<DocumentViewData, "extractionError" | "textSource"> }>) {
+  const { say } = useSay();
+  const line = readingRefusalLine(doc.textSource?.reading, say);
+  return (
+    <Alert tone="danger">
+      {say(`errors.${doc.extractionError ?? "UNREADABLE_FILE"}`)}
+      {line ? <span className="mt-1 block text-sm">{line}</span> : null}
+    </Alert>
+  );
 }
 
 /** The aside of a reported document: its facts, the other checks as actions and the sharing (design § 5.3). */
@@ -268,9 +281,7 @@ export function DocumentView({
       }
     >
       {isExtracting(doc.extraction) ? <Alert tone="info">{say("document.reading")}</Alert> : null}
-      {doc.extraction === "failed" ? (
-        <Alert tone="danger">{say(`errors.${doc.extractionError ?? "UNREADABLE_FILE"}`)}</Alert>
-      ) : null}
+      {doc.extraction === "failed" ? <ExtractionFailed doc={doc} /> : null}
       {doc.analyses
         .filter((a) => a.status === ANALYSIS_STATUS.running)
         .map((a) => (

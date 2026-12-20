@@ -1,11 +1,42 @@
-import type { OcrEngine, OcrRules, OcrWord, PhotoOrigin, TextSource, VisionReader } from "./port";
+import type { OcrEngine, OcrRules, OcrWord, PhotoOrigin, ReadingDecision, TextSource, VisionReader } from "./port";
+import { readingFinding } from "./reading-check";
 
 /**
  * Reads the text of cleaned photos: the local engine first (free); the vision fallback only when the local reading is not
  * trusted (low confidence, or almost no text), and only if one is configured. The answer says which one read it — a model's
  * reading is never presented as the local engine's. A fallback that fails or is unavailable leaves the local text, flagged.
+ * Whichever read it, the reading check then decides on the CONTENT (amounts, dates, currency: lib/ocr/reading-check.ts) and the
+ * decision goes with the source: the engine's confidence is a floor, never what makes a reading trusted (VER-019).
  */
 export async function readPhotoText(
+  images: readonly Uint8Array[],
+  deps: {
+    ocr: OcrEngine;
+    vision?: VisionReader | null;
+    rules: OcrRules;
+    origin?: PhotoOrigin | null;
+    /** The upload day (`YYYY-MM-DD`), for the issue date that cannot be after it; none: that check is skipped. */
+    today?: string;
+  },
+): Promise<{ text: string; source: TextSource; words?: OcrWord[][] }> {
+  const read = await chooseReading(images, deps);
+  const finding = readingFinding(
+    { text: read.text, source: read.source, mimeType: "application/pdf", today: deps.today },
+    deps.rules,
+  );
+  const reading: ReadingDecision = finding
+    ? {
+        verdict: "refused",
+        reason: finding.code,
+        label: finding.label,
+        found: finding.found,
+        expected: finding.expected,
+      }
+    : { verdict: "trusted", reason: null, label: null, found: null, expected: null };
+  return { ...read, source: { ...read.source, reading } };
+}
+
+async function chooseReading(
   images: readonly Uint8Array[],
   deps: { ocr: OcrEngine; vision?: VisionReader | null; rules: OcrRules; origin?: PhotoOrigin | null },
 ): Promise<{ text: string; source: TextSource; words?: OcrWord[][] }> {

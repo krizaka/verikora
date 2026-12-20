@@ -36,6 +36,30 @@ describe("an image-only invoice is never checked on a guess (krizaka-internal#41
     );
   });
 
+  it("never runs on a reading the check refused when it was read, whatever the text says now", () => {
+    const text =
+      "Runway AI receipt\nDate paid: Nov 14, 2026\nSubtotal $50.00\nQST (9.975%) $4.99\nGST (5%) $2.50\nTotal $57.49 USD";
+    const refused = {
+      ...photo,
+      reading: { verdict: "refused", reason: "ISSUED_AFTER_UPLOAD", label: null, found: null, expected: null },
+    } as const;
+    expect(() => runInputs(request, { ...base, text, textSource: refused })).toThrow(
+      expect.objectContaining({ body: expect.objectContaining({ code: "TEXT_NOT_READ" }) }),
+    );
+  });
+
+  it("gives the rules the same document for the screenshot as for the PDF it shows (the report is the same one)", () => {
+    const text =
+      "Runway AI receipt\nDate paid: Nov 14, 2026\nSubtotal $50.00\nQST (9.975%) $4.99\nGST (5%) $2.50\nTotal $57.49 USD";
+    const trusted = {
+      ...photo,
+      reading: { verdict: "trusted", reason: null, label: null, found: null, expected: null },
+    } as const;
+    expect(runInputs(request, { ...base, text, textSource: trusted }, new Date("2026-11-20T12:00:00Z"))).toEqual(
+      runInputs(request, { ...base, text }, new Date("2026-11-20T12:00:00Z")),
+    );
+  });
+
   it("runs the rules on a photo whose amounts add up", () => {
     const text =
       "Runway AI receipt\nDate paid: Nov 14, 2026\nSubtotal $50.00\nQST (9.975%) $4.99\nGST (5%) $2.50\nTotal $57.49 USD";

@@ -1,4 +1,5 @@
-import type { DocumentKind, PhotoOrigin } from "@verikora/core";
+import { localDay } from "@krizaka/intl";
+import type { DocumentKind, PhotoOrigin, TextSource } from "@verikora/core";
 
 import { inspectUpload, type StoragePolicy, storeDocument } from "./documents";
 import { HttpError, refuse } from "./http";
@@ -26,6 +27,8 @@ import {
 import { sniff } from "./preflight/inspector";
 import type { PreflightRules } from "./preflight/port";
 import { VERIKORA_RULES } from "./preflight/rules";
+import { ReadingRefused } from "./reading-refused";
+import { LAW_TIME_ZONE } from "./rulesets";
 
 /**
  * Photos of a document become ONE document (ADR-0010): each is checked by the pre-flight (real type by its bytes, pixel limit),
@@ -81,6 +84,10 @@ export const PHOTO_QUALITY_CODE: Record<QualityProblem, string> = {
   CUT_OFF: "PHOTO_CUT_OFF",
 };
 
+/** The page found inside a larger frame is too small, in pixels, to be read: the person takes it closer (or sends the PDF). */
+const tooSmall = (page: { width: number; height: number; steps: { cropped: boolean } }, rules: ImageRules): boolean =>
+  page.steps.cropped && Math.min(page.width, page.height) < rules.minCroppedSide;
+
 const IMAGE_KINDS = new Set<string>(["png", "jpeg", "heic", "webp"]);
 
 /** Whether the bytes are a photo (PNG, JPEG, HEIC, WebP) — by their signature, never the name or the type the browser declared. */
@@ -130,6 +137,11 @@ async function cleanPhotos(files: readonly PhotoFile[], rules: PreflightRules, d
     } catch (error) {
       throw error instanceof ImageError ? refuse(422, error.code, "This photo cannot be read") : error;
     }
+    if (tooSmall(cleaned.at(-1)!.page, deps.imageRules)) {
+      throw refuse(422, "PHOTO_TOO_SMALL", `Photo ${index + 1} is too small in the picture to be read`, {
+        photo: index + 1,
+      });
+    }
     // The quality gate (verikora#8): a photo too blurred, glared or cut off is refused with what to do, before anything is stored or read.
     const problem = qualityProblem(cleaned.at(-1)!.page.quality, deps.imageRules.quality);
     if (problem)
@@ -138,6 +150,44 @@ async function cleanPhotos(files: readonly PhotoFile[], rules: PreflightRules, d
       });
   }
   return cleaned;
+}
+
+/** The text of the cleaned photos, read and held to the reading check: a refused reading is a `ReadingRefused`, never text. */
+async function readCleaned(
+  cleaned: readonly Cleaned[],
+  ctx: { deps: PhotoDeps; origin: PhotoOrigin | null; today: string | undefined },
+): Promise<{ text: string; source: TextSource; file?: Uint8Array }> {
+  const { deps, origin, today } = ctx;
+  try {
+    const read = await readPhotoText(
+      cleaned.map((c) => c.page.jpeg),
+      { ocr: deps.ocr, vision: deps.vision, rules: deps.ocrRules, origin, today },
+    );
+    // The reading check (VER-019): a reading that fails it is never analysed and never kept as text; the document is flagged for a human.
+    if (read.source.reading?.verdict === "refused") {
+      throw new ReadingRefused(read.source);
+    }
+    // The file kept carries the recognised words, invisible, where they sit on each photo: a finding's passage is lit on the photo
+    // like on a text PDF (verikora#8). Its identity (duplicates) stays that of the photos alone.
+    return {
+      text: read.text,
+      source: read.source,
+      ...(read.words?.some((w) => w.length)
+        ? {
+            file: await pagesToPdf(
+              cleaned.map((c) => c.page),
+              read.words,
+            ),
+          }
+        : {}),
+    };
+  } catch (error) {
+    if (error instanceof ReadingRefused) {
+      throw error;
+    }
+    logError("[verikora] reading a photo failed:", error);
+    throw refuse(422, "OCR_FAILED", "The text of this photo could not be read");
+  }
 }
 
 export async function storePhotos(
@@ -167,31 +217,12 @@ export async function storePhotos(
     pdf,
     requested,
     policy,
-    async () => {
-      try {
-        const read = await readPhotoText(
-          cleaned.map((c) => c.page.jpeg),
-          { ocr: deps.ocr, vision: deps.vision, rules: deps.ocrRules, origin },
-        );
-        // The file kept carries the recognised words, invisible, where they sit on each photo: a finding's passage is lit on the photo
-        // like on a text PDF (verikora#8). Its identity (duplicates) stays that of the photos alone.
-        return {
-          text: read.text,
-          source: read.source,
-          ...(read.words?.some((w) => w.length)
-            ? {
-                file: await pagesToPdf(
-                  cleaned.map((c) => c.page),
-                  read.words,
-                ),
-              }
-            : {}),
-        };
-      } catch (error) {
-        logError("[verikora] reading a photo failed:", error);
-        throw refuse(422, "OCR_FAILED", "The text of this photo could not be read");
-      }
-    },
+    () =>
+      readCleaned(cleaned, {
+        deps,
+        origin,
+        today: options.policy ? localDay(options.policy.now, LAW_TIME_ZONE) : undefined,
+      }),
     // The reading (Tesseract, up to its own 90 s) is the slow part: the upload route has it run after the 202 (krizaka-internal#4056).
     { defer: options.defer === true },
   );

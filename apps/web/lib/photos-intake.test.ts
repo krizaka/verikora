@@ -38,6 +38,7 @@ vi.mock("./documents", async (importOriginal) => {
 });
 
 import { isPhoto, PHOTO_QUALITY_CODE, type PhotoDeps, type PhotoFile, storePhotos } from "./photos";
+import { ReadingRefused } from "./reading-refused";
 
 const png = async (): Promise<Uint8Array> =>
   new Uint8Array(
@@ -306,5 +307,49 @@ describe("storing photos makes one PDF", () => {
     quiet.mockRestore();
     expect(error?.status).toBe(422);
     expect(error?.body.code).toBe("OCR_FAILED");
+  });
+});
+
+describe("a photo whose reading fails its check is never given on (VER-019)", () => {
+  const LOST =
+    "Runway AI receipt\nDate paid: Nov 14, 2026\nSubtotal\nQST (9.975%)\nGST (5%)\nTotal USD\nThank you for your business";
+  const clean: PhotoDeps["cleaner"]["clean"] = async () => ({ page: await pageOf(), facts: NO_FACTS });
+  const textOfWith = async (result: OcrResult) => {
+    await storePhotos("owner", [await photo()], "auto", { deps: depsWith(clean, { result }) });
+    return stored.calls[0]!.textOf!;
+  };
+
+  it("answers PHOTO_NOT_READ for a reading at confidence 78 that lost its amounts, and keeps its decision for the review list", async () => {
+    const textOf = await textOfWith(reading({ text: LOST, confidence: 78 }));
+    const error = await refusal(textOf);
+    expect(error).toMatchObject({
+      status: 422,
+      body: { code: "PHOTO_NOT_READ", reading: { verdict: "refused", reason: "AMOUNTS_MISSING", label: "subtotal" } },
+    });
+    expect(error).toBeInstanceOf(ReadingRefused);
+    expect((error as unknown as ReadingRefused).source).toMatchObject({ kind: "ocr", confidence: 78 });
+  });
+
+  it("gives the text on a reading whose amounts add up, with its decision « trusted »", async () => {
+    const ok =
+      "Runway AI receipt\nDate paid: Nov 14, 2026\nSubtotal $50.00\nQST (9.975%) $4.99\nGST (5%) $2.50\nTotal $57.49 USD";
+    const textOf = await textOfWith(reading({ text: ok, confidence: 78 }));
+    await expect(textOf()).resolves.toMatchObject({ source: { reading: { verdict: "trusted" } } });
+  });
+
+  it("answers PHOTO_TOO_SMALL when the page found in the frame has too few pixels to be read", async () => {
+    const small: PhotoDeps["cleaner"]["clean"] = async () => ({
+      page: {
+        ...(await pageOf()),
+        width: 300,
+        height: 200,
+        steps: { orientation: false, skewDegrees: 0, cropped: true },
+      },
+      facts: NO_FACTS,
+    });
+    const file = await photo();
+    const error = await refusal(() => storePhotos("o", [file], "auto", { deps: depsWith(small) }));
+    expect(error).toMatchObject({ status: 422, body: { code: "PHOTO_TOO_SMALL", photo: 1 } });
+    expect(stored.calls).toHaveLength(0);
   });
 });

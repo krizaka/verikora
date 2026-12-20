@@ -435,6 +435,15 @@ export const SEEDED_INPUTS = { seeded: "true" } as const;
 /** A seeded demo check is shown like any other but never certified, reused, or taken as the current Studio version. */
 export const isSeededCheck = (check: Pick<Analysis, "inputs">): boolean => check.inputs.seeded === SEEDED_INPUTS.seeded;
 
+/** The reading check's decision on a document read from an image: kept with it, never the image. Amounts are in cents. */
+export const readingDecision = z.object({
+  verdict: z.enum(["trusted", "refused"]),
+  reason: z.string().nullable(),
+  label: z.enum(["subtotal", "total", "tax"]).nullable(),
+  found: z.number().int().nullable(),
+  expected: z.number().int().nullable(),
+});
+export type ReadingDecision = z.infer<typeof readingDecision>;
 export const documentSummary = z.object({
   id: z.string(),
   title: z.string(),
@@ -448,6 +457,8 @@ export const documentSummary = z.object({
   status: documentStatus,
   /** Whether the text is read yet (verikora#21); absent on a document read before the status existed: it is `done`. */
   extraction: extractionStatus.optional(),
+  /** The reading check refused this document (read from an image): it is listed « À regarder » with the failed check. */
+  readingRefused: readingDecision.nullable().optional(),
   createdAt: z.string(),
 });
 export type DocumentSummary = z.infer<typeof documentSummary>;
@@ -571,6 +582,7 @@ export const textSource = z.discriminatedUnion("kind", [
     photos: z.number().int(),
     lowConfidence: z.boolean(),
     origin: photoOrigin.nullable(),
+    reading: readingDecision.optional(),
   }),
   z.object({
     kind: z.literal(TEXT_SOURCE.vision),
@@ -580,6 +592,7 @@ export const textSource = z.discriminatedUnion("kind", [
     localConfidence: z.number(),
     photos: z.number().int(),
     origin: photoOrigin.nullable(),
+    reading: readingDecision.optional(),
   }),
 ]);
 export type TextSource = z.infer<typeof textSource>;

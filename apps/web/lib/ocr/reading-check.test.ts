@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { TextSource } from "./port";
-import { READING_FAILURE, readingProblem } from "./reading-check";
+import { READING_FAILURE, readingFinding, readingProblem } from "./reading-check";
 import { VERIKORA_OCR_RULES } from "./rules";
 
 const ocr = (lowConfidence = false): TextSource => ({
@@ -65,5 +65,42 @@ describe("the reading check of a document read from an image", () => {
 
   it("refuses a page that names two currencies", () => {
     expect(check(`${RECEIPT}\nPaid in CAD`, ocr())).toBe(READING_FAILURE.mixedCurrencies);
+  });
+});
+
+describe("the finding names the failed check: which amount, which rule (the review list shows it)", () => {
+  const finding = (text: string, today?: string) =>
+    readingFinding({ text, source: ocr(), mimeType: "application/pdf", today }, VERIKORA_OCR_RULES);
+
+  it("names the total and both figures, in cents, when the amounts do not add up", () => {
+    expect(finding(RECEIPT.replace("$57.49", "$51.49"))).toEqual({
+      code: READING_FAILURE.totalsDoNotAdd,
+      label: "total",
+      found: 5149,
+      expected: 5749,
+    });
+  });
+
+  it("names the tax and the figure its rate gives, rounded to the cent", () => {
+    const wrong = RECEIPT.replace("$4.99", "$9.99").replace("$57.49", "$62.49");
+    expect(finding(wrong)).toEqual({ code: READING_FAILURE.taxNotRateOfBase, label: "tax", found: 999, expected: 499 });
+  });
+
+  it("names the first label whose amount was lost", () => {
+    expect(finding("Receipt of the month of November\nSubtotal\nQST (9.975%)\nGST (5%)\nTotal USD")).toEqual({
+      code: READING_FAILURE.amountsMissing,
+      label: "subtotal",
+      found: null,
+      expected: null,
+    });
+  });
+
+  it("refuses an issue date after the day of the upload, and trusts it on the day itself", () => {
+    expect(finding(RECEIPT, "2026-11-13")?.code).toBe(READING_FAILURE.issuedAfterUpload);
+    expect(finding(RECEIPT, "2026-11-14")).toBeNull();
+  });
+
+  it("has no finding for a reading that passes, and the code alone is what readingProblem answers", () => {
+    expect(finding(RECEIPT)).toBeNull();
   });
 });

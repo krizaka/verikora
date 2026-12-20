@@ -16,6 +16,7 @@ import {
   type DocumentSummary,
   type ExtractionStatus,
   landlordSignals,
+  type ReadingDecision,
   type Signal,
   type StorageKind,
   type Studio,
@@ -32,6 +33,7 @@ import { personalInfo } from "./pii";
 import { createInspector } from "./preflight/inspector";
 import { type FileKind, OUTCOME, type PreflightRules, type RejectReason } from "./preflight/port";
 import { VERIKORA_RULES } from "./preflight/rules";
+import { ReadingRefused } from "./reading-refused";
 import { EXTERNAL, legacyObjectKey, objectKey, purgeDeadline, storageFor } from "./retention";
 import { localStore } from "./storage/local";
 import type { DocumentFileStore, DocumentStoreDescriptor } from "./storage/port";
@@ -50,6 +52,8 @@ interface DocumentRow {
   has_text: boolean;
   created_at: Date;
   extraction: ExtractionStatus;
+  /** The reading check's decision kept in `text_source` (a document read from an image). */
+  reading: ReadingDecision | null;
   statuses: ({ studio: Studio } & LatestAnalysis)[] | null;
 }
 
@@ -103,6 +107,7 @@ export function documentStatus(latest: LatestAnalysis[]): DocumentStatus {
 // A reading that was queued or running and never ended (the process restarted) is shown as failed after a few minutes, never as an endless wait.
 const SUMMARY_COLUMNS = `d.id, d.title, d.filename, d.mime_type, d.kind, d.size_bytes, d.pages, d.text <> '' AS has_text, d.created_at,
   CASE WHEN d.extraction IN ('queued', 'running') AND d.extraction_at < now() - interval '3 minutes' THEN 'failed' ELSE d.extraction END AS extraction,
+  d.text_source->'reading' AS reading,
   (SELECT json_agg(json_build_object('studio', l.studio, 'status', l.status, 'attention', l.attention, 'blocking', l.blocking))
      FROM (SELECT DISTINCT ON (a.studio) a.studio, a.status, coalesce((a.report->>'attention')::boolean, false) AS attention, ${blockingSql("a")} AS blocking
              FROM analyses a WHERE a.document_id = d.id ORDER BY a.studio, a.created_at DESC) l) AS statuses`;
@@ -119,6 +124,7 @@ function summary(row: DocumentRow): DocumentSummary {
     hasText: row.has_text,
     status: documentStatus(row.statuses ?? []),
     extraction: row.extraction,
+    readingRefused: row.reading?.verdict === "refused" ? row.reading : null,
     createdAt: row.created_at.toISOString(),
   };
 }
@@ -697,9 +703,10 @@ export async function finishExtraction(args: {
     const code = failureCode(error);
     // The page only says « unreadable »: the cause (a worker failure, a value the database refused) is read here, by document id (krizaka-internal#4028).
     logError(`document ${id}: extraction failed as ${code}`, error);
+    // A reading the check refused keeps its decision (the failed check named, never the image): the workspace lists the document for a human.
     await query(
-      "UPDATE documents SET extraction = 'failed', extraction_error = $3, extraction_at = now() WHERE owner_id = $1 AND id = $2 AND extraction IN ('queued', 'running')",
-      [ownerId, id, code],
+      "UPDATE documents SET extraction = 'failed', extraction_error = $3, extraction_at = now(), text_source = COALESCE($4, text_source) WHERE owner_id = $1 AND id = $2 AND extraction IN ('queued', 'running')",
+      [ownerId, id, code, error instanceof ReadingRefused ? error.source : null],
     );
   }
 }
