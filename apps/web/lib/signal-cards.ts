@@ -1,5 +1,12 @@
 import { format } from "@krizaka/i18n";
-import { type Signal, SIGNAL_FAMILIES, type SignalFamily, signalFamily } from "@verikora/core";
+import {
+  PDF_NOT_EXAMINED,
+  PDF_SIGNAL_VARIANTS,
+  type Signal,
+  SIGNAL_FAMILIES,
+  type SignalFamily,
+  signalFamily,
+} from "@verikora/core";
 
 /**
  * The cards of a document's traces of editing (ADR-0014, verikora#625), pure. A card says what was observed in the file, where, its
@@ -55,6 +62,36 @@ export const askForOf = (say: TraceSay, s: Pick<Signal, "askFor" | "signalId" | 
 /** The ordinary explanations of the family, which every card carries next to what the signal may indicate. */
 export const ordinaryOf = (say: TraceSay, s: Pick<Signal, "signalId" | "family">): string =>
   say(`ordinary.${signalFamily(s)}`);
+
+/**
+ * The words of a signal read from a PDF (`PDF-REV-002`, `PDF-META-005`, `PDF-LAYER-001`, `PDF-FONT-002`): written by hand in the
+ * catalogues under `signals.<id>.<variant>`, with the ordinary explanation. A signal with no such words keeps the engine's own.
+ */
+const wordsKey = (s: Pick<Signal, "signalId" | "variant">, part: "observation" | "mayIndicate"): string =>
+  `signals.${s.signalId}.${s.variant ?? "default"}.${part}`;
+
+const hasWords = (s: Pick<Signal, "signalId" | "variant">): boolean =>
+  Object.hasOwn(PDF_SIGNAL_VARIANTS, s.signalId) &&
+  (PDF_SIGNAL_VARIANTS[s.signalId as keyof typeof PDF_SIGNAL_VARIANTS] as readonly string[]).includes(s.variant ?? "");
+
+const saidOr = (
+  say: TraceSay,
+  s: Pick<Signal, "signalId" | "variant">,
+  part: "observation" | "mayIndicate",
+  own: string | undefined,
+) => (hasWords(s) ? say(wordsKey(s, part)) : own);
+
+export const observationOf = (say: TraceSay, s: Pick<Signal, "signalId" | "variant" | "observation">): string =>
+  saidOr(say, s, "observation", s.observation) ?? s.observation;
+
+export const mayIndicateOf = (
+  say: TraceSay,
+  s: Pick<Signal, "signalId" | "variant" | "mayIndicate">,
+): string | undefined => saidOr(say, s, "mayIndicate", s.mayIndicate);
+
+/** What a PDF reading does not examine, as words; empty unless a signal of a PDF is in the report. */
+export const pdfNotExaminedOf = (say: TraceSay, signals: readonly Pick<Signal, "signalId">[]): string[] =>
+  signals.some((s) => s.signalId.startsWith("PDF-")) ? PDF_NOT_EXAMINED.map((id) => say(`notExaminedItems.${id}`)) : [];
 
 /** The tone of a level: never red. « Inconsistent » is a warning, because red reads as a verdict. */
 export const levelTone = (level: string): "neutral" | "warning" => (level === "observé" ? "neutral" : "warning");

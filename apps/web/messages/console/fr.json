@@ -634,6 +634,63 @@
           "images": "Demandez le fichier d'origine, ou une nouvelle photo du document entier, à plat et bien éclairé.",
           "figures": "Appelez l'émetteur à un numéro que vous avez trouvé vous-même et demandez une copie tirée de ses dossiers.",
           "across": "Appelez l'employeur à un numéro que vous avez trouvé vous-même et demandez au candidat d'expliquer l'écart."
+        },
+        "notExaminedItems": {
+          "compressedStreams": "le contenu d'un enregistrement ultérieur écrit en flux compressés",
+          "rasterPages": "les pages qui sont une image (un scan ou une photo)",
+          "hiddenText": "le texte caché par un détourage, une transparence ou une couleur",
+          "glyphShapes": "la forme dessinée de chaque lettre ou chiffre",
+          "appearanceStreams": "ce que dessine une annotation"
+        },
+        "signals": {
+          "PDF-REV-002": {
+            "figure": {
+              "observation": "Un enregistrement ultérieur du fichier a remplacé un objet qui dessine un montant ou une date, sur la page indiquée.",
+              "mayIndicate": "Une signature, un formulaire rempli, un tampon ou une correction de l'émetteur s'écrit aussi comme un enregistrement ultérieur."
+            },
+            "page": {
+              "observation": "Un enregistrement ultérieur du fichier a remplacé une page ou son contenu, sur la page indiquée.",
+              "mayIndicate": "Une signature, un formulaire rempli, un tampon, des pages fusionnées ou une correction de l'émetteur s'écrit aussi comme un enregistrement ultérieur."
+            }
+          },
+          "PDF-META-005": {
+            "xmpAbsent": {
+              "observation": "Le logiciel qui a créé le fichier et celui qui l'a enregistré en dernier sont de natures différentes (un système de paie et un éditeur de PDF). Le fichier ne porte aucun historique XMP.",
+              "mayIndicate": "Un employeur ou une personne peut ouvrir un talon de paie dans un éditeur seulement pour le fusionner, le compresser ou le pivoter."
+            },
+            "xmpAgrees": {
+              "observation": "Le logiciel qui a créé le fichier et celui qui l'a enregistré en dernier sont de natures différentes (un système de paie et un éditeur de PDF). L'historique XMP nomme le même logiciel que le dictionnaire d'informations.",
+              "mayIndicate": "Un employeur ou une personne peut ouvrir un talon de paie dans un éditeur seulement pour le fusionner, le compresser ou le pivoter."
+            },
+            "xmpDiffers": {
+              "observation": "Le logiciel qui a créé le fichier et celui qui l'a enregistré en dernier sont de natures différentes (un système de paie et un éditeur de PDF), et l'historique XMP nomme un autre logiciel que le dictionnaire d'informations.",
+              "mayIndicate": "Un convertisseur, un pilote d'impression ou un outil qui ne réécrit qu'une partie des métadonnées peut laisser deux noms différents."
+            }
+          },
+          "PDF-LAYER-001": {
+            "mask": {
+              "observation": "Du texte est dessiné sur un rectangle plein qui recouvre un autre texte, dans le cadre indiqué.",
+              "mayIndicate": "Un gabarit, un champ de formulaire, une cellule surlignée ou un caviardage fait par l'émetteur se dessine de la même façon."
+            },
+            "annotation": {
+              "observation": "Une annotation (une zone de texte ou un tampon) se trouve sur un chiffre, dans le cadre indiqué. Elle est signalée comme une annotation, non comme une modification du chiffre.",
+              "mayIndicate": "Une signature, un tampon, une note ou un formulaire rempli est aussi une annotation."
+            }
+          },
+          "PDF-FONT-002": {
+            "face": {
+              "observation": "Dans un chiffre, un groupe de caractères est composé dans une autre police que ses voisins, dans le cadre indiqué.",
+              "mayIndicate": "Un gabarit, un champ de formulaire ou un chiffre assemblé à partir de plusieurs champs peut mélanger des polices."
+            },
+            "subset": {
+              "observation": "Dans un chiffre, un groupe de caractères provient d'un autre sous-ensemble de la même police que ses voisins, dans le cadre indiqué.",
+              "mayIndicate": "Un fichier fusionné à partir de plusieurs sources, ou un chiffre ajouté par un champ de formulaire, porte un sous-ensemble par source."
+            },
+            "size": {
+              "observation": "Dans un chiffre, un groupe de caractères a une autre taille que ses voisins, dans le cadre indiqué.",
+              "mayIndicate": "Un champ de formulaire, un exposant, un signe monétaire ou un chiffre dont les cents sont plus petits se dessine ainsi par conception."
+            }
+          }
         }
       },
       "photoOrigin": {
