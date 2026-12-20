@@ -136,17 +136,32 @@ describe("the capture of the photo of a screen (stand-in), read by the real engi
   }, 90_000);
 });
 
+/**
+ * The one normalisation the screenshot's reading is allowed against the PDF's text: the layout only (spaces and tabs within a
+ * line collapsed to one, each line trimmed, blank lines dropped). No character is changed, so every word and figure must match.
+ */
+const layoutOnly = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => line.replace(/[ \t]+/g, " ").trim())
+    .filter((line) => line !== "")
+    .join("\n");
+
 describe("the capture of the screenshot of an invoice, read by the real engine", () => {
-  it("is trusted, and gives the rules the same document as the PDF it shows, with a photo as its source (the header's « Lu sur une photo »)", async () => {
+  it("is trusted, and gives the rules the same document text as the PDF it shows (layout aside), with a photo as its source (the header's « Lu sur une photo »)", async () => {
     await storePhotos("owner", [{ name: "shot.png", type: "image/png", bytes: await screenshotOfInvoice() }], "auto", {
       deps: deps(real),
     });
     const kept = await keptOf();
     expect(kept.source).toMatchObject({ kind: "ocr", reading: { verdict: "trusted" } });
-    const fromPhoto = runInputs(request, { ...pdf, text: kept.text, textSource: kept.source as never });
-    const fromPdf = runInputs(request, { ...pdf, text: INVOICE_LINES.join("\n") });
-    const amounts = (text: string) => text.match(/\d[\d\s]*,\d{2}/g)?.map((a) => a.replace(/\s/g, ""));
-    expect(amounts(fromPhoto.document!)).toEqual(amounts(fromPdf.document!));
-    expect({ ...fromPhoto, document: "" }).toEqual({ ...fromPdf, document: "" });
+    const asOf = "2026-03-20";
+    const fromPhoto = runInputs({ ...request, asOf }, { ...pdf, text: kept.text, textSource: kept.source as never });
+    const fromPdf = runInputs({ ...request, asOf }, { ...pdf, text: INVOICE_LINES.join("\n") });
+    // The Studio writes its report from these inputs alone: the same text (layout aside) and the same other inputs, the same report.
+    expect(layoutOnly(fromPhoto.document!)).toBe(layoutOnly(fromPdf.document!));
+    expect({ ...fromPhoto, document: layoutOnly(fromPhoto.document!) }).toEqual({
+      ...fromPdf,
+      document: layoutOnly(fromPdf.document!),
+    });
   }, 90_000);
 });

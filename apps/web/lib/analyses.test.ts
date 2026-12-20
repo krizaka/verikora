@@ -48,7 +48,7 @@ describe("an image-only invoice is never checked on a guess (krizaka-internal#41
     );
   });
 
-  it("gives the rules the same document for the screenshot as for the PDF it shows (the report is the same one)", () => {
+  it("does not block a trusted photo reading: its inputs are those of the same text without a photo source", () => {
     const text =
       "Runway AI receipt\nDate paid: Nov 14, 2026\nSubtotal $50.00\nQST (9.975%) $4.99\nGST (5%) $2.50\nTotal $57.49 USD";
     const trusted = {

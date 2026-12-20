@@ -73,7 +73,7 @@ export async function screenshotOfInvoice(format: "png" | "webp" = "png"): Promi
   const font = `font-family="Helvetica, Arial, DejaVu Sans, sans-serif"`;
   const lines = INVOICE_LINES.map(
     (l, i) =>
-      `<text x="${pageLeft + 40}" y="${pageTop + 110 + i * 140}" ${font} font-size="44" fill="#111">${l.replaceAll("&", "&amp;")}</text>`,
+      `<text x="${pageLeft + 40}" y="${pageTop + 110 + i * 140}" ${font} font-size="40" fill="#111">${l.replaceAll("&", "&amp;")}</text>`,
   ).join("");
   const svg = Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
