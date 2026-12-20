@@ -54,4 +54,13 @@ describe("the journey catalogue of Verikora", () => {
     expect(homePart).toContain('locator("#demo")');
     expect(homePart).not.toContain("compliance-report");
   });
+  // krizaka-internal#7414: the same bytes dropped twice by one account are a duplicate, which opens nothing by itself (#3986).
+  it("a journey that drops a file gives it new bytes and reads the upload's answer (no bare setInputFiles)", () => {
+    for (const id of ["invoice-by-role", "start-a-check"]) {
+      const source = readFileSync(new URL(`${id}.journey.mjs`, DIR), "utf8");
+      expect(source, id).toContain("dropFile(");
+      expect(source, id).not.toContain("setInputFiles");
+    }
+    expect(readFileSync(new URL("start-a-check.journey.mjs", DIR), "utf8")).toContain("asNewFile(");
+  });
 });
