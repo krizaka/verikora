@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { config, proxy } from "./proxy";
 
@@ -107,5 +107,54 @@ describe("a signed-in visitor lands on their home, never on the landing page (kr
   });
   it("the administration console is not a landing page", () => {
     expect(goes(ask("/fr", "verikora_session=ys1.x", "admin.verikora.com"))).not.toBe("/fr/app");
+  });
+});
+
+// verikora#358: a cross-site request that carries the session cookie never writes.
+describe("the API refuses a cross-site write that carries a cookie (verikora#358)", () => {
+  const write = (headers: Record<string, string>, method = "POST") =>
+    proxy(
+      new NextRequest("https://www.verikora.com/api/me/settings", {
+        method,
+        headers: { host: "www.verikora.com", ...headers },
+      }),
+    );
+  it("refuses a foreign Origin with a cookie", () => {
+    expect(write({ origin: "https://evil.example", cookie: "verikora_session=x" }).status).toBe(403);
+    expect(write({ origin: "null", cookie: "a=b" }, "DELETE").status).toBe(403);
+  });
+  it("refuses Sec-Fetch-Site: cross-site with a cookie, with no Origin", () => {
+    expect(write({ "sec-fetch-site": "cross-site", cookie: "a=b" }).status).toBe(403);
+  });
+  it("lets the same origin, a read, and a request with no cookie through", () => {
+    expect(write({ origin: "https://www.verikora.com", cookie: "a=b" }).status).toBe(200);
+    expect(write({ origin: "https://evil.example", cookie: "a=b" }, "GET").status).toBe(200);
+    expect(write({ origin: "https://evil.example" }).status).toBe(200);
+    expect(write({ cookie: "a=b" }).status).toBe(200);
+  });
+});
+
+describe("the locale cookie is hardened (verikora#358)", () => {
+  it("is Secure on https and HttpOnly-free by design but SameSite=Lax", () => {
+    const res = proxy(
+      new NextRequest("https://www.verikora.com/en/x", {
+        headers: { host: "www.verikora.com", "x-forwarded-proto": "https" },
+      }),
+    );
+    const cookie = res.headers.get("set-cookie") ?? "";
+    expect(cookie).toMatch(/NEXT_LOCALE=en/);
+    expect(cookie).toMatch(/Secure/i);
+    expect(cookie).toMatch(/SameSite=lax/i);
+  });
+  it("is not Secure on plain http://localhost, even in a production build, so WebKit keeps it", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    try {
+      const res = proxy(new NextRequest("http://localhost:3000/en/x", { headers: { host: "localhost:3000" } }));
+      const cookie = res.headers.get("set-cookie") ?? "";
+      expect(cookie).toMatch(/NEXT_LOCALE=en/);
+      expect(cookie).not.toMatch(/Secure/i);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
