@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { analyseTextRuns, type TextRun, withTextRuns } from "./forensics-text";
+import {
+  analyseMixedFigures,
+  analyseTextLayers,
+  analyseTextRuns,
+  type PageMarks,
+  type TextRun,
+  withTextRuns,
+} from "./forensics-text";
 import type { FraudReport } from "./forensics";
 
 const run = (text: string, font: string, y: number, x = 100, page = 1, size = 10): TextRun => ({
@@ -63,7 +70,7 @@ describe("analyseTextRuns", () => {
 });
 
 describe("withTextRuns", () => {
-  const base: FraudReport = { anomalies: [], revisions: 1, producer: null };
+  const base: FraudReport = { anomalies: [], revisions: 1, producer: null, signals: [] };
   it("adds the anomalies at the level `unusual`, with no score", () => {
     const runs = cleanStub();
     runs[5] = run("1 887,60", "Helvetica", 660, 300);
@@ -74,5 +81,83 @@ describe("withTextRuns", () => {
   });
   it("leaves a clean report as it was", () => {
     expect(withTextRuns(base, cleanStub())).toEqual(base);
+  });
+});
+
+describe("PDF-LAYER-001: text over a mask", () => {
+  // The fill covers 90..210 x 690..720; two runs were drawn before it (`after: 2`), one after.
+  const fill = { page: 1, box: [90, 690, 210, 720] as [number, number, number, number], after: 2 };
+  const under = [run("Gross", "Arial", 700, 95), run("2400.00", "Arial", 700, 140)];
+
+  it("reports text drawn over a filled rectangle that covers other text, with the box of the drawn text and its field", () => {
+    const [s, ...rest] = analyseTextLayers([...under, run("9400.00", "Arial", 700, 100)], {
+      fills: [fill],
+      annotations: [],
+    });
+    expect(rest).toEqual([]);
+    expect(s).toMatchObject({
+      signalId: "PDF-LAYER-001",
+      variant: "mask",
+      level: "inhabituel",
+      family: "layout",
+      evidence: { page: 1, box: [100, 700, 135, 710], field: "amount" },
+    });
+    expect(JSON.stringify(s)).not.toMatch(/9400|2400/);
+  });
+
+  it("gives nothing for a rectangle that covers no earlier text (a cell shading), nor for a rectangle with nothing drawn over it", () => {
+    expect(
+      analyseTextLayers([run("9400.00", "Arial", 700, 100)], { fills: [{ ...fill, after: 0 }], annotations: [] }),
+    ).toEqual([]);
+    expect(analyseTextLayers(under, { fills: [{ ...fill, after: 2 }], annotations: [] })).toEqual([]);
+  });
+
+  it("reports a FreeText or Stamp annotation over a figure as an annotation, observed, and nothing for a Link", () => {
+    const runs = [run("2400.00", "Arial", 700, 140)];
+    const marks = (subtype: string): PageMarks => ({
+      fills: [],
+      annotations: [{ page: 1, subtype, box: [130, 695, 200, 715] }],
+    });
+    expect(analyseTextLayers(runs, marks("Stamp"))[0]).toMatchObject({
+      variant: "annotation",
+      level: "observé",
+      evidence: { page: 1, box: [130, 695, 200, 715], field: "amount" },
+    });
+    expect(analyseTextLayers(runs, marks("FreeText"))).toHaveLength(1);
+    expect(analyseTextLayers(runs, marks("Link"))).toEqual([]);
+  });
+});
+
+describe("PDF-FONT-002: mixed fonts inside a figure", () => {
+  // "2 400" then ".00" drawn as separate glyph runs side by side: a figure in three pieces.
+  const figure = (middleFont: string, size = 10) => [
+    run("2", "ABCDEF+Arial", 700, 300),
+    run("400", middleFont, 700, 305, 1, size),
+    run(".00", "ABCDEF+Arial", 700, 320),
+  ];
+
+  it("reports a glyph run in another face than its neighbours, with its box, and no value", () => {
+    const [s, ...rest] = analyseMixedFigures(figure("ABCDEF+Courier"));
+    expect(rest).toEqual([]);
+    expect(s).toMatchObject({
+      signalId: "PDF-FONT-002",
+      variant: "face",
+      level: "inhabituel",
+      evidence: { page: 1, box: [305, 700, 320, 710], field: "amount" },
+    });
+    expect(JSON.stringify(s)).not.toMatch(/400/);
+  });
+
+  it("tells a different subset of the same face, and a different size", () => {
+    expect(analyseMixedFigures(figure("GHIJKL+Arial"))[0]?.variant).toBe("subset");
+    expect(analyseMixedFigures(figure("ABCDEF+Arial", 12))[0]?.variant).toBe("size");
+  });
+
+  it("gives nothing for a figure set in one face, a lone amount, or words", () => {
+    expect(analyseMixedFigures(figure("ABCDEF+Arial"))).toEqual([]);
+    expect(analyseMixedFigures([run("2400.00", "Arial", 700)])).toEqual([]);
+    expect(
+      analyseMixedFigures([run("Net", "Arial", 700), run("pay", "Courier", 700, 120), run("slip", "Arial", 700, 140)]),
+    ).toEqual([]);
   });
 });

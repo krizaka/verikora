@@ -280,11 +280,13 @@ export const SIGNAL_LEVELS = ["observé", "inhabituel", "incohérent"] as const;
 /** The families of a signal (ADR-0014 §2), in the order a report reads them. */
 export const SIGNAL_FAMILIES = ["history", "layout", "images", "figures", "across"] as const;
 export type SignalFamily = (typeof SIGNAL_FAMILIES)[number];
-/** Where a signal sits in the file: a page, a box in PDF points [x0, y0, x1, y1], the revision of a later save, the field it concerns. All optional; an old report has none. */
+/** Where a signal sits in the file: a page, a box in PDF points [x0, y0, x1, y1], the revision of a later save, the object, the field it concerns. All optional; an old report has none. */
 export const signalEvidence = z.object({
   page: z.number().int().min(1).optional(),
   box: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
   revision: z.number().int().min(1).optional(),
+  /** The PDF object the signal is about, `"5 0 R"`: a place in the file, never a value. */
+  objectRef: z.string().optional(),
   field: z.string().optional(),
 });
 export type SignalEvidence = z.infer<typeof signalEvidence>;
@@ -295,6 +297,8 @@ export const signal = z.object({
   mayIndicate: z.string().optional(),
   where: z.string().optional(),
   family: z.string().optional(),
+  /** Which wording of the signal's messages applies (`console.analysis.traces.signals.<signalId>.<variant>`), when the signal has more than one. */
+  variant: z.string().optional(),
   evidence: signalEvidence.optional(),
   askFor: z.string().optional(),
 });
@@ -738,4 +742,5 @@ export {
 } from "./sections";
 export * from "./forensics";
 export * from "./forensics-text";
+export { PDF_NOT_EXAMINED, PDF_SIGNAL_VARIANTS, type PdfNotExamined, type PdfSignalId } from "./forensics-signal";
 export * from "./ingress";

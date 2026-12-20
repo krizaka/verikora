@@ -654,6 +654,63 @@
           "images": "Ask for the original file, or a new photo with the whole document flat and well lit.",
           "figures": "Call the issuer on a number you found yourself, and ask for a copy from their records.",
           "across": "Call the employer on a number you found yourself, and ask the applicant to explain the difference."
+        },
+        "notExaminedItems": {
+          "compressedStreams": "the content of a later save written in compressed streams",
+          "rasterPages": "pages that are a picture (a scan or a photo)",
+          "hiddenText": "text hidden by clipping, transparency or a colour",
+          "glyphShapes": "the drawn shape of each letter or digit",
+          "appearanceStreams": "what an annotation draws"
+        },
+        "signals": {
+          "PDF-REV-002": {
+            "figure": {
+              "observation": "A later save of the file replaced an object that draws an amount or a date, on the page shown.",
+              "mayIndicate": "A signature, a filled-in form, a stamp or a correction by the issuer is also written as a later save."
+            },
+            "page": {
+              "observation": "A later save of the file replaced a page or the content of a page, on the page shown.",
+              "mayIndicate": "A signature, a filled-in form, a stamp, merged pages or a correction by the issuer is also written as a later save."
+            }
+          },
+          "PDF-META-005": {
+            "xmpAbsent": {
+              "observation": "The software that created the file and the software that last saved it are of different kinds (a payroll system and a PDF editor). The file carries no XMP history.",
+              "mayIndicate": "An employer or a person may open a pay stub in an editor only to merge, compress or rotate it."
+            },
+            "xmpAgrees": {
+              "observation": "The software that created the file and the software that last saved it are of different kinds (a payroll system and a PDF editor). The XMP history names the same software as the information dictionary.",
+              "mayIndicate": "An employer or a person may open a pay stub in an editor only to merge, compress or rotate it."
+            },
+            "xmpDiffers": {
+              "observation": "The software that created the file and the software that last saved it are of different kinds (a payroll system and a PDF editor), and the XMP history names other software than the information dictionary.",
+              "mayIndicate": "A converter, a print driver or a tool that rewrites only part of the metadata can leave two different names."
+            }
+          },
+          "PDF-LAYER-001": {
+            "mask": {
+              "observation": "Text is drawn over a filled rectangle that covers other text, in the box shown.",
+              "mayIndicate": "A template, a form field, a highlighted cell or a redaction made by the issuer is drawn the same way."
+            },
+            "annotation": {
+              "observation": "An annotation (a text box or a stamp) sits over a figure, in the box shown. It is reported as an annotation, not as a change of the figure.",
+              "mayIndicate": "A signature, a stamp, a note or a form fill is also an annotation."
+            }
+          },
+          "PDF-FONT-002": {
+            "face": {
+              "observation": "Inside a figure, one group of characters is set in another font than its neighbours, in the box shown.",
+              "mayIndicate": "A template, a form field or a figure assembled from several fields can mix fonts."
+            },
+            "subset": {
+              "observation": "Inside a figure, one group of characters comes from another subset of the same font than its neighbours, in the box shown.",
+              "mayIndicate": "A file merged from several sources, or a figure added by a form field, carries one subset per source."
+            },
+            "size": {
+              "observation": "Inside a figure, one group of characters has another size than its neighbours, in the box shown.",
+              "mayIndicate": "A form field, a superscript, a currency sign or a figure with its cents set smaller is drawn that way by design."
+            }
+          }
         }
       },
       "photoOrigin": {
