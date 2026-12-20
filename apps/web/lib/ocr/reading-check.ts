@@ -69,8 +69,16 @@ interface Labelled {
   rate: number | null;
 }
 
+const TAX_LABEL_AT = /(?=\b(?:tps|tvq|gst|qst|hst|pst|tvh)\b)/i;
+
+/** A line that carries several tax labels (« TPS 5 % : 50,00 $ TVQ 9,975 % : 99,75 $ ») is one row per tax. */
+const rowsOfLine = (line: string): string[] =>
+  (line.match(new RegExp(TAX_LABEL_AT.source, "gi"))?.length ?? 0) > 1
+    ? line.split(TAX_LABEL_AT).filter((part) => part.trim() !== "")
+    : [line];
+
 function labelled(text: string): Labelled[] {
-  const lines = text.split("\n");
+  const lines = text.split("\n").flatMap(rowsOfLine);
   const out: Labelled[] = [];
   lines.forEach((line, at) => {
     const kind = (Object.keys(LABEL) as (keyof typeof LABEL)[]).find((k) => LABEL[k].test(line));

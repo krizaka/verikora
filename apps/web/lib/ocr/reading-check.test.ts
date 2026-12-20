@@ -58,6 +58,13 @@ describe("the reading check of a document read from an image", () => {
     expect(check(wrong, ocr())).toBe(READING_FAILURE.taxNotRateOfBase);
   });
 
+  it("reads two taxes written on one line (« TPS 5 % : 50,00 $ TVQ 9,975 % : 99,75 $ ») and trusts amounts that add up", () => {
+    const invoice =
+      "Sous-total : 1 000,00 $\nTPS 5 % : 50,00 $ TVQ 9,975 % : 99,75 $\nTotal : 1 149,75 $ and more words";
+    expect(check(invoice, ocr())).toBeNull();
+    expect(check(invoice.replace("1 149,75", "1 100,00"), ocr())).toBe(READING_FAILURE.totalsDoNotAdd);
+  });
+
   it("refuses a due date before the issue date", () => {
     expect(check(`${RECEIPT}\nDue date: Oct 01, 2026`, ocr())).toBe(READING_FAILURE.dueBeforeIssue);
     expect(check(`${RECEIPT}\nDue date: Dec 01, 2026`, ocr())).toBeNull();
