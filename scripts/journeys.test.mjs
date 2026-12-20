@@ -48,4 +48,10 @@ describe("the journey catalogue of Verikora", () => {
   it("start-a-check waits for the page to be hydrated before it drops", () => {
     waitsForHydration("start-a-check");
   });
+  it("lease-report-section-g reads the home's proof in the micro-demo, not a compliance-report the home no longer has", () => {
+    const source = readFileSync(new URL("lease-report-section-g.journey.mjs", DIR), "utf8");
+    const homePart = source.slice(source.indexOf("home.goto("));
+    expect(homePart).toContain('locator("#demo")');
+    expect(homePart).not.toContain("compliance-report");
+  });
 });
