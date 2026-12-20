@@ -11,12 +11,15 @@ export const CAST_ADMIN = personaByRole(BRAND_ID, "admin");
 export const CAST_CAMILLE = persona(BRAND_ID, "camille");
 export { seedFingerprint };
 
-/** The password a LOCAL database gets when none is given. Never used on a host that is not this machine. */
+/** The password a database on this machine (loopback only: never a container or network host name) gets when none is given. */
 export const LOCAL_PASSWORD = "local-cast-password-0123";
 
-const isLocalHost = (databaseUrl) => {
+/** The one list of hosts that are this machine: loopback only, never a container or network host name. */
+export const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+
+export const isLocalHost = (databaseUrl) => {
   try {
-    return ["localhost", "127.0.0.1", "::1", "[::1]", "postgres", "db"].includes(new URL(databaseUrl).hostname);
+    return LOCAL_HOSTS.has(new URL(databaseUrl).hostname);
   } catch {
     return false;
   }
@@ -32,7 +35,9 @@ export function castAccounts(env) {
     const email = emailKeys.map((k) => env[k]).find(Boolean) ?? `${persona.id}@demo.verikora.test`;
     const password = passwordKeys.map((k) => env[k]).find(Boolean) ?? (local ? LOCAL_PASSWORD : undefined);
     if (!password || password.length < 12)
-      throw new Error(`the ${role} password is missing or shorter than 12 characters (${passwordKeys.join(" or ")})`);
+      throw new Error(
+        `the ${role} password is missing or shorter than 12 characters (${passwordKeys.join(" or ")}); the built-in one serves a loopback database only`,
+      );
     if (!/^[^@\s]+@[^@\s]+$/.test(email)) throw new Error(`the ${role} e-mail is invalid (${emailKeys.join(" or ")})`);
     return { persona, role, email: email.trim().toLowerCase(), password };
   };

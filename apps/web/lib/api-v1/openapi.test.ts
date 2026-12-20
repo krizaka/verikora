@@ -2,7 +2,7 @@ import { readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GET as openApiRoute } from "@/app/api/v1/openapi.json/route";
 
@@ -68,11 +68,22 @@ describe("the OpenAPI document of /api/v1 (verikora#202)", () => {
     for (const name of refs) expect(spec.components.schemas, name).toHaveProperty(name);
   });
 
-  it("is served as JSON at the caller's own address", async () => {
-    const res = openApiRoute(new Request("http://localhost:3000/api/v1/openapi.json"));
-    expect(res.headers.get("content-type")).toContain("application/json");
-    const body = await res.json();
-    expect(body.openapi).toBe("3.1.0");
-    expect(body.servers).toEqual([{ url: "http://localhost:3000" }]);
+  describe("the server of the served document (verikora#358)", () => {
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("is the configured public URL's origin", async () => {
+      vi.stubEnv("APP_PUBLIC_URL", "https://app.example.test/some/path");
+      const res = openApiRoute();
+      expect(res.headers.get("content-type")).toContain("application/json");
+      const body = await res.json();
+      expect(body.openapi).toBe("3.1.0");
+      expect(body.servers).toEqual([{ url: "https://app.example.test" }]);
+    });
+
+    it("is the site's address when no public URL is configured", async () => {
+      vi.stubEnv("APP_PUBLIC_URL", undefined as unknown as string);
+      const body = await openApiRoute().json();
+      expect(body.servers).toEqual([{ url: "https://www.verikora.com" }]);
+    });
   });
 });
