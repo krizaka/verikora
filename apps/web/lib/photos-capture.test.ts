@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { runInputs } from "./analyses";
 import { createImageCleaner, VERIKORA_IMAGE_RULES } from "./images";
 import { INVOICE_LINES, pageSvg, screenshotOfInvoice } from "./images/fixtures";
-import type { OcrEngine } from "./ocr";
+import type { OcrEngine, OcrResult } from "./ocr";
 import { tesseractEngine, VERIKORA_OCR_RULES } from "./ocr";
 
 type Kept = { text: string; source: unknown };
@@ -52,6 +52,13 @@ const blurredCopy = async () =>
   );
 
 const real = tesseractEngine();
+/** The reading the real engine returned for `screenPhoto()` (recorded once, fictional page): every label read, every amount lost, confidence 95. */
+const RECORDED_SCREEN_READING: OcrResult = {
+  text: "Runway Al receipt\n\nDate paid: Nov 14, 2026\nSubtotal\n\nQST (9.975%)\n\nGST (5%)\n\nTotal USD",
+  confidence: 95,
+  pages: [],
+};
+const replay = (result: OcrResult): OcrEngine => ({ name: "tesseract", read: async () => result });
 const deps = (ocr: OcrEngine): PhotoDeps => ({
   cleaner: createImageCleaner(VERIKORA_IMAGE_RULES),
   ocr,
@@ -63,17 +70,52 @@ const keptOf = (): Promise<Kept> => (captured.textOf as () => Promise<Kept>)();
 const request = { studio: "compliance-check", jurisdiction: "QC" } as const;
 const pdf = { mimeType: "application/pdf", content: Buffer.from("%PDF-1.7\n") };
 
+describe("the capture of the photo of a screen (stand-in), on the recorded reading", () => {
+  it("refuses AMOUNTS_MISSING although the recorded confidence is above the floor", async () => {
+    expect(RECORDED_SCREEN_READING.confidence).toBeGreaterThanOrEqual(VERIKORA_OCR_RULES.minConfidence);
+    await storePhotos("owner", [{ name: "screen.jpg", type: "image/jpeg", bytes: await screenPhoto() }], "auto", {
+      deps: deps(replay(RECORDED_SCREEN_READING)),
+    });
+    const error = (await keptOf().then(
+      () => null,
+      (e: unknown) => e,
+    )) as ReadingRefused;
+    expect(error).toBeInstanceOf(ReadingRefused);
+    expect(error.source).toMatchObject({ kind: "ocr", lowConfidence: false });
+    expect((error.source as { confidence: number }).confidence).toBeGreaterThanOrEqual(
+      VERIKORA_OCR_RULES.minConfidence,
+    );
+    expect(error.body).toMatchObject({
+      code: "PHOTO_NOT_READ",
+      reading: { verdict: "refused", reason: "AMOUNTS_MISSING" },
+    });
+  }, 90_000);
+});
+
 describe("the capture of the photo of a screen (stand-in), read by the real engine", () => {
   it("answers PHOTO_NOT_READ although the engine's confidence is above the floor, and no text is kept to analyse", async () => {
+    const seen: number[] = [];
+    const spy: OcrEngine = {
+      name: "tesseract",
+      read: async (images, languages) => {
+        const result = await real.read(images, languages);
+        seen.push(result.confidence);
+        return result;
+      },
+    };
     await storePhotos("owner", [{ name: "screen.jpg", type: "image/jpeg", bytes: await screenPhoto() }], "auto", {
-      deps: deps(real),
+      deps: deps(spy),
     });
     const error = await keptOf().then(
       () => null,
       (e: unknown) => e,
     );
     expect(error).toBeInstanceOf(ReadingRefused);
-    expect(error).toMatchObject({ status: 422, body: { code: "PHOTO_NOT_READ", reading: { verdict: "refused" } } });
+    expect(seen[0]).toBeGreaterThanOrEqual(VERIKORA_OCR_RULES.minConfidence);
+    expect(error).toMatchObject({
+      status: 422,
+      body: { code: "PHOTO_NOT_READ", reading: { verdict: "refused", reason: "AMOUNTS_MISSING" } },
+    });
     // No report can start from it: the source that travels with the refusal stops the rules before any Studio call.
     const { source } = error as ReadingRefused;
     expect(() => runInputs(request, { ...pdf, text: "Subtotal\nTotal USD", textSource: source })).toThrow(

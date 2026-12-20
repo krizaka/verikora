@@ -1,3 +1,5 @@
+import type { ReadingDecision } from "@verikora/core";
+
 /**
  * The OCR ports (ADR-0010). Generic on purpose — no import from this app, so another Krizaka product can lift the folder.
  * `OcrEngine` reads text out of cleaned page images locally, for nothing (Tesseract, fra + eng). `VisionReader` is the
@@ -57,14 +59,7 @@ export interface PhotoOrigin {
   hadGps: boolean;
 }
 
-/** The reading check's decision, kept on the document (never the image): `trusted`, or `refused` with the failed check named (amounts in cents). */
-export interface ReadingDecision {
-  verdict: "trusted" | "refused";
-  reason: string | null;
-  label: "subtotal" | "total" | "tax" | null;
-  found: number | null;
-  expected: number | null;
-}
+export type { ReadingDecision };
 
 export type TextSource =
   | {

@@ -1,5 +1,7 @@
 import type { ReadingDecision } from "@verikora/core";
 
+import { READING_FAILURE } from "./ocr/reading-check";
+
 type Say = (key: string, vars?: Record<string, string | number>) => string;
 
 /** An amount read from a page, in cents, as plain digits for the locale (the page's currency is not always known: no symbol). Text only, no money math. */
@@ -18,7 +20,9 @@ export function readingRefusalLine(decision: ReadingDecision | undefined, say: S
   }
   const separator = say("document.decimalSeparator");
   const label = decision.label ? say(`document.readingLabels.${decision.label}`) : "";
-  const check = say(`document.readingChecks.${decision.reason}`, {
+  // A code the catalogue does not know (an older record) reads as a reading the engine was not sure of, never as a missing key.
+  const known = Object.values<string>(READING_FAILURE).includes(decision.reason);
+  const check = say(`document.readingChecks.${known ? decision.reason : READING_FAILURE.lowConfidence}`, {
     label,
     found: amount(decision.found, separator),
     expected: amount(decision.expected, separator),

@@ -1,6 +1,6 @@
 import { formatOfMime, TEXT_SOURCE } from "@verikora/core";
 
-import type { OcrRules, TextSource } from "./port";
+import type { OcrRules, ReadingDecision, TextSource } from "./port";
 
 /**
  * The reading gate (ADR VER-019, decision 3): deterministic, the host's. A document read from an image (OCR, or a PDF made of
@@ -27,7 +27,7 @@ export interface ReadingFinding {
   found: number | null;
   expected: number | null;
 }
-export type AmountLabel = "subtotal" | "total" | "tax";
+export type AmountLabel = NonNullable<ReadingDecision["label"]>;
 const failed = (
   code: ReadingFailure,
   label: AmountLabel | null = null,
@@ -69,13 +69,11 @@ interface Labelled {
   rate: number | null;
 }
 
-const TAX_LABEL_AT = /(?=\b(?:tps|tvq|gst|qst|hst|pst|tvh)\b)/i;
+const TAX_LABEL_AT = /(?=\b(?:tps|tvq|gst|qst|hst|pst|tvh)\b)/gi;
 
 /** A line that carries several tax labels (« TPS 5 % : 50,00 $ TVQ 9,975 % : 99,75 $ ») is one row per tax. */
 const rowsOfLine = (line: string): string[] =>
-  (line.match(new RegExp(TAX_LABEL_AT.source, "gi"))?.length ?? 0) > 1
-    ? line.split(TAX_LABEL_AT).filter((part) => part.trim() !== "")
-    : [line];
+  [...line.matchAll(TAX_LABEL_AT)].length > 1 ? line.split(TAX_LABEL_AT).filter((part) => part.trim() !== "") : [line];
 
 function labelled(text: string): Labelled[] {
   const lines = text.split("\n").flatMap(rowsOfLine);
