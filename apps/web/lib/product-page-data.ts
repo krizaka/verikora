@@ -14,16 +14,8 @@ export interface ProductPageLinks {
   demo: (source: string) => string;
 }
 
-/**
- * The home's data: the template's, with what the next krizaka-ui minor draws — the demo's anchor (the menu's « Exemple de bail »)
- * and the width the story starts at (a phone gets no third copy of the lease). Until that bump the template ignores both; at the
- * bump this type becomes `ProductPageData`. The scenes' frame title and note are already the template's own.
- */
-export type HomePageData = Omit<ProductPageData, "scenes" | "demo" | "story"> & {
-  scenes: NonNullable<ProductPageData["scenes"]>;
-  demo: NonNullable<ProductPageData["demo"]> & { id: string };
-  story: NonNullable<ProductPageData["story"]> & { from: "md" };
-};
+/** The home's data: the template's own `ProductPageData` (its `demo.id` and `story.from` included), with the parts the home always draws required. */
+export type HomePageData = ProductPageData & Required<Pick<ProductPageData, "scenes" | "demo" | "story">>;
 
 /**
  * Everything the home shows, as the template's data (krizaka-internal#4692, #4634): the words come from the catalogue
