@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { POST as createKeyRoute } from "@/app/api/me/api-keys/route";
 
+import { requestApplicantFile } from "../applicant-file";
 import { migrate, pool, query } from "../db";
 import { seedDatabase } from "../flows";
 import { resetRateLimits } from "../limits";
@@ -52,12 +53,11 @@ const VALUES: Record<string, string> = { kind: "applicant_file", cloud: "dropbox
 
 /**
  * The headers a row's own authority rides in, sent by every caller: the applicant's upload reads its link token from a header before
- * one byte of the body is parsed (krizaka-internal#6804), so the table sends it there, never in the body. An unknown link is the route's
- * own « not found », not a gate's refusal.
+ * one byte of the body is parsed (krizaka-internal#6804), so the table sends it there, never in the body. The token is a REAL open
+ * link (made in `beforeAll`), so the row shows a valid link passes the gate: the route then answers its own 400 for the empty body.
  */
-const ROW_HEADERS: Partial<Record<RouteKey, Record<string, string>>> = {
-  "POST /api/applicant/documents": { "x-applicant-token": crypto.randomBytes(16).toString("hex") },
-};
+const rowHeaders = (key: RouteKey, applicantToken: string): Record<string, string> =>
+  key === "POST /api/applicant/documents" ? { "x-applicant-token": applicantToken } : {};
 
 const codeOf = (text: string): string | null => {
   try {
@@ -79,6 +79,8 @@ describe.runIf(enabled)("authorization matrix: each caller gets what its row say
   const accounts: Record<"member" | "admin", string> = { member: "", admin: "" };
   /** a key holding every scope, and per scope a key holding only it and one holding all the others */
   let everyScope = "";
+  /** the token of a real, open applicant link: what the upload row sends in its header */
+  let applicantToken = "";
   const only = {} as Record<ApiScope, string>;
   const allBut = {} as Record<ApiScope, string>;
 
@@ -112,6 +114,13 @@ describe.runIf(enabled)("authorization matrix: each caller gets what its row say
     accounts.member = await account("USER", "member");
     accounts.admin = await account("ADMIN", "admin");
     everyScope = await mint(accounts.member, API_SCOPES);
+    applicantToken = (
+      await requestApplicantFile(
+        { id: accounts.member, email: `authz-member-${stamp}@verikora.test` },
+        { candidateName: "Camille Fictif", candidateEmail: `applicant-${stamp}@exemple.test`, types: ["pay-stub"] },
+        new Date(),
+      )
+    ).token;
     for (const scope of API_SCOPES) {
       // each key's own owner: a plan caps the keys one account holds
       const owner = await account("USER", scope.replace(":", "-"));
@@ -158,7 +167,7 @@ describe.runIf(enabled)("authorization matrix: each caller gets what its row say
       /\[(\w+)\]/g,
       (_, name: string) => (params[name] = VALUES[name] ?? crypto.randomUUID()),
     );
-    const headers = { ...ROW_HEADERS[key], ...(await headersOf(caller, row)) };
+    const headers = { ...rowHeaders(key, applicantToken), ...(await headersOf(caller, row)) };
     const write = method !== "GET";
     if (write) headers["content-type"] = "application/json";
     const res = await handler(

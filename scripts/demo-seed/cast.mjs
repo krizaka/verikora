@@ -14,9 +14,12 @@ export { seedFingerprint };
 /** The password a database on this machine (loopback only: never a container or network host name) gets when none is given. */
 export const LOCAL_PASSWORD = "local-cast-password-0123";
 
-const isLocalHost = (databaseUrl) => {
+/** The one list of hosts that are this machine: loopback only, never a container or network host name. */
+export const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+
+export const isLocalHost = (databaseUrl) => {
   try {
-    return ["localhost", "127.0.0.1", "::1", "[::1]"].includes(new URL(databaseUrl).hostname);
+    return LOCAL_HOSTS.has(new URL(databaseUrl).hostname);
   } catch {
     return false;
   }

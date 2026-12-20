@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { config, proxy } from "./proxy";
 
@@ -145,5 +145,16 @@ describe("the locale cookie is hardened (verikora#358)", () => {
     expect(cookie).toMatch(/NEXT_LOCALE=en/);
     expect(cookie).toMatch(/Secure/i);
     expect(cookie).toMatch(/SameSite=lax/i);
+  });
+  it("is not Secure on plain http://localhost, even in a production build, so WebKit keeps it", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    try {
+      const res = proxy(new NextRequest("http://localhost:3000/en/x", { headers: { host: "localhost:3000" } }));
+      const cookie = res.headers.get("set-cookie") ?? "";
+      expect(cookie).toMatch(/NEXT_LOCALE=en/);
+      expect(cookie).not.toMatch(/Secure/i);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

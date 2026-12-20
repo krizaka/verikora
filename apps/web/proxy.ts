@@ -14,10 +14,9 @@ import { SITE_URL } from "./lib/site";
  * every response — pages, redirects and the API — and a closed robots.txt without a sitemap.
  */
 const isLocale = (value: string | undefined): value is "en" | "fr" => value === "en" || value === "fr";
-/** The cookie is Secure whenever the visitor reached us over https (behind the ingress: x-forwarded-proto). */
+/** The cookie is Secure whenever the visitor reached us over https (behind the ingress: x-forwarded-proto); never on plain http, where WebKit drops a Secure cookie (the visual job runs the production build on http://localhost). */
 const isSecure = (request: NextRequest): boolean =>
-  (request.headers.get("x-forwarded-proto") ?? request.nextUrl.protocol.replace(":", "")) === "https" ||
-  process.env.NODE_ENV === "production";
+  (request.headers.get("x-forwarded-proto") ?? request.nextUrl.protocol.replace(":", "")) === "https";
 const closedRobots = () => new NextResponse(CLOSED_ROBOTS, { headers: { "content-type": "text/plain" } });
 const notFound = () => new NextResponse("Not found", { status: 404 });
 /** krizaka-ui#827: a signed-in person never sees the public landing page; the cookie is a hint, the app and the API still resolve the session. */
