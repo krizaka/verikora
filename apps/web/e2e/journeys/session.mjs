@@ -1,4 +1,5 @@
 // Who signs in, and how: the seeded persona, once per worker (the kit reuses the browser state after the first sign-in).
+import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -96,10 +97,7 @@ export const whenHydrated = (page) =>
  * new is given a mark of its own: a PDF comment after its end (readers ignore it), or a line more at the end of a text.
  */
 export const asNewFile = (bytes, { text = false } = {}) =>
-  Buffer.concat([
-    Buffer.from(bytes),
-    Buffer.from(text ? `\n${Date.now()}-${Math.random()}\n` : `\n% journey ${Date.now()}-${Math.random()}\n`),
-  ]);
+  Buffer.concat([Buffer.from(bytes), Buffer.from(text ? `\n${randomUUID()}\n` : `\n% journey ${randomUUID()}\n`)]);
 
 /**
  * Gives a file to the page's drop zone and checks what the upload answered: a refusal or a duplicate is named at once, with its
