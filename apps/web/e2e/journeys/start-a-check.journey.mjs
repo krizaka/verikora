@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { videoContextOptions } from "@krizaka/page-audit/journey";
 import { expect, test } from "@playwright/test";
 
-import { openAs, SCREENS, whenHydrated } from "./session.mjs";
+import { asNewFile, dropFile, openAs, SCREENS, whenHydrated } from "./session.mjs";
 
 const JOURNEY = JSON.parse(readFileSync(new URL("./journeys.json", import.meta.url), "utf8")).find(
   (j) => j.id === "start-a-check",
@@ -75,15 +75,12 @@ for (const screen of SCREENS) {
     } else {
       await expect(flow, "the flow steps are hidden on phone").toBeHidden();
     }
-    // A text the engine cannot place: it asks which document it is.
-    await page
-      .locator("input[type=file]")
-      .first()
-      .setInputFiles({
-        name: "papier.txt",
-        mimeType: "text/plain",
-        buffer: Buffer.from("Un papier sans titre, que Verikora ne reconnaît pas."),
-      });
+    // A text the engine cannot place: it asks which document it is. New for every screen: the same bytes twice are a duplicate, never asked.
+    await dropFile(page, {
+      name: "papier.txt",
+      mimeType: "text/plain",
+      buffer: asNewFile(Buffer.from("Un papier sans titre, que Verikora ne reconnaît pas."), { text: true }),
+    });
 
     const question = page.getByTestId("check-kind-question");
     await expect(question, "« Quel document ? » appears").toBeVisible({ timeout: 30_000 });
@@ -131,7 +128,7 @@ for (const locale of ["fr", "en"]) {
       buffer: Buffer.from(`Un papier sans titre ${Date.now()} ${locale}, que Verikora ne reconnaît pas.`),
     };
     const started = startRequest(page);
-    await page.locator("input[type=file]").first().setInputFiles(paper);
+    await dropFile(page, paper);
     const question = page.getByTestId("check-kind-question");
     await expect(question, "the question is asked for a text nobody recognised").toBeVisible({ timeout: 30_000 });
     await question.getByRole("radio", { name: locale === "fr" ? /Bail/ : /Lease/ }).click();
@@ -144,11 +141,14 @@ for (const locale of ["fr", "en"]) {
       "the report shows the running check, or its result",
     ).toBeVisible({ timeout: 30_000 });
 
-    // The same file again: its type is stored, so the page starts the check without asking.
+    // The same file again: the page says it is already there (krizaka-internal#3986) and asks nothing; « check again » starts it with the stored type.
     await page.goto(`/${locale}/app/check`);
     await whenHydrated(page);
+    await dropFile(page, paper, { duplicate: true });
+    await expect(page.getByTestId("duplicate-choice"), "the page says the file is already stored").toBeVisible();
+    await expect(page.getByTestId("check-kind-question"), "a stored file is not asked twice").toHaveCount(0);
     const again = startRequest(page);
-    await page.locator("input[type=file]").first().setInputFiles(paper);
+    await page.getByTestId("duplicate-choice").getByRole("button").click();
     await again;
     await expect(page.getByTestId("check-kind-question"), "the stored type is not asked again").toHaveCount(0);
     await page.context().close();
