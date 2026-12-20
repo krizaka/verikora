@@ -100,7 +100,7 @@ describe("the finding names the failed check: which amount, which rule (the revi
     expect(finding(RECEIPT, "2026-11-14")).toBeNull();
   });
 
-  it("has no finding for a reading that passes, and the code alone is what readingProblem answers", () => {
+  it("has no finding for a reading that passes", () => {
     expect(finding(RECEIPT)).toBeNull();
   });
 });

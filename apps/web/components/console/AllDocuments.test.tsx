@@ -93,4 +93,12 @@ describe("« Documents » (B2, P14)", () => {
     expect(none).toContain('data-testid="documents-nothing"');
     expect(none).not.toContain('data-testid="documents-empty"');
   });
+  it("names the failed check on the row of a refused reading", () => {
+    const refused = { ...doc(3), status: "stored" as const, readingRefused: {
+      verdict: "refused" as const, reason: "TOTALS_DO_NOT_ADD", label: "total" as const, found: 5149, expected: 5749 } };
+    const html = wrap(<AllDocuments documents={[refused, doc(1)]} />, "en");
+    expect(html).toContain('data-testid="reading-refused"');
+    expect(html).toContain("the amounts do not add up: total read 51.49, subtotal and taxes make 57.49");
+    expect(html.match(/data-testid="reading-refused"/g)).toHaveLength(1);
+  });
 });

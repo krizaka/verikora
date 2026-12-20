@@ -13,7 +13,7 @@ const amount = (cents: number | null, separator: string): string => {
 
 /** The failed check of a refused reading, in words: which rule, which amount, the figure read and the one it should be. */
 export function readingRefusalLine(decision: ReadingDecision | undefined, say: Say): string | null {
-  if (!decision || decision.verdict !== "refused" || !decision.reason) {
+  if (decision?.verdict !== "refused" || !decision.reason) {
     return null;
   }
   const separator = say("document.decimalSeparator");

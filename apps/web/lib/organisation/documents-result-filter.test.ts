@@ -50,7 +50,7 @@ describe("a refused reading is listed « À regarder » with the failed check (V
     expect(kept.at(-1)?.readingRefused).toEqual(refused);
   });
 
-  it("is not in the list of documents without the filter removed, and a trusted one is not listed", () => {
+  it("lists the refused photo under the filter and not a trusted one", () => {
     const trusted = { ...photo, id: "p2", readingRefused: null } as unknown as DocumentSummary;
     expect(applyFilters([photo, trusted], parseLibraryView({ state: "to_review" })).map((d) => d.id)).toEqual(["p1"]);
   });

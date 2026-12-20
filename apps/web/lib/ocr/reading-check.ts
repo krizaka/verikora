@@ -141,7 +141,7 @@ function firstDay(lines: readonly string[]): number | null {
   return lines.map(dayOf).find((d) => d !== null) ?? null;
 }
 
-/** The day (UTC, `YYYY-MM-DD`) the upload is made, as a sortable number; null when none was given. */
+/** The day (the caller's day in the law's time zone, `YYYY-MM-DD`) the upload is made, as a sortable number; null when none was given. */
 const dayNumber = (iso: string | undefined): number | null => {
   const m = iso ? ISO_DAY.exec(iso) : null;
   return m ? sortable(m[1]!, Number(m[2]), m[3]!) : null;
