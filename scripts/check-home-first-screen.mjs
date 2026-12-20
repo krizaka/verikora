@@ -108,6 +108,8 @@ export async function check({ base }) {
         for (const path of PAGES) {
           await loadSettled(page, `${base}${path}`, { waitUntil: "networkidle", timeout: 90000 });
           const m = await page.evaluate(MEASURE);
+          if (viewport.width < 600)
+            console.log(`home first screen: ${path} @${viewport.width} ${theme}: § 1 at ${px(m.sectionOneTop)} px`);
           const { chromeOverlaps } = await page.evaluate(auditPage);
           problems.push(...problemsOf({ ...m, chromeOverlaps, path, theme, ...viewport }));
         }
