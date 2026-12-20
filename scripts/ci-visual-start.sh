@@ -23,8 +23,9 @@ trap 'tail -100 web-visual.log || true' ERR
 (cd apps/web && nohup npx next start -p 3000 > ../../web-visual.log 2>&1 &)
 for _ in $(seq 1 90); do curl -sf http://localhost:3000/api/healthz >/dev/null && break; sleep 1; done
 curl -sf http://localhost:3000/api/healthz >/dev/null
-# The migrations ran at the server's start; now the cast (Éric, Mira, Camille), idempotent.
-APP_DEMO_ACCOUNT_EMAIL=eric@demo.verikora.test APP_DEMO_ACCOUNT_PASSWORD=ci-only-demo-password-0123 node scripts/demo-seed/cli.mjs --cast --reset --check
+# The migrations ran at the server's start; now the cast (Éric, Mira, Camille), idempotent. Every password is given:
+# the built-in one serves a loopback database only, and this one is the `postgres` service.
+APP_DEMO_ACCOUNT_EMAIL=eric@demo.verikora.test APP_DEMO_ACCOUNT_PASSWORD=ci-only-demo-password-0123 APP_DEMO_ADMIN_PASSWORD=local-cast-password-0123 QA_CAMILLE_PASSWORD=local-cast-password-0123 node scripts/demo-seed/cli.mjs --cast --reset --check
 # The landlord demo persona (verikora#4785): one sample lease, no candidate data; not part of the cast fingerprint.
 APP_DEMO_ACCOUNT_EMAIL=demo-landlord@demo.verikora.test APP_DEMO_ACCOUNT_PASSWORD=ci-only-demo-password-0123 node scripts/demo-seed/cli.mjs --persona demo-landlord
 date -u +%Y-%m-%dT%H:%M:%SZ > .visual-now
