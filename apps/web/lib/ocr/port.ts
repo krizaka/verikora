@@ -66,6 +66,8 @@ export interface OcrRules {
   minChars: number;
   /** Per document kind (the kinds of the product); a kind absent, or not known yet, is held to the general checks only. */
   kinds: Readonly<Record<string, KindReadingRules>>;
+  /** A document that names no kind (a check run before any kind is known) is held to this: a page that names amount lines and holds no amount was not read. A kind that is named but has no rules (a lease, a notice) is never held to it. */
+  unnamedKind: KindReadingRules;
 }
 
 /** Where a document's text came from, kept with the document and shown wherever it is shown (« Ce document », the closing note). */

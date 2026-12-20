@@ -135,9 +135,10 @@ describe("the check follows the kind of the document (the labels, the tolerance 
     expect(check(LOST_RECEIPT, ocr(), "application/pdf", "lease")).toBeNull();
   });
 
-  it("holds an unknown kind, or none yet, to the general checks only: enough text, confidence", () => {
+  it("holds an unknown kind to the general checks only, and a document naming no kind still refuses lost amounts", () => {
     expect(check(LOST_RECEIPT, ocr(), "application/pdf", "hologram")).toBeNull();
-    expect(check(LOST_RECEIPT, ocr(), "application/pdf", null)).toBeNull();
+    expect(check(LOST_RECEIPT, ocr(), "application/pdf", null)).toBe(READING_FAILURE.amountsMissing);
+    expect(check(LEASE, ocr(), "application/pdf", null)).toBe(READING_FAILURE.amountsMissing);
     expect(check(LOST_RECEIPT, ocr(true), "application/pdf", "hologram")).toBe(READING_FAILURE.lowConfidence);
     expect(check("Page 1", ocr(), "application/pdf", "hologram")).toBe(READING_FAILURE.tooLittle);
   });

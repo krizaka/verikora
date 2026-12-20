@@ -111,11 +111,11 @@ describe("reading the text of photos", () => {
       });
     });
 
-    it("holds a lease to the general checks only, and takes the kind from the text when the upload names none", async () => {
+    it("holds a lease to the general checks only, refuses lost amounts when no kind is named, and takes the kind from the text when the upload names none", async () => {
       const lease = await readPhotoText(images, { ocr: engine(LOST, 78), rules: VERIKORA_OCR_RULES, kind: "lease" });
       expect(lease.source).toMatchObject({ reading: { verdict: "trusted" } });
       const unknown = await readPhotoText(images, { ocr: engine(LOST, 78), rules: VERIKORA_OCR_RULES });
-      expect(unknown.source).toMatchObject({ reading: { verdict: "trusted" } });
+      expect(unknown.source).toMatchObject({ reading: { verdict: "refused", reason: "AMOUNTS_MISSING" } });
       const inferred = await readPhotoText(images, {
         ocr: engine(LOST, 78),
         rules: VERIKORA_OCR_RULES,

@@ -208,7 +208,7 @@ export function readingFinding(
   if (!fromImage) {
     return null;
   }
-  return kindFinding(doc, doc.kind ? rules.kinds[doc.kind] : undefined);
+  return kindFinding(doc, doc.kind ? rules.kinds[doc.kind] : rules.unnamedKind);
 }
 
 /** The checks of a kind that has rules: its amounts add up, its dates read and agree, its amounts share one currency. */
