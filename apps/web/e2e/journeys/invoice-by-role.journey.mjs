@@ -6,7 +6,7 @@ import { videoContextOptions } from "@krizaka/page-audit/journey";
 import { expect, test } from "@playwright/test";
 
 import { DEFAULT_SEED, generateDocument } from "../../../../scripts/demo-documents/index.mjs";
-import { BASE, openAs, SCREENS, setPerspective } from "./session.mjs";
+import { BASE, openAs, SCREENS, setPerspective, whenHydrated } from "./session.mjs";
 
 const JOURNEY = JSON.parse(readFileSync(new URL("./journeys.json", import.meta.url), "utf8")).find(
   (j) => j.id === "invoice-by-role",
@@ -14,7 +14,7 @@ const JOURNEY = JSON.parse(readFileSync(new URL("./journeys.json", import.meta.u
 const DESKTOP = SCREENS[0];
 
 async function dropInvoice(page) {
-  await page.waitForLoadState("networkidle"); // the page is hydrated: a file given before would reach no handler
+  await whenHydrated(page); // a file given before the page is hydrated would reach no handler
   const invoice = await generateDocument("facture-2026-01");
   await page
     .locator("input[type=file]")
@@ -43,7 +43,7 @@ const documentIds = async (page) =>
 
 /** Drops an invoice anywhere on the library and returns the id of the document that landed (the one the account did not hold before). */
 async function dropAndFind(page) {
-  await page.waitForLoadState("networkidle");
+  await whenHydrated(page);
   const before = new Set(await documentIds(page));
   await dropInvoiceOnLibrary(page);
   let landed = null;
@@ -93,7 +93,7 @@ test("a landlord drops a Stripe-style USD invoice: it is read and the report hol
   browser,
 }, info) => {
   const page = await openCheckAs(browser, info, "landlord");
-  await page.waitForLoadState("networkidle");
+  await whenHydrated(page);
   await page
     .locator("input[type=file]")
     .first()

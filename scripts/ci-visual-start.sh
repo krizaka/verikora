@@ -11,6 +11,9 @@ export DATABASE_URL="postgresql://ci:ci-only-password@postgres:5432/ci"
 export AUTH_SESSION_SECRET=ci-only-session-secret-0123456789abcdef
 export AI_API_KEY=oz_ci_only_not_a_key
 export PORT=3000
+# The CI holds no Sovkora key: the analyses are answered by a local stand-in that replays the recorded run (scripts/ci-sovkora-stand-in.mjs), never a real key.
+export AI_API_URL=http://127.0.0.1:4010
+(nohup node scripts/ci-sovkora-stand-in.mjs 4010 > /dev/null 2>&1 &)
 # The date the console writes as « today »: one day for every capture, whatever day the job runs (lib/display-now.ts; the baselines were drawn on it).
 export APP_VISUAL_NOW=2026-10-30T12:00:00Z
 APP_REPORT_SIGNING_KEY="$(node -e 'process.stdout.write(require("crypto").generateKeyPairSync("ed25519").privateKey.export({type:"pkcs8",format:"der"}).toString("base64"))')"

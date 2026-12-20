@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { videoContextOptions } from "@krizaka/page-audit/journey";
 import { expect, test } from "@playwright/test";
 
-import { openAs, SCREENS } from "./session.mjs";
+import { openAs, SCREENS, whenHydrated } from "./session.mjs";
 
 const JOURNEY = JSON.parse(readFileSync(new URL("./journeys.json", import.meta.url), "utf8")).find(
   (j) => j.id === "start-a-check",
@@ -146,6 +146,7 @@ for (const locale of ["fr", "en"]) {
 
     // The same file again: its type is stored, so the page starts the check without asking.
     await page.goto(`/${locale}/app/check`);
+    await whenHydrated(page);
     const again = startRequest(page);
     await page.locator("input[type=file]").first().setInputFiles(paper);
     await again;

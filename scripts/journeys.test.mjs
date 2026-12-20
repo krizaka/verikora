@@ -30,4 +30,13 @@ describe("the journey catalogue of Verikora", () => {
     const { default: config } = await import("../apps/web/e2e/journeys/playwright.config.mjs");
     expect(() => assertNoRetries(config)).not.toThrow();
   });
+  // A click or a file given before the page is hydrated is lost (krizaka-internal#7414): these journeys wait on the page's state first.
+  it.each(["visitor-to-sign-in", "upgrade-from-home", "invoice-by-role", "start-a-check"])(
+    "waits for the page to be hydrated before it acts (%s)",
+    (id) => {
+      const source = readFileSync(new URL(`${id}.journey.mjs`, DIR), "utf8");
+      expect(source).toContain("whenHydrated");
+      expect(source).not.toContain('waitForLoadState("networkidle")');
+    },
+  );
 });
