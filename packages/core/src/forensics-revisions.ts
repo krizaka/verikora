@@ -68,7 +68,8 @@ const streamOf = (body: string): string | null => {
   return end > start ? body.slice(start + "stream".length, end) : null;
 };
 
-const SHOWN_STRING = /\(([^)\\]*(?:\\.[^)\\]*)*)\)\s{0,8}Tj/g;
+// The string is bounded: an unclosed parenthesis in a hostile file costs a fixed number of steps, never the whole stream.
+const SHOWN_STRING = /\(((?:[^)\\]|\\.){0,500})\)\s{0,8}Tj/g;
 
 interface DrawnFigure {
   field: "amount" | "date";
