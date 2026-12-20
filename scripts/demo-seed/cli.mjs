@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 import { pgClientOptions } from "../../apps/web/scripts/pg-client-options.mjs";
-import { matchesRecorded } from "./cast.mjs";
+import { LOCAL_HOSTS, matchesRecorded } from "./cast.mjs";
 import { seedPilotCode } from "./pilot-code.mjs";
 import { assertNotProduction, PERSONAS, seedCast, seedPersona } from "./seed.mjs";
 
@@ -23,8 +23,6 @@ function seedClock() {
   if (frozen && Number.isNaN(Date.parse(frozen))) throw new Error("--now / APP_VISUAL_NOW must be an ISO instant");
   return frozen ? new Date(frozen) : new Date();
 }
-
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "postgres", "db"]);
 
 /** The whole cast on the database; with --check, compared to the recorded fingerprint (exact on a local database, « all there » on dev). */
 async function runCast(client, url, { messagesByLocale, locale }) {

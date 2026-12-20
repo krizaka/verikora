@@ -27,7 +27,7 @@ curl -s http://localhost:3000/en/nope | grep -q "Back to the library"
 [[ "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:3000/api/auth/sign-up)" = "403" ]]
 # The signed-in pages, rendered as the seeded persona Éric (the demo data set of scripts/demo-seed, CI-only credentials, never a
 # real account): exactly one h1 each, no horizontal overflow at 360-1440 px, the header's action on screen, no unnamed button, axe-core (a11y-baseline.app.json).
-APP_DEMO_ACCOUNT_EMAIL=eric@demo.verikora.test APP_DEMO_ACCOUNT_PASSWORD=ci-only-demo-password-0123 node scripts/demo-seed/cli.mjs --cast --check
+APP_DEMO_ADMIN_PASSWORD=ci-only-admin-0123456 QA_CAMILLE_PASSWORD=ci-only-camille-0123456 APP_DEMO_ACCOUNT_EMAIL=eric@demo.verikora.test APP_DEMO_ACCOUNT_PASSWORD=ci-only-demo-password-0123 node scripts/demo-seed/cli.mjs --cast --check
 # ADR-0012 on the seeded database: no document keeps bytes in PostgreSQL (they live in a store).
 node scripts/check-document-bytes.mjs
 # The layout audit proves itself on its own fixtures first (a card out of its panel, sections on top of each other, a cut column).
