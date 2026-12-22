@@ -140,7 +140,7 @@ describe.each([
 
 describe("an idempotency key the edge refuses", () => {
   it("a reused key is refused", async () => {
-    const answers = (url: string, init: RequestInit = {}) => {
+    const answers = async (_url: string, init: RequestInit = {}) => {
       const post = (init.method ?? "GET") === "POST";
       if (!post) return new Response(JSON.stringify([{ studioKey: "compliance-check" }]), { status: 200 });
       return new Response(JSON.stringify({ code: "idempotency_key_reused" }), { status: 422 });
