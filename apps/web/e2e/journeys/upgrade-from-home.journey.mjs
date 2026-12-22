@@ -27,7 +27,7 @@ test("Eric reaches the plans from the home in one step and starts the checkout o
   await expect(page.getByRole("navigation").first(), "the app's navigation is kept").toBeVisible();
   await expect(page.getByRole("link", { name: /Se connecter/ }), "no « Sign in » for a signed-in user").toHaveCount(0);
 
-  await whenHydrated(page);
+  // The plans were reached by an in-app navigation: the page stayed hydrated, so its buttons answer once they are shown.
   await expect(page.getByTestId("plan-document"), "the one-document plan can be bought").toBeVisible();
   await page.getByTestId("plan-document").click();
   await page.waitForURL(hosted, { timeout: 30_000 });

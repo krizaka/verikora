@@ -100,11 +100,19 @@ for (const screen of SCREENS) {
   });
 }
 
-/** The request that starts a check: `POST /api/documents/{id}`. */
-const startRequest = (page) =>
-  page.waitForRequest((r) => r.method() === "POST" && /\/api\/documents\/[^/]+$/.test(new URL(r.url()).pathname), {
-    timeout: 30_000,
-  });
+/**
+ * The request that starts a check: `POST /api/documents/{id}`. When it never comes, the failure says what was expected of it (`why`)
+ * and the known cause, not a bare timeout: for Eric the page is given three lease jurisdictions (QC, FR, BE-WAL), so a named « Bail »
+ * is held for the report tab, and « Vérifier à nouveau » follows the page's `?type=`, not the stored type (krizaka-internal#7664).
+ */
+const startRequest = (page, why) =>
+  page
+    .waitForRequest((r) => r.method() === "POST" && /\/api\/documents\/[^/]+$/.test(new URL(r.url()).pathname), {
+      timeout: 30_000,
+    })
+    .catch((error) => {
+      throw new Error(`${why}: no POST /api/documents/{id} within 30 s (krizaka-internal#7664). ${error.message}`);
+    });
 
 // krizaka-internal#3981: naming the document starts the check with no second click, and the same file dropped again is not asked twice.
 for (const locale of ["fr", "en"]) {
@@ -131,7 +139,7 @@ for (const locale of ["fr", "en"]) {
     const question = page.getByTestId("check-kind-question");
     await expect(question, "the question is asked for a text nobody recognised").toBeVisible({ timeout: 30_000 });
     // Listened for from the click that names the document: the request is its consequence, and the wait must not count the drop, the reading of the file and the question before it.
-    const started = startRequest(page);
+    const started = startRequest(page, "naming the document starts the check");
     await question.getByRole("radio", { name: locale === "fr" ? /Bail/ : /Lease/ }).click();
     expect((await started).postDataJSON(), "choosing the type sends the start, no second click").toMatchObject({
       studio: "compliance-check",
@@ -148,7 +156,7 @@ for (const locale of ["fr", "en"]) {
     await dropFile(page, paper, { duplicate: true });
     await expect(page.getByTestId("duplicate-choice"), "the page says the file is already stored").toBeVisible();
     await expect(page.getByTestId("check-kind-question"), "a stored file is not asked twice").toHaveCount(0);
-    const again = startRequest(page);
+    const again = startRequest(page, "« Vérifier à nouveau » starts the stored file with its stored type");
     await page.getByTestId("duplicate-choice").getByRole("button").click();
     await again;
     await expect(page.getByTestId("check-kind-question"), "the stored type is not asked again").toHaveCount(0);

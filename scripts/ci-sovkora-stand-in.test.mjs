@@ -74,4 +74,15 @@ describe("the journeys' start script", () => {
     expect(script).toContain("export AI_API_URL=http://127.0.0.1:4010");
     expect(standIn).toBeLessThan(script.indexOf("next start"));
   });
+  // A stand-in that died or never listened made every check fail with no word of why: its output is kept and its port answers first.
+  it("keeps the stand-in's output, shows it on a failure, and waits for its port before the app is built", () => {
+    const line = script.split("\n").find((l) => l.includes("node scripts/ci-sovkora-stand-in.mjs"));
+    expect(line).toContain("> sovkora-stand-in.log 2>&1");
+    const trap = script.indexOf("trap 'tail -100 web-visual.log sovkora-stand-in.log");
+    expect(trap).toBeGreaterThan(-1);
+    expect(trap).toBeLessThan(script.indexOf(line));
+    const ready = script.indexOf('curl -sf "$AI_API_URL/api/v1/studios/installations"');
+    expect(ready).toBeGreaterThan(script.indexOf(line));
+    expect(ready).toBeLessThan(script.indexOf("pnpm --filter @verikora/web build"));
+  });
 });

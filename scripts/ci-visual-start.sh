@@ -11,9 +11,14 @@ export DATABASE_URL="postgresql://ci:ci-only-password@postgres:5432/ci"
 export AUTH_SESSION_SECRET=ci-only-session-secret-0123456789abcdef
 export AI_API_KEY=oz_ci_only_not_a_key
 export PORT=3000
+# A failure shows the last lines of the app and of the stand-in (a missing log is said by tail and passed over).
+trap 'tail -100 web-visual.log sovkora-stand-in.log || true' ERR
 # The CI holds no Sovkora key: the analyses are answered by a local stand-in that replays the recorded run (scripts/ci-sovkora-stand-in.mjs), never a real key.
+# Its output is kept, and the app is built only once its port answers: a stand-in that never listened is a red here, not refused checks later.
 export AI_API_URL=http://127.0.0.1:4010
-(nohup node scripts/ci-sovkora-stand-in.mjs 4010 > /dev/null 2>&1 &)
+(nohup node scripts/ci-sovkora-stand-in.mjs 4010 > sovkora-stand-in.log 2>&1 &)
+for _ in $(seq 1 30); do curl -sf "$AI_API_URL/api/v1/studios/installations" >/dev/null && break; sleep 1; done
+curl -sf "$AI_API_URL/api/v1/studios/installations" >/dev/null
 # The date the console writes as « today »: one day for every capture, whatever day the job runs (lib/display-now.ts; the baselines were drawn on it).
 export APP_VISUAL_NOW=2026-10-30T12:00:00Z
 APP_REPORT_SIGNING_KEY="$(node -e 'process.stdout.write(require("crypto").generateKeyPairSync("ed25519").privateKey.export({type:"pkcs8",format:"der"}).toString("base64"))')"
@@ -22,7 +27,6 @@ pnpm --filter @verikora/web build
 export NODE_ENV=production
 # The app's declared public origin (landingRedirect requires it in production: never read from the request's Host).
 export APP_PUBLIC_URL=http://localhost:3000
-trap 'tail -100 web-visual.log || true' ERR
 (cd apps/web && nohup npx next start -p 3000 > ../../web-visual.log 2>&1 &)
 for _ in $(seq 1 90); do curl -sf http://localhost:3000/api/healthz >/dev/null && break; sleep 1; done
 curl -sf http://localhost:3000/api/healthz >/dev/null

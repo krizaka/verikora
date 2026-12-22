@@ -42,6 +42,12 @@ describe("the journey catalogue of Verikora", () => {
   it("upgrade-from-home waits for the page to be hydrated before it clicks", () => {
     waitsForHydration("upgrade-from-home");
   });
+  // An in-app navigation keeps <html> and its `data-motion="ready"`: a second wait there would pass at once and prove nothing.
+  it("upgrade-from-home waits for hydration once, on the page it loads, never after an in-app navigation", () => {
+    const source = readFileSync(new URL("upgrade-from-home.journey.mjs", DIR), "utf8");
+    expect(source.match(/await whenHydrated\(page\)/g)).toHaveLength(1);
+    expect(source.indexOf("await whenHydrated(page)")).toBeLessThan(source.indexOf('getByTestId("credits")'));
+  });
   it("invoice-by-role waits for the page to be hydrated before it drops", () => {
     waitsForHydration("invoice-by-role");
   });
@@ -67,6 +73,12 @@ describe("the journey catalogue of Verikora", () => {
   it("start-a-check listens for the start request at the click that names the document, not before the drop", () => {
     const source = readFileSync(new URL("start-a-check.journey.mjs", DIR), "utf8");
     const named = source.slice(source.indexOf("Eric names the document"));
-    expect(named.indexOf("startRequest(page)")).toBeGreaterThan(named.indexOf("check-kind-question"));
+    expect(named.indexOf("startRequest(page")).toBeGreaterThan(named.indexOf("check-kind-question"));
+  });
+  // krizaka-internal#7664: naming « Bail » sent no start (three lease jurisdictions offered); a missing start says so, not a bare timeout.
+  it("start-a-check names the cause when the start request never comes", () => {
+    const source = readFileSync(new URL("start-a-check.journey.mjs", DIR), "utf8");
+    expect(source).toContain("krizaka-internal#7664");
+    expect(source).not.toMatch(/startRequest\(page\)/);
   });
 });
