@@ -22,7 +22,12 @@ describe("the lockfile holds no package below its patched version", () => {
   for (const name of ["ws", "cross-spawn", "minimatch"]) {
     it(`${name}: every copy the overrides cover is at or above its first patched version`, () => {
       expect(versionsOf(lock, name).length).toBeGreaterThan(0);
-      expect(belowFloor(lock, floors.filter((f) => f.name === name))).toEqual([]);
+      expect(
+        belowFloor(
+          lock,
+          floors.filter((f) => f.name === name),
+        ),
+      ).toEqual([]);
     });
   }
 
@@ -33,12 +38,16 @@ describe("the lockfile holds no package below its patched version", () => {
 
   it("flags a copy below its floor, on every major the override covers", () => {
     const old = fixture(["ws", "8.22.0"], ["cross-spawn", "6.0.5"], ["minimatch", "10.0.3"], ["minimatch", "9.0.5"]);
-    expect(belowFloor(old, floors)).toEqual([
-      { name: "ws", version: "8.22.0", floor: "8.23.0" },
-      { name: "cross-spawn", version: "6.0.5", floor: "7.1.1" },
-      { name: "minimatch", version: "10.0.3", floor: "11.0.7" },
-      { name: "minimatch", version: "9.0.5", floor: "11.0.7" },
-    ]);
+    const found = belowFloor(old, floors);
+    expect(found).toHaveLength(4);
+    expect(found).toEqual(
+      expect.arrayContaining([
+        { name: "ws", version: "8.22.0", floor: "8.23.0" },
+        { name: "cross-spawn", version: "6.0.5", floor: "7.1.1" },
+        { name: "minimatch", version: "10.0.3", floor: "11.0.7" },
+        { name: "minimatch", version: "9.0.5", floor: "11.0.7" },
+      ]),
+    );
   });
 
   it("leaves a copy outside every override range alone, and accepts a patched one", () => {
