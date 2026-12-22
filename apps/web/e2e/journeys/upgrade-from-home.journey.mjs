@@ -29,6 +29,11 @@ test("Eric reaches the plans from the home in one step and starts the checkout o
 
   // The plans were reached by an in-app navigation: the page stayed hydrated, so its buttons answer once they are shown.
   await expect(page.getByTestId("plan-document"), "the one-document plan can be bought").toBeVisible();
+  await expect(page.getByTestId("plan-agency"), "Agency is not on sale: no button for it").toHaveCount(0);
+  await expect(
+    page.locator('[data-soon="agency"]').getByRole("button"),
+    "Agency shows « soon », with no button",
+  ).toHaveCount(0);
   await page.getByTestId("plan-document").click();
   await page.waitForURL(hosted, { timeout: 30_000 });
   expect(asked, "the checkout asked for the plan on sale").toEqual({ kind: "document" });
