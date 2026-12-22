@@ -448,7 +448,6 @@
         "DATE_UNREADABLE": "une date écrite sur la page n'a pas pu être lue comme un jour",
         "MIXED_CURRENCIES": "deux devises apparaissent sur la page"
       },
-      "decimalSeparator": ",",
       "readingLabels": {
         "subtotal": "sous-total",
         "total": "total",

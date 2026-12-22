@@ -91,8 +91,8 @@ function bringIntoView(id: string, viewer: HTMLElement | null, textShown: boolea
 
 /** The reading of the document failed: the code's message, and for a reading the check refused, the failed check named (which amount, which rule). */
 function ExtractionFailed({ doc }: Readonly<{ doc: Pick<DocumentViewData, "extractionError" | "textSource"> }>) {
-  const { say } = useSay();
-  const line = readingRefusalLine(doc.textSource?.reading, say);
+  const { say, locale } = useSay();
+  const line = readingRefusalLine(doc.textSource?.reading, say, locale);
   return (
     <Alert tone="danger">
       {say(`errors.${doc.extractionError ?? "UNREADABLE_FILE"}`)}

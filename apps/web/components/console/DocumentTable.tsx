@@ -63,7 +63,7 @@ function documentColumns(
           </span>
           {d.readingRefused ? (
             <span className="text-xs text-fg-warning" data-testid="reading-refused">
-              {readingRefusalLine(d.readingRefused, say)}
+              {readingRefusalLine(d.readingRefused, say, locale)}
             </span>
           ) : null}
         </span>

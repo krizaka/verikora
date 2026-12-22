@@ -10,7 +10,7 @@ const refused = (reason: string) => ({ verdict: "refused" as const, reason, labe
 
 describe("readingRefusalLine", () => {
   it("names the catalogue entry of a known failed check", () => {
-    expect(readingRefusalLine(refused("AMOUNTS_MISSING"), say)).toContain("document.readingRefused");
+    expect(readingRefusalLine(refused("AMOUNTS_MISSING"), say, "en")).toContain("document.readingRefused");
   });
 
   it.each([
@@ -23,12 +23,25 @@ describe("readingRefusalLine", () => {
 
   it("reads a code the catalogue does not know as the reader not being sure, never a missing key", () => {
     const keys: string[] = [];
-    readingRefusalLine(refused("SOMETHING_OLD"), (k) => (keys.push(k), k));
+    readingRefusalLine(refused("SOMETHING_OLD"), (k) => (keys.push(k), k), "en");
     expect(keys).toContain("document.readingChecks.LOW_CONFIDENCE");
     expect(keys).not.toContain("document.readingChecks.SOMETHING_OLD");
   });
 
+  it.each([
+    ["en", "51.49", "57.49"],
+    ["fr", "51,49", "57,49"],
+  ])("writes the amounts in the %s number format", (locale, found, expected) => {
+    const vars: Record<string, string | number>[] = [];
+    readingRefusalLine(
+      { ...refused("TOTALS_DO_NOT_ADD"), found: 5149, expected: 5749 },
+      (_k, v) => (vars.push(v ?? {}), ""),
+      locale,
+    );
+    expect(vars[0]).toMatchObject({ found, expected });
+  });
+
   it("says nothing for a trusted reading", () => {
-    expect(readingRefusalLine({ ...refused("X"), verdict: "trusted" }, say)).toBeNull();
+    expect(readingRefusalLine({ ...refused("X"), verdict: "trusted" }, say, "en")).toBeNull();
   });
 });

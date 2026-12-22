@@ -1,5 +1,5 @@
 import { localDay } from "@krizaka/intl";
-import type { DocumentKind, PhotoOrigin, TextSource } from "@verikora/core";
+import { type DocumentKind, type PhotoOrigin, READING_VERDICT, type TextSource } from "@verikora/core";
 
 import { inspectUpload, kindFromNature, type StoragePolicy, storeDocument } from "./documents";
 import { HttpError, refuse } from "./http";
@@ -173,7 +173,7 @@ async function readCleaned(
       },
     );
     // The reading check (VER-019): a reading that fails it is never analysed and never kept as text; the document is flagged for a human.
-    if (read.source.reading?.verdict === "refused") {
+    if (read.source.reading?.verdict === READING_VERDICT.refused) {
       throw new ReadingRefused(read.source);
     }
     // The file kept carries the recognised words, invisible, where they sit on each photo: a finding's passage is lit on the photo

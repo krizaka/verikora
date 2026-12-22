@@ -1,3 +1,5 @@
+import { READING_VERDICT } from "@verikora/core";
+
 import type { OcrEngine, OcrRules, OcrWord, PhotoOrigin, ReadingDecision, TextSource, VisionReader } from "./port";
 import { readingFinding } from "./reading-check";
 
@@ -36,13 +38,13 @@ export async function readPhotoText(
   );
   const reading: ReadingDecision = finding
     ? {
-        verdict: "refused",
+        verdict: READING_VERDICT.refused,
         reason: finding.code,
         label: finding.label,
         found: finding.found,
         expected: finding.expected,
       }
-    : { verdict: "trusted", reason: null, label: null, found: null, expected: null };
+    : { verdict: READING_VERDICT.trusted, reason: null, label: null, found: null, expected: null };
   return { ...read, source: { ...read.source, reading } };
 }
 

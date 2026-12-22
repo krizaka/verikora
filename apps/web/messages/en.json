@@ -448,7 +448,6 @@
         "DATE_UNREADABLE": "a date written on the page could not be read as a day",
         "MIXED_CURRENCIES": "two currencies appear on the page"
       },
-      "decimalSeparator": ".",
       "readingLabels": {
         "subtotal": "subtotal",
         "total": "total",

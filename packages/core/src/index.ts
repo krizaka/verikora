@@ -440,8 +440,9 @@ export const SEEDED_INPUTS = { seeded: "true" } as const;
 export const isSeededCheck = (check: Pick<Analysis, "inputs">): boolean => check.inputs.seeded === SEEDED_INPUTS.seeded;
 
 /** The reading check's decision on a document read from an image: kept with it, never the image. Amounts are in cents. */
+export const READING_VERDICT = { trusted: "trusted", refused: "refused" } as const;
 export const readingDecision = z.object({
-  verdict: z.enum(["trusted", "refused"]),
+  verdict: z.enum([READING_VERDICT.trusted, READING_VERDICT.refused]),
   reason: z.string().nullable(),
   label: z.enum(["subtotal", "total", "tax"]).nullable(),
   found: z.number().int().nullable(),

@@ -1,4 +1,4 @@
-import { formatOfMime, TEXT_SOURCE } from "@verikora/core";
+import { formatOfMime, READING_VERDICT, TEXT_SOURCE } from "@verikora/core";
 
 import type { AmountRules, KindReadingRules, OcrRules, ReadingDecision, TextSource } from "./port";
 
@@ -224,7 +224,7 @@ export function readingFinding(
     return null;
   }
   const recorded = doc.source?.reading;
-  if (recorded?.verdict === "refused") {
+  if (recorded?.verdict === READING_VERDICT.refused) {
     // The decision taken when the page was read stands: it is never lifted by reading the text again.
     return failed(failureOf(recorded.reason), recorded.label, recorded.found, recorded.expected);
   }

@@ -16,6 +16,7 @@ import {
   type DocumentSummary,
   type ExtractionStatus,
   landlordSignals,
+  READING_VERDICT,
   type ReadingDecision,
   type Signal,
   type StorageKind,
@@ -124,7 +125,7 @@ function summary(row: DocumentRow): DocumentSummary {
     hasText: row.has_text,
     status: documentStatus(row.statuses ?? []),
     extraction: row.extraction,
-    readingRefused: row.reading?.verdict === "refused" ? row.reading : null,
+    readingRefused: row.reading?.verdict === READING_VERDICT.refused ? row.reading : null,
     createdAt: row.created_at.toISOString(),
   };
 }
