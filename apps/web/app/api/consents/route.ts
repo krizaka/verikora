@@ -26,7 +26,7 @@ export function POST(req: Request) {
       `${asking.key}@${asking.version}`,
     );
     return Response.json({ key, granted: true }, { status: 201 });
-  });
+  }, req);
 }
 
 /** Withdraws a consent: the flow that requires it can no longer be started. */
@@ -36,5 +36,5 @@ export function DELETE(req: Request) {
     const { key } = await readJson(req, body);
     await revokeConsent({ id: session.account.id, email: session.account.email }, key, req.headers);
     return new Response(null, { status: 204 });
-  });
+  }, req);
 }

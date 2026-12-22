@@ -19,7 +19,7 @@ export function GET(req: Request) {
       { applications: await listApplicantFiles(session.account.id, new Date()) },
       { headers: { "Cache-Control": "private, no-store" } },
     );
-  });
+  }, req);
 }
 
 /** Asks an applicant for their documents. Returns the link ONCE (only its hash is kept): the manager hands it over; no document goes by e-mail. */
@@ -37,5 +37,5 @@ export function POST(req: Request) {
       req.headers,
     );
     return Response.json(made, { status: 201, headers: { "Cache-Control": "no-store" } });
-  });
+  }, req);
 }

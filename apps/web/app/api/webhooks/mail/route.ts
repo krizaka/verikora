@@ -31,5 +31,5 @@ export function POST(req: Request) {
         `Mail webhook refused: ${result.error}`,
       );
     return Response.json({ ok: true, action: result.action });
-  });
+  }, req);
 }

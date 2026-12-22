@@ -9,5 +9,5 @@ export function GET(req: Request) {
   return handle(async () => {
     await requireAdmin(req);
     return Response.json({ users: await listUsers() });
-  });
+  }, req);
 }

@@ -18,5 +18,5 @@ export function GET(req: Request) {
         "X-Content-Type-Options": "nosniff",
       },
     });
-  });
+  }, req);
 }

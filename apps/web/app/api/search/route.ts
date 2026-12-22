@@ -11,5 +11,5 @@ export function GET(req: Request) {
     await limit("search", req, session.account.id);
     const q = new URL(req.url).searchParams.get("q") ?? "";
     return Response.json({ hits: await search(session.account.id, q) });
-  });
+  }, req);
 }

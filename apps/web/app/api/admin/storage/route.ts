@@ -32,7 +32,7 @@ export const GET = (req: Request) =>
       ),
       { headers: { "Cache-Control": "private, no-store" } },
     );
-  });
+  }, req);
 
 /** Adds a provider (a draft), tests it at once and audits it; the answer carries no secret. */
 export const POST = (req: Request) =>
@@ -41,4 +41,4 @@ export const POST = (req: Request) =>
     const input = await readJson(req, createProviderInput);
     const { service } = managedProviders(providers);
     return Response.json({ provider: await addProvider(service, actorOf(session.account), input) }, { status: 201 });
-  });
+  }, req);

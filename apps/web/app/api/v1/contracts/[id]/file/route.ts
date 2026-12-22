@@ -19,5 +19,5 @@ export function GET(req: Request, { params }: { params: Promise<{ id: string }> 
         "cache-control": "private, no-store",
       },
     });
-  });
+  }, req);
 }

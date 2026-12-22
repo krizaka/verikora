@@ -17,7 +17,7 @@ export function GET(req: Request, { params }: Params) {
   return handle(async () => {
     const session = await requireSession(req);
     return Response.json({ bundle: await leaseBundle(session.account.id, (await params).id) });
-  });
+  }, req);
 }
 
 /** `{ documentId, role: "annex" | "building-rules" }`: attaches that document to this lease. */
@@ -36,7 +36,7 @@ export function POST(req: Request, { params }: Params) {
       headers: req.headers,
     });
     return Response.json({ bundle: await leaseBundle(session.account.id, id) });
-  });
+  }, req);
 }
 
 /** `{ documentId }`: takes that annex out of this lease. */
@@ -55,5 +55,5 @@ export function DELETE(req: Request, { params }: Params) {
       headers: req.headers,
     });
     return Response.json({ bundle: await leaseBundle(session.account.id, id) });
-  });
+  }, req);
 }

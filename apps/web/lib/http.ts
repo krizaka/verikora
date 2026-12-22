@@ -34,18 +34,15 @@ export const requestIdOf = (req: Request): string => {
   return /^[\w.-]{8,64}$/.test(sent) ? sent : randomUUID();
 };
 
-/** The refusal of a request that has an id, in the log: the line a person quotes the id against. */
-function logRefusal(requestId: string | null, error: HttpError, code: string): void {
-  if (requestId) {
-    logWarn(`api: request ${requestId} refused ${error.status} ${code}: ${error.message}`);
-  }
+/** The refusal of a request, in the log: the line a person quotes the id against. */
+function logRefusal(requestId: string, error: HttpError, code: string): void {
+  logWarn(`api: request ${requestId} refused ${error.status} ${code}: ${error.message}`);
 }
 
-/** Runs a route handler: an HttpError becomes its JSON answer; anything else is a 500 that leaks nothing. With the request, every error carries its request id (body, header and log line). */
-export async function handle(run: () => Promise<Response>, req?: Request): Promise<Response> {
-  const requestId = req ? requestIdOf(req) : null;
-  const ids = requestId ? { requestId } : {};
-  const idHeader: Record<string, string> = requestId ? { "X-Request-Id": requestId } : {};
+/** Runs a route handler: an HttpError becomes its JSON answer; anything else is a 500 that leaks nothing. The request is required: every error carries its request id (body, header and log line). */
+export async function handle(run: () => Promise<Response>, req: Request): Promise<Response> {
+  const requestId = requestIdOf(req);
+  const idHeader = { "X-Request-Id": requestId };
   try {
     return await run();
   } catch (error) {
@@ -54,13 +51,13 @@ export async function handle(run: () => Promise<Response>, req?: Request): Promi
       const code = codeOf(error, "");
       logRefusal(requestId, error, code);
       return Response.json(
-        { error: error.message, ...error.body, ...ids },
+        { error: error.message, ...error.body, requestId },
         { status: error.status, headers: { ...error.headers, ...idHeader, ...(code ? { "X-Error-Code": code } : {}) } },
       );
     }
-    logError(requestId ? `api: unexpected error (request ${requestId})` : "api: unexpected error", error);
+    logError(`api: unexpected error (request ${requestId})`, error);
     return Response.json(
-      { error: "Something went wrong", code: "INTERNAL", ...ids },
+      { error: "Something went wrong", code: "INTERNAL", requestId },
       { status: 500, headers: idHeader },
     );
   }

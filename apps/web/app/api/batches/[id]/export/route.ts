@@ -39,5 +39,5 @@ export function GET(req: Request, { params }: { params: Promise<{ id: string }> 
         "content-disposition": `attachment; filename="lot-${id.slice(0, 8)}.csv"`,
       },
     });
-  });
+  }, req);
 }

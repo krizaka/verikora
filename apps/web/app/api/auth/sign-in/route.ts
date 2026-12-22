@@ -36,5 +36,5 @@ export function POST(req: Request) {
       return Response.json({ account: signedIn, token }, { headers: { "Cache-Control": "no-store" } });
     (await cookies()).set(verikoraSessionCookie(token, expires));
     return Response.json({ account: signedIn });
-  });
+  }, req);
 }

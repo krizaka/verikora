@@ -13,7 +13,7 @@ export const GET = (req: Request) =>
       { incidents: await incidentRegister() },
       { headers: { "Cache-Control": "private, no-store" } },
     );
-  });
+  }, req);
 
 /** Opens an incident (audited). */
 export const POST = (req: Request) =>
@@ -22,4 +22,4 @@ export const POST = (req: Request) =>
     const input = await readJson(req, openIncidentInput);
     const incident = await openIncident(session.account, input, req.headers);
     return Response.json({ incident }, { status: 201 });
-  });
+  }, req);

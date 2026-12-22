@@ -9,7 +9,7 @@ export function POST(req: Request, { params }: { params: Promise<{ id: string }>
   return handle(async () => {
     const session = await requireAdmin(req);
     return Response.json(await setShowcase(session.account, (await params).id, true, req.headers));
-  });
+  }, req);
 }
 
 /** Withdraws it. */
@@ -17,5 +17,5 @@ export function DELETE(req: Request, { params }: { params: Promise<{ id: string 
   return handle(async () => {
     const session = await requireAdmin(req);
     return Response.json(await setShowcase(session.account, (await params).id, false, req.headers));
-  });
+  }, req);
 }

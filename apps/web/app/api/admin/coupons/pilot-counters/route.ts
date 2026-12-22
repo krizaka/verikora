@@ -9,4 +9,4 @@ export const GET = (req: Request) =>
   handle(async () => {
     await requireAdmin(req);
     return Response.json({ codes: await pilotCounters() }, { headers: { "Cache-Control": "private, no-store" } });
-  });
+  }, req);

@@ -9,5 +9,5 @@ export function POST(req: Request) {
     await revokeSession(requestSessionToken(req.headers));
     (await cookies()).delete(SESSION_COOKIE);
     return new Response(null, { status: 204 });
-  });
+  }, req);
 }

@@ -31,7 +31,7 @@ export const GET = (req: Request, { params }: Ctx) =>
       ),
     );
     return Response.json({ partner, rows }, { headers: { "Cache-Control": "private, no-store" } });
-  });
+  }, req);
 
 /** Archives, restores or erases a partner (erasing blanks the name and the e-mail and keeps the aggregates: the redemptions are accounting records). */
 export const POST = (req: Request, { params }: Ctx) =>
@@ -43,4 +43,4 @@ export const POST = (req: Request, { params }: Ctx) =>
     const partners = coupons.admin.partners;
     const run = { archive: partners.archive, restore: partners.restore, erase: partners.erase }[action];
     return Response.json({ partner: await guarded(() => transaction((tx) => run(tx, actor, id))) });
-  });
+  }, req);

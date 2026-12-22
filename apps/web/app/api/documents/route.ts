@@ -26,7 +26,7 @@ export function GET(req: Request) {
   return handle(async () => {
     const session = await requireSession(req);
     return Response.json({ documents: await listDocuments(session.account.id) });
-  });
+  }, req);
 }
 
 type Stores = Awaited<ReturnType<typeof storesOf>>;

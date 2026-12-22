@@ -32,5 +32,5 @@ export function GET(req: Request, { params }: { params: Promise<{ id: string }> 
         "X-Content-Type-Options": "nosniff",
       },
     });
-  });
+  }, req);
 }

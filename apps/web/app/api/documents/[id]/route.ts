@@ -29,7 +29,7 @@ export function GET(req: Request, { params }: Params) {
         ...(await documentStorage(session.account.id, id, (await storesOf(session.account.id)).describe)),
       },
     });
-  });
+  }, req);
 }
 
 /** Starts an Sovkora run on the document: `{ studio: "compliance-check", jurisdiction, asOf? }` or `{ studio: "document-authenticity", expectedIssuer? }`. */
@@ -51,7 +51,7 @@ export function POST(req: Request, { params }: Params) {
       headers: req.headers,
     });
     return Response.json({ analysis }, { status: 202 });
-  });
+  }, req);
 }
 
 /** Renames the document (`{ name }`): the title its library shows (krizaka-internal#4135). */
@@ -76,5 +76,5 @@ export function DELETE(req: Request, { params }: Params) {
       headers: req.headers,
     });
     return new Response(null, { status: 204 });
-  });
+  }, req);
 }

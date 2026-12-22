@@ -28,5 +28,5 @@ export function POST(req: Request) {
     return Response.json(
       await previewBatch(session.account.id, text, files, await settingsFor(session.account.id), new Date()),
     );
-  });
+  }, req);
 }

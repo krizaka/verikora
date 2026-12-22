@@ -40,5 +40,5 @@ export function POST(req: Request) {
         headers: req.headers,
       });
     return Response.json(answer, { status: created ? 201 : 200 });
-  });
+  }, req);
 }

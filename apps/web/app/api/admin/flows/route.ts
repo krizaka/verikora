@@ -12,7 +12,7 @@ export function GET(req: Request) {
   return handle(async () => {
     await requireAdmin(req);
     return Response.json({ flows: await listAdminFlows() });
-  });
+  }, req);
 }
 
 /** Creates a flow with its first draft. */
@@ -30,5 +30,5 @@ export function POST(req: Request) {
       req.headers,
     );
     return Response.json(created, { status: 201 });
-  });
+  }, req);
 }

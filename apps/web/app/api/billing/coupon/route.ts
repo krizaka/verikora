@@ -60,5 +60,5 @@ export function POST(req: Request) {
       },
       { headers: { "Cache-Control": "private, no-store" } },
     );
-  });
+  }, req);
 }

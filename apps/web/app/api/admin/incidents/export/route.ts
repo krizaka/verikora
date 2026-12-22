@@ -19,4 +19,4 @@ export const GET = (req: Request) =>
         "Cache-Control": "private, no-store",
       },
     });
-  });
+  }, req);

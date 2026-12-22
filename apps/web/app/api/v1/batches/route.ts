@@ -32,5 +32,5 @@ export function POST(req: Request) {
       headers: req.headers,
     });
     return Response.json({ batch }, { status: 201 });
-  });
+  }, req);
 }

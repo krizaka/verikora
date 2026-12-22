@@ -20,7 +20,7 @@ export const flowAdminRoute =
         throw refuse(404, "NOT_FOUND", "No such flow");
       }
       return Response.json(await work({ id: session.account.id, email: session.account.email }, id, req));
-    });
+    }, req);
 
 /** The route that puts an account in a status (suspend, restore): an administrator, the account's id, the new status. */
 export const userStatusRoute =
@@ -29,4 +29,4 @@ export const userStatusRoute =
     handle(async () => {
       const session = await requireAdmin(req);
       return Response.json({ user: await setUserStatus(session.account, (await params).id, status, req.headers) });
-    });
+    }, req);

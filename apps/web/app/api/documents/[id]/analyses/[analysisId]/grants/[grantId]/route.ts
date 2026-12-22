@@ -23,5 +23,5 @@ export function DELETE(
       headers: req.headers,
     });
     return new Response(null, { status: 204 });
-  });
+  }, req);
 }

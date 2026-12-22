@@ -25,5 +25,5 @@ export function POST(req: Request) {
       `${env().APP_PUBLIC_URL}/${locale}/app/settings/securite?email=${result === "CHANGED" ? "changed" : "invalid"}`,
       303,
     );
-  });
+  }, req);
 }

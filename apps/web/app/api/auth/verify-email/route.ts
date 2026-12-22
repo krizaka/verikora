@@ -49,5 +49,5 @@ export function POST(req: Request) {
       `${env().APP_PUBLIC_URL}/${locale}/sign-in?${result === "VERIFIED" ? "verified=1" : "verify=invalid"}`,
       303,
     );
-  });
+  }, req);
 }

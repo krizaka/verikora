@@ -58,5 +58,5 @@ export function POST(req: Request) {
     };
     const view = await act();
     return Response.json({ screening: view }, { headers: { "Cache-Control": "private, no-store" } });
-  });
+  }, req);
 }

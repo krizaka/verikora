@@ -17,5 +17,5 @@ export function POST(req: Request, { params }: { params: Promise<{ id: string }>
     return Response.json({
       user: await setUserPlan(session.account, (await params).id, plan, appEnvironment(), req.headers),
     });
-  });
+  }, req);
 }

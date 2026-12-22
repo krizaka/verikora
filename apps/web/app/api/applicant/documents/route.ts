@@ -57,5 +57,5 @@ export function POST(req: Request) {
       req.headers,
     );
     return Response.json(made, { status: 201, headers: { "Cache-Control": "private, no-store" } });
-  });
+  }, req);
 }

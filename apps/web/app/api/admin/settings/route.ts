@@ -17,7 +17,7 @@ const scope = z.object({
 const asRef = ({ scope: s, id }: z.infer<typeof scope>): ScopeRef => ({ scope: s, id: s === SCOPE.global ? "" : id });
 
 /** The administration's own errors: a refused value, setting or scope answers with its code, never a 500. */
-async function run(fn: () => Promise<Response>) {
+async function run(req: Request, fn: () => Promise<Response>) {
   return handle(async () => {
     try {
       return await fn();
@@ -26,12 +26,12 @@ async function run(fn: () => Promise<Response>) {
       if (refusal) throw refusal;
       throw error;
     }
-  });
+  }, req);
 }
 
 /** What is set at a scope, what applies there (with where it comes from), and what can be set. ADMIN role and allowed address only. */
 export const GET = (req: Request) =>
-  run(async () => {
+  run(req, async () => {
     await requireAdmin(req);
     const url = new URL(req.url);
     const ref = asRef(
@@ -56,7 +56,7 @@ export const GET = (req: Request) =>
 
 const change = scope.extend({ key: z.string().max(80), value: z.unknown() });
 export const PUT = (req: Request) =>
-  run(async () => {
+  run(req, async () => {
     const session = await requireAdmin(req);
     const input = await readJson(req, change);
     await appSettings().set(
@@ -70,7 +70,7 @@ export const PUT = (req: Request) =>
   });
 
 export const DELETE = (req: Request) =>
-  run(async () => {
+  run(req, async () => {
     const session = await requireAdmin(req);
     const input = await readJson(req, scope.extend({ key: z.string().max(80) }));
     await appSettings().reset(

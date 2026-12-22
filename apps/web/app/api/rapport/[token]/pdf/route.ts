@@ -28,5 +28,5 @@ export function GET(req: Request, ctx: { params: Promise<{ token: string }> }) {
         "X-Robots-Tag": "noindex",
       },
     });
-  });
+  }, req);
 }

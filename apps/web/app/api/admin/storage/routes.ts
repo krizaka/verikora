@@ -18,7 +18,7 @@ export const movePauseRoute = (paused: boolean) => (req: Request) =>
       throw refuse(503, "STORAGE_VAULT_MISSING", "Storing credentials is not available on this deployment");
     }
     return Response.json({ move: await guarded(() => setMovePaused(deps, actorOf(session.account), paused)) });
-  });
+  }, req);
 
 /** An admin route that acts on one provider of the path, audited: its answer is the action's result, under `key` when given. */
 export const providerActionRoute =
@@ -30,4 +30,4 @@ export const providerActionRoute =
       const { service } = managedProviders(providers);
       const result = await guarded(() => act(service, actorOf(session.account), id));
       return Response.json(key ? { [key]: result } : result);
-    });
+    }, req);
