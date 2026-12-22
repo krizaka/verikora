@@ -62,6 +62,23 @@ describe("the reading check of a document read from an image", () => {
     expect(check(wrong, ocr())).toBe(READING_FAILURE.taxNotRateOfBase);
   });
 
+  it("holds a tax to its rate within the kind's tolerance (data): 1.25 cents off is refused at one cent, trusted at two", () => {
+    // $50.00 × 9.975 % = $4.9875: a QST read as $5.00 is 1.25 cents off its rate; the total ($57.50) adds up to the cent.
+    const offByMoreThanACent = RECEIPT.replace("$4.99", "$5.00").replace("$57.49", "$57.50");
+    const invoice = VERIKORA_OCR_RULES.kinds.invoice!;
+    const twoCents = {
+      ...VERIKORA_OCR_RULES,
+      kinds: { invoice: { ...invoice, amounts: { ...invoice.amounts!, toleranceCents: 2 } } },
+    };
+    expect(check(offByMoreThanACent, ocr())).toBe(READING_FAILURE.taxNotRateOfBase);
+    expect(
+      readingProblem(
+        { text: offByMoreThanACent, source: ocr(), mimeType: "application/pdf", kind: "invoice" },
+        twoCents,
+      ),
+    ).toBeNull();
+  });
+
   it("reads two taxes written on one line (« TPS 5 % : 50,00 $ TVQ 9,975 % : 99,75 $ ») and trusts amounts that add up", () => {
     const invoice =
       "Sous-total : 1 000,00 $\nTPS 5 % : 50,00 $ TVQ 9,975 % : 99,75 $\nTotal : 1 149,75 $ and more words";
@@ -174,6 +191,38 @@ describe("a Québec invoice carries its tax registration numbers: they are not a
   it("still refuses the same invoice when the TPS amount was lost", () => {
     const lost = QC_INVOICE(ONE_LINE).replace("TPS 5 % 50,00\nTVQ 9,975 % 99,75", "TVQ 9,975 % 99,75\nTPS 5 %");
     expect(check(lost, ocr())).toBe(READING_FAILURE.amountsMissing);
+  });
+
+  // The other forms a Canadian or Québec invoice prints: two tax names on one registration line, or the label above its number.
+  const TWO_TAXES_ON_ONE_LINE = [
+    "GST/HST No. 123456789 RT0001",
+    "GST/HST # 123456789RT0001",
+    "TPS/TVQ : 123456789RT0001 1234567890TQ0001",
+    "TPS/TVH no : 123456789 RT0001",
+  ];
+  const LABEL_ABOVE_ITS_NUMBER = [
+    ["TPS :", "123456789 RT0001"],
+    ["No d'inscription TPS :", "123456789 RT0001"],
+    ["TPS # :", "123456789 RT0001"],
+  ];
+
+  it.each(TWO_TAXES_ON_ONE_LINE)("trusts a correct invoice whose registration line names two taxes: « %s »", (line) => {
+    expect(check(QC_INVOICE([line]), ocr())).toBeNull();
+  });
+
+  it.each(LABEL_ABOVE_ITS_NUMBER)(
+    "trusts a correct invoice whose registration label stands above its number: « %s » then « %s »",
+    (label, number) => {
+      expect(check(QC_INVOICE([label, number]), ocr())).toBeNull();
+    },
+  );
+
+  it("still refuses the invoice whose TPS amount was lost, whatever form its registration takes", () => {
+    const forms = [...TWO_TAXES_ON_ONE_LINE.map((line) => [line]), ...LABEL_ABOVE_ITS_NUMBER];
+    for (const registrations of forms) {
+      const lost = QC_INVOICE(registrations).replace("TPS 5 % 50,00\nTVQ 9,975 % 99,75", "TVQ 9,975 % 99,75\nTPS 5 %");
+      expect(check(lost, ocr()), registrations.join(" / ")).toBe(READING_FAILURE.amountsMissing);
+    }
   });
 
   it("splits a line of several taxes on the kind's own tax labels (one source, in the data)", () => {

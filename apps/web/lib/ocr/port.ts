@@ -44,12 +44,15 @@ export interface VisionReader {
 
 /** What a document kind that carries amounts is held to: the labels that name them and how far the sum may drift (cents). */
 export interface AmountRules {
+  /** How far, in cents, the sum may drift from the total and a tax from its stated rate of the subtotal (the rounding of a tax line). */
   toleranceCents: number;
   labels: { subtotal: RegExp; total: RegExp; tax: RegExp };
   /** Where a line carrying several taxes is cut (a global look-ahead on the kind's tax names): one row per tax. */
   rowStart: RegExp;
-  /** A line that names a tax but holds no amount (« No TPS : 123456789 RT0001 », a registration number): never an amount row. */
+  /** A line that names a tax but holds no amount (« GST/HST No. 123456789 RT0001 »): never an amount row. Tested on the whole line, before it is cut. */
   notAnAmount: RegExp;
+  /** A line that is a registration number alone (« 123456789 RT0001 »): the tax label with no figure above it introduces it, and is no amount row. */
+  registration: RegExp;
 }
 
 /** The reading check of one document kind, as DATA: a kind with nothing here gets only the general checks (text, confidence). */

@@ -47,9 +47,12 @@ const cents = (raw: string): number => {
   return Number.parseInt(digits, 10);
 };
 
+const nextFilled = (lines: readonly string[], at: number): string | undefined =>
+  lines.slice(at + 1).find((l) => l.trim() !== "");
+
 /** The amount a label stands for: the first figure on its own line, else on the next non-empty line (a column read apart). */
 function valueOf(lines: readonly string[], at: number): number | null {
-  for (const line of [lines[at], lines.slice(at + 1).find((l) => l.trim() !== "")]) {
+  for (const line of [lines[at], nextFilled(lines, at)]) {
     const found = line?.match(AMOUNT)?.[0];
     if (found) {
       return cents(found);
@@ -69,31 +72,59 @@ interface Labelled {
 const rowsOfLine = (line: string, rowStart: RegExp): string[] =>
   [...line.matchAll(rowStart)].length > 1 ? line.split(rowStart).filter((part) => part.trim() !== "") : [line];
 
-function labelled(text: string, { labels, rowStart, notAnAmount }: AmountRules): Labelled[] {
-  const lines = text.split("\n").flatMap((line) => rowsOfLine(line, rowStart));
-  const out: Labelled[] = [];
-  lines.forEach((line, at) => {
-    const kind = (Object.keys(labels) as AmountLabel[]).find((k) => labels[k].test(line));
+/**
+ * A line about a tax registration, never an amount: it names one (« GST/HST No. 123456789 RT0001 »), or it is a tax label with no
+ * figure whose next line is the number alone (« TPS : » then « 123456789 RT0001 »). Judged on the whole line, before it is cut.
+ */
+function aboutRegistration(line: string, next: string | undefined, rules: AmountRules): boolean {
+  if (rules.notAnAmount.test(line)) {
+    return true;
+  }
+  return rules.labels.tax.test(line) && !AMOUNT.test(line) && next !== undefined && rules.registration.test(next);
+}
+
+interface Row {
+  text: string;
+  /** False for a registration line: kept whole, so a label above it never reads past it to another figure. */
+  canHoldAmount: boolean;
+}
+
+/** The page's lines as rows, one per tax where a line carries several; a line about a registration stays whole. */
+function rowsOf(text: string, rules: AmountRules): Row[] {
+  const lines = text.split("\n");
+  return lines.flatMap((line, at): Row[] =>
+    aboutRegistration(line, nextFilled(lines, at), rules)
+      ? [{ text: line, canHoldAmount: false }]
+      : rowsOfLine(line, rules.rowStart).map((part) => ({ text: part, canHoldAmount: true })),
+  );
+}
+
+function labelled(text: string, rules: AmountRules): Labelled[] {
+  const rows = rowsOf(text, rules);
+  const lines = rows.map((row) => row.text);
+  const kinds = Object.keys(rules.labels) as AmountLabel[];
+  return rows.flatMap(({ text: line, canHoldAmount }, at) => {
+    const kind = kinds.find((k) => rules.labels[k].test(line));
     // « Total » inside « Subtotal » is the subtotal; a long sentence that merely says « tax » is prose, not a figure line.
-    if (kind && line.trim().length <= 60 && !notAnAmount.test(line)) {
-      const pct = line.match(/(\d[\d.,]{0,8}) ?%/)?.[1];
-      out.push({ kind, value: valueOf(lines, at), rate: pct ? Number(pct.replace(",", ".")) : null });
+    if (!canHoldAmount || !kind || line.trim().length > 60) {
+      return [];
     }
+    const pct = line.match(/(\d[\d.,]{0,8}) ?%/)?.[1];
+    return [{ kind, value: valueOf(lines, at), rate: pct ? Number(pct.replace(",", ".")) : null }];
   });
-  return out;
 }
 
 /** The figure a tax label's rate gives on the subtotal, to the cent (rate in thousandths of a percent, so no float). */
 const taxByRate = (row: Labelled, subtotal: number): number =>
   Math.round((subtotal * Math.round(row.rate! * 1000)) / 100_000);
 
-/** A tax whose label states a rate: its figure is that rate of the subtotal to the cent. */
-function taxOffItsRate(row: Labelled, subtotal: number): boolean {
+/** A tax whose label states a rate: its figure is that rate of the subtotal, within the kind's tolerance (cents). */
+function taxOffItsRate(row: Labelled, subtotal: number, toleranceCents: number): boolean {
   if (row.kind !== LABEL_TAX || row.rate === null || row.value === null) {
     return false;
   }
   const scale = 100_000;
-  return Math.abs(subtotal * Math.round(row.rate * 1000) - row.value * scale) > scale;
+  return Math.abs(subtotal * Math.round(row.rate * 1000) - row.value * scale) > toleranceCents * scale;
 }
 
 function arithmeticFinding(text: string, rules: AmountRules): ReadingFinding | null {
@@ -111,7 +142,7 @@ function arithmeticFinding(text: string, rules: AmountRules): ReadingFinding | n
   if (subtotal === undefined || total === undefined) {
     return null;
   }
-  const off = rows.find((r) => taxOffItsRate(r, subtotal));
+  const off = rows.find((r) => taxOffItsRate(r, subtotal, rules.toleranceCents));
   if (off) {
     return failed(READING_FAILURE.taxNotRateOfBase, LABEL_TAX, off.value, taxByRate(off, subtotal));
   }
