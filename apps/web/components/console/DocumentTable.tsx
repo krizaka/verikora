@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { useSay } from "@/lib/i18n-client";
 import { pluralKey } from "@/lib/plural";
+import { readingRefusalLine } from "@/lib/reading-line";
 import { PAGE_SIZES, pageOf, pageSizeOf, parseList, sortOf, sortParam, TABLE_DEFAULTS } from "@/lib/table-state";
 import { KIND } from "@/lib/workspace/decl";
 
@@ -60,6 +61,11 @@ function documentColumns(
             {d.pages ? ` · ${say("library.pages", { count: d.pages })}` : ""}
             {!d.hasText ? ` · ${say("library.noText")}` : ""}
           </span>
+          {d.readingRefused ? (
+            <span className="text-xs text-fg-warning" data-testid="reading-refused">
+              {readingRefusalLine(d.readingRefused, say, locale)}
+            </span>
+          ) : null}
         </span>
       ),
     },

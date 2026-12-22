@@ -80,6 +80,8 @@ const CASES = [
   ["authenticity with nothing found", NO_SIGNALS] as const,
 ];
 
+type NoteInputPhoto = Extract<NoteInput, { kind: "compliance" }>["textSource"];
+
 describe("the closing note", () => {
   it("every rules pack with a recorded report is covered", () => {
     expect(new Set(FIXTURES.map((f) => f.report.rulesetId))).toEqual(new Set(PACKS_WITH_NOTES));
@@ -178,6 +180,27 @@ describe("the closing note", () => {
   it.each(LANGS)("%s: a pack still waiting for a lawyer's review says it", (lang) => {
     const f = FIXTURES.find((x) => x.report.reviewStatus)!;
     expect(buildNote(compliance(f), lang).reviewPending).not.toBeNull();
+  });
+
+  it.each(LANGS)("%s: a document read from a photo says a misread digit can change the result", (lang) => {
+    const input = (textSource: NoteInputPhoto) =>
+      buildNote(
+        {
+          kind: NOTE_KIND.compliance,
+          rulesetId: "qc-residential-lease",
+          asOf: "2026-10-22",
+          findings: [{ ruleId: "QC-LEASE-001", severity: SEVERITY.blocking, verdict: VERDICT.pass }],
+          textSource,
+        },
+        lang,
+      ).notChecked.items.join(" ");
+    const sentence =
+      lang === "fr"
+        ? "chiffre mal lu sur la photo peut changer le résultat"
+        : "digit misread on the photo can change the result";
+    expect(input({ kind: "ocr", confidence: 91, lowConfidence: false })).toContain(sentence);
+    expect(input({ kind: "vision" })).toContain(sentence);
+    expect(input(null)).not.toContain(sentence);
   });
 
   it.each(LANGS)("%s: the date of the rules is written in full", (lang) => {

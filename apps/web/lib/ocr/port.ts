@@ -40,12 +40,37 @@ export interface VisionReader {
   read(images: readonly Uint8Array[], languages: readonly string[]): Promise<VisionResult | null>;
 }
 
+/** What a document kind that carries amounts is held to: the labels that name them and how far the sum may drift (cents). */
+export interface AmountRules {
+  /** How far, in cents, the sum may drift from the total and a tax from its stated rate of the subtotal (the rounding of a tax line). */
+  toleranceCents: number;
+  labels: { subtotal: RegExp; total: RegExp; tax: RegExp };
+  /** Where a line carrying several taxes is cut (a global look-ahead on the kind's tax names): one row per tax. */
+  rowStart: RegExp;
+  /** A line that names a tax but holds no amount (« GST/HST No. 123456789 RT0001 »): never an amount row. Tested on the whole line, before it is cut. */
+  notAnAmount: RegExp;
+  /** A line that is a registration number alone (« 123456789 RT0001 »): the tax label with no figure above it introduces it, and is no amount row. */
+  registration: RegExp;
+}
+
+/** The reading check of one document kind, as DATA: a kind with nothing here gets only the general checks (text, confidence). */
+export interface KindReadingRules {
+  /** The kind carries amounts that must be found and add up; null: it does not, however a « Taxes » line reads. */
+  amounts: AmountRules | null;
+  /** The kind's data names an issue and a due date: a date written but unreadable refuses the reading. */
+  dates: boolean;
+  /** The kind's amounts are in one currency: two currencies named on the page refuse the reading. */
+  oneCurrency: boolean;
+}
+
 /** The rules, as DATA (lib/ocr/rules.ts). */
 export interface OcrRules {
   languages: readonly string[];
   /** Below this confidence (or fewer characters than `minChars`) the local reading is not trusted. */
   minConfidence: number;
   minChars: number;
+  /** Per document kind (the kinds of the product); a kind absent, or not known yet, is held to the general checks only. */
+  kinds: Readonly<Record<string, KindReadingRules>>;
 }
 
 /** Where a document's text came from, kept with the document and shown wherever it is shown (« Ce document », the closing note). */
@@ -57,6 +82,15 @@ export interface PhotoOrigin {
   hadGps: boolean;
 }
 
+/** The reading check's decision on a photo, kept with the document (amounts in cents). The wire contract is core's `readingDecision`. */
+export interface ReadingDecision {
+  verdict: "trusted" | "refused";
+  reason: string | null;
+  label: "subtotal" | "total" | "tax" | null;
+  found: number | null;
+  expected: number | null;
+}
+
 export type TextSource =
   | {
       kind: "ocr";
@@ -65,6 +99,7 @@ export type TextSource =
       photos: number;
       lowConfidence: boolean;
       origin: PhotoOrigin | null;
+      reading?: ReadingDecision;
     }
   | {
       kind: "vision";
@@ -74,6 +109,7 @@ export type TextSource =
       localConfidence: number;
       photos: number;
       origin: PhotoOrigin | null;
+      reading?: ReadingDecision;
     };
 
 export class OcrError extends Error {

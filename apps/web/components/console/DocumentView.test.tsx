@@ -301,6 +301,38 @@ describe("the document on DetailLayout (the UX review's Y5)", () => {
     expect(render(document([check({ jurisdiction: "QC" })]), "document")).not.toContain('data-testid="document-text"');
   });
 
+  it("the report of a document read from an image says so in its header: « Lu sur une photo » / « Read from a photo »; a PDF's does not", () => {
+    const ocr = { kind: "ocr", engine: "tesseract", confidence: 90, photos: 1, lowConfidence: false, origin: null };
+    const photo = document([check({ jurisdiction: "QC" })], { textSource: ocr });
+    expect(readable(render(photo))).toContain("Lu sur une photo");
+    expect(readable(render(photo, "rapport", "en"))).toContain("Read from a photo");
+    expect(readable(render(document([check({ jurisdiction: "QC" })])))).not.toContain("Lu sur une photo");
+  });
+
+  it("a reading the check refused says why in the retake message, with the failed check named (which amount, which rule)", () => {
+    const reading = { verdict: "refused", reason: "TOTALS_DO_NOT_ADD", label: "total", found: 5149, expected: 5749 };
+    const ocr = {
+      kind: "ocr",
+      engine: "tesseract",
+      confidence: 78,
+      photos: 1,
+      lowConfidence: false,
+      origin: null,
+      reading,
+    };
+    const refused = document([], {
+      status: "stored",
+      extraction: "failed",
+      extractionError: "PHOTO_NOT_READ",
+      hasText: false,
+      textSource: ocr,
+    });
+    const text = readable(render(refused));
+    expect(text).toContain(fr.console.errors.PHOTO_NOT_READ);
+    expect(text).toContain("total lu 51,49");
+    expect(text).toContain("font 57,49");
+  });
+
   it("a recorded report whose text holds a markdown link, an image or HTML shows them as text, never as a link, an image or markup (krizaka-internal#4997)", () => {
     const base = check({ jurisdiction: "QC" });
     const [first, second] = base.report.findings;

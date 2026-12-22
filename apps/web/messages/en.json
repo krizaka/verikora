@@ -434,6 +434,25 @@
     },
     "document": {
       "reading": "Verikora is reading the document…",
+      "readFromPhoto": "Read from a photo",
+      "readFromPhotoModel": "Read from a photo, by Sovkora's model",
+      "readingRefused": "Not read with certainty: {check}",
+      "readingChecks": {
+        "TOO_LITTLE_TEXT": "too little text was read",
+        "LOW_CONFIDENCE": "the reader itself was not sure of the text",
+        "AMOUNTS_MISSING": "the amount of « {label} » was not found",
+        "TOTALS_DO_NOT_ADD": "the amounts do not add up: total read {found}, subtotal and taxes make {expected}",
+        "TAX_NOT_RATE_OF_BASE": "the tax read {found} is not its rate of the subtotal ({expected})",
+        "DUE_BEFORE_ISSUE": "the due date is before the issue date",
+        "ISSUED_AFTER_UPLOAD": "the issue date is after the day of the upload",
+        "DATE_UNREADABLE": "a date written on the page could not be read as a day",
+        "MIXED_CURRENCIES": "two currencies appear on the page"
+      },
+      "readingLabels": {
+        "subtotal": "subtotal",
+        "total": "total",
+        "tax": "tax"
+      },
       "back": "Library",
       "details": "Details",
       "file": "File",
@@ -899,6 +918,8 @@
       "PHOTO_GLARE": "A glare hides part of this page. Move away from the light or the window, tilt the page a little, and take it again.",
       "PHOTO_CUT_OFF": "The page is cut off by the edge of the photo. Take it again with the whole page in view.",
       "PHOTO_TOO_SLOW": "This photo took too long to prepare. Take it again at a lower resolution (or send fewer photos at once).",
+      "PHOTO_TOO_SMALL": "The page is too small in the picture to be read. Take the whole page, closer, or send the PDF.",
+      "PHOTO_NOT_READ": "Part of the document could not be read with certainty (for example the amounts). We do not report on an uncertain reading. Send the PDF or a screenshot, or retake the photo flat, well lit, with the whole page in the frame.",
       "OCR_FAILED": "The text of this photo could not be read. Take it again, well lit and flat.",
       "PHOTO_AUTHENTICITY": "This document comes from photos: its authenticity cannot be judged from a file.",
       "DEFAULT_COLLECTION": "The default collection cannot be deleted. Make another collection the default first.",

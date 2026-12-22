@@ -131,12 +131,12 @@ describe.runIf(enabled)("photos become one document", () => {
     expect(reads).toBe(0);
   });
 
-  it("a low reading is flagged; with a model available it reads instead and is marked with its run", async () => {
-    const low = await storePhotos(owner, [await file("low.jpg", 1)], "auto", { deps: deps(engine(35)) });
-    expect((await getDocument(owner, low.summary.id)).textSource).toMatchObject({
-      kind: "ocr",
-      lowConfidence: true,
-      confidence: 35,
+  it("a low reading is refused (PHOTO_NOT_READ, never kept as text); with a model available it reads instead and is marked with its run", async () => {
+    await expect(
+      storePhotos(owner, [await file("low.jpg", 1)], "auto", { deps: deps(engine(35)) }),
+    ).rejects.toMatchObject({
+      status: 422,
+      body: { code: "PHOTO_NOT_READ", reading: { verdict: "refused", reason: "LOW_CONFIDENCE" } },
     });
     const vision: VisionReader = { read: async () => ({ text: LEASE, runId: "run-vision-1", model: "llava" }) };
     const viaModel = await storePhotos(owner, [await file("dark.jpg", -1)], "auto", { deps: deps(engine(35), vision) });

@@ -31,6 +31,8 @@ export interface ImageRules {
   minPageShare: number;
   /** The page finder for a rendered page (a phone screenshot of a document), tried before the photo crop (lib/images/page-finder.ts). */
   pageFinder: PageFinderRules;
+  /** A page found inside a larger frame is read only when its shorter side has at least this many pixels (else PHOTO_TOO_SMALL: take it closer). */
+  minCroppedSide: number;
   /** The gate: when a photo is too blurred, glared or cut off to be read (lib/images/quality.ts). */
   quality: QualityRules;
 }
