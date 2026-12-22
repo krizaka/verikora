@@ -20,5 +20,4 @@ export const VERIKORA_OCR_RULES: OcrRules = {
   minConfidence: 70,
   minChars: 40,
   kinds: { invoice: MONEY_DOCUMENT },
-  unnamedKind: MONEY_DOCUMENT,
 };

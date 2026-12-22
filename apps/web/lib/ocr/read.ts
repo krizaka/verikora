@@ -17,7 +17,7 @@ export async function readPhotoText(
     origin?: PhotoOrigin | null;
     /** The upload day (`YYYY-MM-DD`), for the issue date that cannot be after it; none: that check is skipped. */
     today?: string;
-    /** The document kind the upload names (`lease`, `invoice`…); none (« auto », not known yet): the general checks and the lost-amounts check. */
+    /** The document kind the upload names (`lease`, `invoice`…); none (« auto », not known yet): the general checks only. */
     kind?: string | null;
     /** What the text turns out to be, asked only when the upload names no kind (« auto »); null: still not known. */
     kindOf?: (text: string) => string | null;

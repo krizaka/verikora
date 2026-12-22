@@ -702,7 +702,11 @@ export async function finishExtraction(args: {
   } catch (error) {
     const code = failureCode(error);
     // The page only says « unreadable »: the cause (a worker failure, a value the database refused) is read here, by document id (krizaka-internal#4028).
-    logError(`document ${id}: extraction failed as ${code}`, error);
+    // A refused reading carries the photo's origin (device, software, day): its code and decision are logged, never the object.
+    logError(
+      `document ${id}: extraction failed as ${code}`,
+      error instanceof ReadingRefused ? (error.source.reading ?? null) : error,
+    );
     // A reading the check refused keeps its decision (the failed check named, never the image): the workspace lists the document for a human.
     await query(
       "UPDATE documents SET extraction = 'failed', extraction_error = $3, extraction_at = now(), text_source = COALESCE($4, text_source) WHERE owner_id = $1 AND id = $2 AND extraction IN ('queued', 'running')",

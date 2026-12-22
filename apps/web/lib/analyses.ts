@@ -7,6 +7,7 @@ import {
   COMPLIANCE_MAX_CHARS,
   type ComplianceReport,
   DATED_LEASE_RULESET,
+  type DocumentKind,
   type ExtractionStatus,
   fromRunStatus,
   isExtracting,
@@ -73,7 +74,7 @@ function studioRuleset(ruleset: string | undefined): Record<string, string> {
 
 export function runInputs(
   request: StartAnalysis,
-  doc: { mimeType: string; text: string; content: Buffer; textSource?: TextSource | null },
+  doc: { mimeType: string; text: string; content: Buffer; textSource?: TextSource | null; kind?: string | null },
   today = new Date(),
 ): Record<string, string> {
   if (request.studio === "compliance-check") {
@@ -83,7 +84,7 @@ export function runInputs(
     // The reading gate (ADR VER-019): a text read from an image that fails its check is never given to the rules, so no « absent » is
     // reported about a page that was not read.
     const unread = readingProblem(
-      { text: doc.text, source: doc.textSource, mimeType: doc.mimeType },
+      { text: doc.text, source: doc.textSource, mimeType: doc.mimeType, kind: doc.kind },
       VERIKORA_OCR_RULES,
     );
     if (unread) {
@@ -157,8 +158,9 @@ export async function startAnalysis(
     extraction: ExtractionStatus;
     extraction_error: string | null;
     text_source: TextSource | null;
+    kind: DocumentKind;
   }>(
-    "SELECT mime_type, text, content, storage, object_key, screening_id, extraction, extraction_error, text_source FROM documents WHERE owner_id = $1 AND id = $2",
+    "SELECT mime_type, text, content, storage, object_key, screening_id, extraction, extraction_error, text_source, kind FROM documents WHERE owner_id = $1 AND id = $2",
     [ownerId, documentId],
   );
   if (!doc) {
@@ -194,7 +196,13 @@ export async function startAnalysis(
   }
   // The text is validated first (NO_TEXT, TEXT_TOO_LONG); only then the kind: a kind with no ruleset in force is said so, and the
   // lease's rules are never the fallback for it (ADR-089).
-  const inputs = runInputs(request, { mimeType: doc.mime_type, text: doc.text, content, textSource: doc.text_source });
+  const inputs = runInputs(request, {
+    mimeType: doc.mime_type,
+    text: doc.text,
+    content,
+    textSource: doc.text_source,
+    kind: doc.kind,
+  });
   if (
     request.studio === "compliance-check" &&
     !request.ruleset &&

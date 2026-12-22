@@ -25,9 +25,20 @@ describe("an image-only invoice is never checked on a guess (krizaka-internal#41
   it("stops with TEXT_NOT_READ when the amounts of a photo were lost, instead of reporting « taxes absent »", () => {
     const text =
       "Runway AI receipt\nDate paid: Nov 14, 2026\nSubtotal\nQST (9.975%)\nGST (5%)\nTotal USD\nThank you for your business";
-    expect(() => runInputs(request, { ...base, text, textSource: photo })).toThrow(
+    expect(() => runInputs(request, { ...base, text, textSource: photo, kind: "invoice" })).toThrow(
       expect.objectContaining({ body: expect.objectContaining({ code: "TEXT_NOT_READ" }) }),
     );
+  });
+
+  it("lets a trusted lease photo with a short « Taxes » line and no amount reach the rules: the gate uses the document's kind", () => {
+    const text =
+      "Bail residentiel\nLe locataire paie le loyer le premier du mois.\nTaxes\nSignature du locateur et du locataire";
+    const trusted = {
+      ...photo,
+      reading: { verdict: "trusted", reason: null, label: null, found: null, expected: null },
+    } as const;
+    expect(runInputs(request, { ...base, text, textSource: trusted, kind: "lease" })).toMatchObject({ document: text });
+    expect(runInputs(request, { ...base, text, textSource: trusted })).toMatchObject({ document: text });
   });
 
   it("stops with TEXT_NOT_READ on a PDF with a few stray characters and no real text layer", () => {
