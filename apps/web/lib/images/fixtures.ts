@@ -47,7 +47,8 @@ export async function photoOfPage(
 /** The text of the fictional invoice the screenshot twin shows (nothing here is a real document). */
 export const INVOICE_LINES = [
   "FACTURE F-2026-0042",
-  "Fournisseur Exemple inc., 123 rue Exemple, Montréal",
+  // No « inc., »: the CI's font draws that point so close to the comma that the engine drops it; what counts here is the words and figures.
+  "Fournisseur Exemple, 123 rue Exemple, Montréal",
   "Date : 2026-03-15",
   "Sous-total : 1 000,00 $",
   "TPS 5 % : 50,00 $   TVQ 9,975 % : 99,75 $",
@@ -73,7 +74,7 @@ export async function screenshotOfInvoice(format: "png" | "webp" = "png"): Promi
   const font = `font-family="Helvetica, Arial, DejaVu Sans, sans-serif"`;
   const lines = INVOICE_LINES.map(
     (l, i) =>
-      `<text x="${pageLeft + 40}" y="${pageTop + 110 + i * 140}" ${font} font-size="44" fill="#111">${l.replaceAll("&", "&amp;")}</text>`,
+      `<text x="${pageLeft + 40}" y="${pageTop + 110 + i * 140}" ${font} font-size="40" fill="#111">${l.replaceAll("&", "&amp;")}</text>`,
   ).join("");
   const svg = Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +

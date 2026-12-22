@@ -54,11 +54,17 @@ export function libraryViewHref(path: string, view: ViewState): string {
 const STATE_STATUS: Record<ResultState, DocumentStatus> = { to_review: "attention" };
 
 /** Keeps the documents that match the kind, the status and the result asked for (the tags are filtered in SQL). */
-export function applyFilters<T extends { kind: string; status: string }>(docs: readonly T[], view: ViewState): T[] {
+export function applyFilters<T extends { kind: string; status: string; readingRefused?: unknown }>(
+  docs: readonly T[],
+  view: ViewState,
+): T[] {
   return docs.filter(
     (d) =>
       (!view.kind || d.kind === view.kind) &&
       (!view.status || d.status === view.status) &&
-      (!view.state || d.status === STATE_STATUS[view.state]),
+      (!view.state || d.status === STATE_STATUS[view.state] || isReadingRefused(d)),
   );
 }
+
+/** A document whose reading failed its check (VER-019) waits for a human: it is listed with « À regarder » whatever its status. */
+const isReadingRefused = (d: { readingRefused?: unknown }): boolean => d.readingRefused != null;

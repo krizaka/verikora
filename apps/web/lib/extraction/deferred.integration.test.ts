@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { startAnalysis } from "../analyses";
 import { migrate, query } from "../db";
 import { getDocument, listDocuments, storeDocument } from "../documents";
+import { ReadingRefused } from "../reading-refused";
 import { textPdf } from "../test-pdf";
 
 /** The text is read after the upload answered (verikora#21). Against a real PostgreSQL (skipped without DATABASE_IT=1 and DATABASE_URL). */
@@ -41,6 +42,29 @@ describe.runIf(enabled)("a deferred upload (202 Accepted)", () => {
     expect((await listDocuments(owner))[0]!.extraction).toBe("done");
   });
 
+  it("a trusted lease photo with a short « Taxes » line and no amount is not refused TEXT_NOT_READ: the gate reads the row's kind", async () => {
+    const owner = await account();
+    const { summary } = await storeDocument(owner, file, textPdf([...LEASE, "z"]), "lease", undefined, undefined, {
+      defer: true,
+    });
+    const text = [...LEASE, "Taxes", "Signature du locateur et du locataire"].join("\n");
+    const source = { kind: "ocr", engine: "tesseract", confidence: 90, photos: 1, lowConfidence: false, origin: null };
+    await query("UPDATE documents SET extraction = 'done', text = $2, text_source = $3 WHERE id = $1", [
+      summary.id,
+      text,
+      JSON.stringify({
+        ...source,
+        reading: { verdict: "trusted", reason: null, label: null, found: null, expected: null },
+      }),
+    ]);
+    // Whatever stops the run after the gate (no engine in this test), it is not the reading gate.
+    const outcome = await startAnalysis(owner, summary.id, COMPLIANCE).then(
+      () => null,
+      (error: { body?: { code?: string } }) => error.body?.code ?? null,
+    );
+    expect(outcome).not.toBe("TEXT_NOT_READ");
+  });
+
   it("a check waits for the text: 409 EXTRACTING while it is read", async () => {
     const owner = await account();
     const { summary } = await storeDocument(owner, file, textPdf([...LEASE, "x"]), "lease", undefined, undefined, {
@@ -72,6 +96,49 @@ describe.runIf(enabled)("a deferred upload (202 Accepted)", () => {
     expect(again.duplicate).toBe(false);
     await again.finish!();
     expect((await getDocument(owner, first.summary.id)).extraction).toBe("done");
+  });
+
+  it("keeps a refused reading on the row as « not read » with its decision, and lists it in the review list with the failed check", async () => {
+    const owner = await account();
+    const source = {
+      kind: "ocr" as const,
+      engine: "tesseract",
+      confidence: 78,
+      photos: 1,
+      lowConfidence: false,
+      origin: null,
+      reading: {
+        verdict: "refused" as const,
+        reason: "AMOUNTS_MISSING",
+        label: "subtotal" as const,
+        found: null,
+        expected: null,
+      },
+    };
+    const { summary, finish } = await storeDocument(
+      owner,
+      file,
+      textPdf([...LEASE, "refused"]),
+      "lease",
+      undefined,
+      async () => {
+        throw new ReadingRefused(source);
+      },
+      { defer: true },
+    );
+    await finish!();
+    expect(await getDocument(owner, summary.id)).toMatchObject({
+      extraction: "failed",
+      extractionError: "PHOTO_NOT_READ",
+      text: "",
+      textSource: { reading: { verdict: "refused", reason: "AMOUNTS_MISSING", label: "subtotal" } },
+    });
+    const listed = (await listDocuments(owner)).find((d) => d.id === summary.id);
+    expect(listed?.readingRefused).toMatchObject({ reason: "AMOUNTS_MISSING", label: "subtotal" });
+    await expect(startAnalysis(owner, summary.id, COMPLIANCE)).rejects.toMatchObject({
+      status: 422,
+      body: { code: "PHOTO_NOT_READ" },
+    });
   });
 
   it("shows a reading that never ended (the process restarted) as failed, never as an endless wait", async () => {

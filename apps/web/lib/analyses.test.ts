@@ -25,14 +25,49 @@ describe("an image-only invoice is never checked on a guess (krizaka-internal#41
   it("stops with TEXT_NOT_READ when the amounts of a photo were lost, instead of reporting « taxes absent »", () => {
     const text =
       "Runway AI receipt\nDate paid: Nov 14, 2026\nSubtotal\nQST (9.975%)\nGST (5%)\nTotal USD\nThank you for your business";
-    expect(() => runInputs(request, { ...base, text, textSource: photo })).toThrow(
+    expect(() => runInputs(request, { ...base, text, textSource: photo, kind: "invoice" })).toThrow(
       expect.objectContaining({ body: expect.objectContaining({ code: "TEXT_NOT_READ" }) }),
     );
+  });
+
+  it("lets a trusted lease photo with a short « Taxes » line and no amount reach the rules: the gate uses the document's kind", () => {
+    const text =
+      "Bail residentiel\nLe locataire paie le loyer le premier du mois.\nTaxes\nSignature du locateur et du locataire";
+    const trusted = {
+      ...photo,
+      reading: { verdict: "trusted", reason: null, label: null, found: null, expected: null },
+    } as const;
+    expect(runInputs(request, { ...base, text, textSource: trusted, kind: "lease" })).toMatchObject({ document: text });
+    expect(runInputs(request, { ...base, text, textSource: trusted })).toMatchObject({ document: text });
   });
 
   it("stops with TEXT_NOT_READ on a PDF with a few stray characters and no real text layer", () => {
     expect(() => runInputs(request, { ...base, text: "1" })).toThrow(
       expect.objectContaining({ body: expect.objectContaining({ code: "TEXT_NOT_READ" }) }),
+    );
+  });
+
+  it("never runs on a reading the check refused when it was read, whatever the text says now", () => {
+    const text =
+      "Runway AI receipt\nDate paid: Nov 14, 2026\nSubtotal $50.00\nQST (9.975%) $4.99\nGST (5%) $2.50\nTotal $57.49 USD";
+    const refused = {
+      ...photo,
+      reading: { verdict: "refused", reason: "ISSUED_AFTER_UPLOAD", label: null, found: null, expected: null },
+    } as const;
+    expect(() => runInputs(request, { ...base, text, textSource: refused })).toThrow(
+      expect.objectContaining({ body: expect.objectContaining({ code: "TEXT_NOT_READ" }) }),
+    );
+  });
+
+  it("does not block a trusted photo reading: its inputs are those of the same text without a photo source", () => {
+    const text =
+      "Runway AI receipt\nDate paid: Nov 14, 2026\nSubtotal $50.00\nQST (9.975%) $4.99\nGST (5%) $2.50\nTotal $57.49 USD";
+    const trusted = {
+      ...photo,
+      reading: { verdict: "trusted", reason: null, label: null, found: null, expected: null },
+    } as const;
+    expect(runInputs(request, { ...base, text, textSource: trusted }, new Date("2026-11-20T12:00:00Z"))).toEqual(
+      runInputs(request, { ...base, text }, new Date("2026-11-20T12:00:00Z")),
     );
   });
 

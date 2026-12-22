@@ -1,7 +1,7 @@
 "use client";
 
 import { Footnotes } from "@krizaka/ui/footnote";
-import { type Audience, checkSteps, type DocumentView, isSeededCheck } from "@verikora/core";
+import { type Audience, checkSteps, type DocumentView, isSeededCheck, TEXT_SOURCE } from "@verikora/core";
 import type { ReactNode } from "react";
 
 import { ClosingNoteView } from "@/components/ClosingNoteView";
@@ -103,6 +103,11 @@ export function DocumentReportTab({
       className="flex min-w-0 flex-col gap-4"
       data-testid="tab-rapport"
     >
+      {doc.textSource ? (
+        <p className="text-sm font-medium text-fg-secondary" data-testid="read-from-photo">
+          {say(doc.textSource.kind === TEXT_SOURCE.vision ? "document.readFromPhotoModel" : "document.readFromPhoto")}
+        </p>
+      ) : null}
       {runningStudio ? (
         <CheckSteps
           steps={checkSteps({ hasText: doc.hasText, analysis: { studio: runningStudio, status: "running" } })}
