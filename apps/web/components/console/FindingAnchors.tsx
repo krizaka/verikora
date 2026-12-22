@@ -11,7 +11,9 @@ export function FindingAnchors({
 }: Readonly<{ findings: readonly FindingAnchor[]; children: ReactNode }>) {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (root.current) anchorFindingCards(root.current, findings);
+    if (root.current) {
+      anchorFindingCards(root.current, findings);
+    }
   });
   return (
     <div ref={root} className="contents">

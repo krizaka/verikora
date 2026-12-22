@@ -16,7 +16,9 @@ export function anchorFindingCards(root: ParentNode, findings: readonly FindingA
   for (const card of root.querySelectorAll<HTMLElement>("li:has(> h4)")) {
     const title = card.querySelector(":scope > h4")?.textContent;
     const at = unclaimed.findIndex((f) => f.title === title);
-    if (at < 0) continue;
+    if (at < 0) {
+      continue;
+    }
     card.id = unclaimed.splice(at, 1)[0]!.id;
     anchored += 1;
   }
