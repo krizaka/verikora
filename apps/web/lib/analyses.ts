@@ -1,6 +1,5 @@
 import { localDay } from "@krizaka/intl";
 import {
-  isExaminable,
   type Analysis,
   AUTHENTICITY_MAX_BYTES,
   type AuthenticityReport,
@@ -10,6 +9,7 @@ import {
   type DocumentKind,
   type ExtractionStatus,
   fromRunStatus,
+  isExaminable,
   isExtracting,
   isOver,
   landlordSignals,
