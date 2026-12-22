@@ -192,6 +192,8 @@ export function CheckView({
   }, [kind]);
   const [rows, dispatch] = useReducer(checkRows, []);
   const dropped = useRef(0);
+  // The type already stored on a file dropped again: « Vérifier à nouveau » starts with it, never asks « Quel document ? ».
+  const stored = useRef(new Map<string, DocumentKind | "auto">());
   const follow = async (id: string, requested: DocumentKind | "auto") => {
     const outcome = await startIfSure(id, requested, jurisdictions, new Date(), undefined, offeredRulesets);
     dispatch({ type: "outcome", id, outcome, requested });
@@ -207,13 +209,16 @@ export function CheckView({
     // The same file already stored: told, then the person chooses; its old report never opens by itself (krizaka-internal#3986).
     dispatch(eventForUpload(document, duplicate));
     if (duplicate) {
+      stored.current.set(document.id, requested);
       return;
     }
     void follow(document.id, requested);
   };
   const recheck = (row: CheckRow) => {
     dispatch({ type: "picked", id: row.id });
-    void follow(row.id, kindRef.current).then(() => router.push(reportHref(locale, { id: row.id, refused: null })));
+    void follow(row.id, stored.current.get(row.id) ?? kindRef.current).then(() =>
+      router.push(reportHref(locale, { id: row.id, refused: null })),
+    );
   };
   const asking = rows.filter((r) => r.stage === "asking");
   const pick = (row: CheckRow, chosen: DocumentKind) => {

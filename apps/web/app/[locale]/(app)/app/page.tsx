@@ -1,3 +1,4 @@
+import { jurisdictionsFor } from "@/lib/check-catalogue";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -73,7 +74,7 @@ export default async function LibraryPage({
       perspective={perspective}
       screening={screeningOffered}
       examples={SAMPLES}
-      jurisdictions={offer.jurisdictions}
+      jurisdictions={jurisdictionsFor(offer.jurisdictions, session?.account.territory ?? null)}
       offeredRulesets={offer.rulesets}
       credits={credits}
     />

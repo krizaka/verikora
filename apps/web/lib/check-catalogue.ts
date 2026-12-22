@@ -66,6 +66,12 @@ export function catalogueOf(
   return authenticity ? [...ordered, authenticity] : ordered;
 }
 
+/** The jurisdictions a check runs under: the account's territory when the flows offer it (a lease starts with exactly one), else everything offered. */
+export function jurisdictionsFor(offered: readonly Jurisdiction[], territory: string | null): readonly Jurisdiction[] {
+  const own = offered.find((j) => j === territory);
+  return own ? [own] : offered;
+}
+
 const plain = (text: string) =>
   text
     .normalize("NFD")
