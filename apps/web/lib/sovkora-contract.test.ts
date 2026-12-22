@@ -9,9 +9,9 @@ import { LEASE_REFS, leaseRefOn } from "../../../scripts/smoke-lease-check.mjs";
 import landlordRecording from "../content/recorded-runs/landlord.json";
 import tenantRecording from "../content/recorded-runs/tenant.json";
 import { runInputs } from "./analyses";
-import { createAnalysisEngine } from "./sovkora";
 import { rulesFor } from "./check-flow";
 import { CHECK_KINDS, rulesetFor } from "./rulesets";
+import { createAnalysisEngine } from "./sovkora";
 import contract from "./sovkora-contract/compliance-check-inputs.json";
 import runSchema from "./sovkora-contract/compliance-check-run.schema.json";
 import { type SchemaNode, schemaViolations } from "./sovkora-contract/schema-check";
@@ -142,7 +142,9 @@ describe("an idempotency key the edge refuses", () => {
   it("a reused key is refused", async () => {
     const answers = async (_url: string, init: RequestInit = {}) => {
       const post = (init.method ?? "GET") === "POST";
-      if (!post) return new Response(JSON.stringify([{ studioKey: "compliance-check" }]), { status: 200 });
+      if (!post) {
+        return new Response(JSON.stringify([{ studioKey: "compliance-check" }]), { status: 200 });
+      }
       return new Response(JSON.stringify({ code: "idempotency_key_reused" }), { status: 422 });
     };
     const engine = createAnalysisEngine({
