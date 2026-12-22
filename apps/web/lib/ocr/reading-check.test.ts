@@ -151,3 +151,43 @@ describe("the check follows the kind of the document (the labels, the tolerance 
     expect(check(RECEIPT.replace("Nov 14, 2026", "Nvo 14, 2026"), ocr())).toBe(READING_FAILURE.dateUnreadable);
   });
 });
+
+describe("a Québec invoice carries its tax registration numbers: they are not amounts", () => {
+  const QC_INVOICE = (registrations: string[]) =>
+    [
+      "Facture de la Boulangerie Démo inc.",
+      "Date : 2026-11-14",
+      "Sous-total 1 000,00",
+      "TPS 5 % 50,00",
+      "TVQ 9,975 % 99,75",
+      ...registrations,
+      "Total 1 149,75",
+    ].join("\n");
+  const ONE_LINE = ["No TPS : 123456789 RT0001", "No TVQ : 1234567890 TQ0001"];
+  const TWO_LINES = ["No TPS :", "123456789 RT0001", "No TVQ :", "1234567890 TQ0001"];
+
+  it("trusts a correct invoice whose registration numbers are on one line each, or on two", () => {
+    expect(check(QC_INVOICE(ONE_LINE), ocr())).toBeNull();
+    expect(check(QC_INVOICE(TWO_LINES), ocr())).toBeNull();
+  });
+
+  it("still refuses the same invoice when the TPS amount was lost", () => {
+    const lost = QC_INVOICE(ONE_LINE).replace("TPS 5 % 50,00\nTVQ 9,975 % 99,75", "TVQ 9,975 % 99,75\nTPS 5 %");
+    expect(check(lost, ocr())).toBe(READING_FAILURE.amountsMissing);
+  });
+
+  it("splits a line of several taxes on the kind's own tax labels (one source, in the data)", () => {
+    const rules = VERIKORA_OCR_RULES.kinds.invoice!.amounts!;
+    const vatRules = {
+      ...VERIKORA_OCR_RULES,
+      kinds: {
+        quote: {
+          ...VERIKORA_OCR_RULES.kinds.invoice!,
+          amounts: { ...rules, rowStart: /(?=\b(?:vat)\b)/gi, labels: { ...rules.labels, tax: /\bvat\b/i } },
+        },
+      },
+    };
+    const text = "Quote for the Demo shop\nSubtotal 100,00\nVAT 10 % 10,00 VAT 5 % 5,00\nTotal 115,00";
+    expect(readingProblem({ text, source: ocr(), mimeType: "application/pdf", kind: "quote" }, vatRules)).toBeNull();
+  });
+});

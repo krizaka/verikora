@@ -46,6 +46,10 @@ export interface VisionReader {
 export interface AmountRules {
   toleranceCents: number;
   labels: { subtotal: RegExp; total: RegExp; tax: RegExp };
+  /** Where a line carrying several taxes is cut (a global look-ahead on the kind's tax names): one row per tax. */
+  rowStart: RegExp;
+  /** A line that names a tax but holds no amount (« No TPS : 123456789 RT0001 », a registration number): never an amount row. */
+  notAnAmount: RegExp;
 }
 
 /** The reading check of one document kind, as DATA: a kind with nothing here gets only the general checks (text, confidence). */

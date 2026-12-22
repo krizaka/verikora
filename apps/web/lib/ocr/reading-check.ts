@@ -65,19 +65,17 @@ interface Labelled {
   rate: number | null;
 }
 
-const TAX_LABEL_AT = /(?=\b(?:tps|tvq|gst|qst|hst|pst|tvh)\b)/gi;
+/** A line that carries several tax labels (« TPS 5 % : 50,00 $ TVQ 9,975 % : 99,75 $ ») is one row per tax, cut where the kind's data says. */
+const rowsOfLine = (line: string, rowStart: RegExp): string[] =>
+  [...line.matchAll(rowStart)].length > 1 ? line.split(rowStart).filter((part) => part.trim() !== "") : [line];
 
-/** A line that carries several tax labels (« TPS 5 % : 50,00 $ TVQ 9,975 % : 99,75 $ ») is one row per tax. */
-const rowsOfLine = (line: string): string[] =>
-  [...line.matchAll(TAX_LABEL_AT)].length > 1 ? line.split(TAX_LABEL_AT).filter((part) => part.trim() !== "") : [line];
-
-function labelled(text: string, labels: AmountRules["labels"]): Labelled[] {
-  const lines = text.split("\n").flatMap(rowsOfLine);
+function labelled(text: string, { labels, rowStart, notAnAmount }: AmountRules): Labelled[] {
+  const lines = text.split("\n").flatMap((line) => rowsOfLine(line, rowStart));
   const out: Labelled[] = [];
   lines.forEach((line, at) => {
     const kind = (Object.keys(labels) as AmountLabel[]).find((k) => labels[k].test(line));
     // « Total » inside « Subtotal » is the subtotal; a long sentence that merely says « tax » is prose, not a figure line.
-    if (kind && line.trim().length <= 60) {
+    if (kind && line.trim().length <= 60 && !notAnAmount.test(line)) {
       const pct = line.match(/(\d[\d.,]{0,8}) ?%/)?.[1];
       out.push({ kind, value: valueOf(lines, at), rate: pct ? Number(pct.replace(",", ".")) : null });
     }
@@ -99,7 +97,7 @@ function taxOffItsRate(row: Labelled, subtotal: number): boolean {
 }
 
 function arithmeticFinding(text: string, rules: AmountRules): ReadingFinding | null {
-  const rows = labelled(text, rules.labels);
+  const rows = labelled(text, rules);
   if (rows.length === 0) {
     return null;
   }
