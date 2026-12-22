@@ -10,8 +10,10 @@ const enabled = process.env.DATABASE_IT === "1" && !!process.env.DATABASE_URL;
 
 /** « schema.table(col, col) » → why no index is wanted; one reason per line. */
 const ALLOWED_WITHOUT_INDEX: Readonly<Record<string, string>> = {
-  "public.documents(document_type)": "two-value lookup column, not an erasure path: measure before indexing (krizaka-internal#7573 out of scope)",
-  "public.documents(retention_policy)": "few distinct policies, not an erasure path: measure before indexing (krizaka-internal#7573 out of scope)",
+  "public.documents(document_type)":
+    "two-value lookup column, not an erasure path: measure before indexing (krizaka-internal#7573 out of scope)",
+  "public.documents(retention_policy)":
+    "few distinct policies, not an erasure path: measure before indexing (krizaka-internal#7573 out of scope)",
 };
 
 const FOREIGN_KEYS_SQL = `

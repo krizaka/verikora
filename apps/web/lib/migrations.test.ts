@@ -48,7 +48,10 @@ describe("the foreign-key index entry (krizaka-internal#7573)", () => {
   const entry = MIGRATIONS.find((m) => m.version.startsWith("0011_"));
 
   it("the index entry is idempotent", () => {
-    const statements = (entry?.sql ?? "").split(";").map((s) => s.trim()).filter(Boolean);
+    const statements = (entry?.sql ?? "")
+      .split(";")
+      .map((s) => s.trim())
+      .filter(Boolean);
     expect(statements.length).toBeGreaterThan(0);
     expect(statements.filter((s) => !/^CREATE INDEX IF NOT EXISTS \w+ ON [\w.]+ \([\w, ]+\)$/.test(s))).toEqual([]);
   });
