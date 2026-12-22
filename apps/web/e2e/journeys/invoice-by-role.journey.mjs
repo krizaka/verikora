@@ -6,7 +6,7 @@ import { videoContextOptions } from "@krizaka/page-audit/journey";
 import { expect, test } from "@playwright/test";
 
 import { DEFAULT_SEED, generateDocument } from "../../../../scripts/demo-documents/index.mjs";
-import { BASE, openAs, SCREENS, setPerspective } from "./session.mjs";
+import { asNewFile, BASE, dropFile, openAs, SCREENS, setPerspective, whenHydrated } from "./session.mjs";
 
 const JOURNEY = JSON.parse(readFileSync(new URL("./journeys.json", import.meta.url), "utf8")).find(
   (j) => j.id === "invoice-by-role",
@@ -14,12 +14,10 @@ const JOURNEY = JSON.parse(readFileSync(new URL("./journeys.json", import.meta.u
 const DESKTOP = SCREENS[0];
 
 async function dropInvoice(page) {
-  await page.waitForLoadState("networkidle"); // the page is hydrated: a file given before would reach no handler
+  await whenHydrated(page); // a file given before the page is hydrated would reach no handler
   const invoice = await generateDocument("facture-2026-01");
-  await page
-    .locator("input[type=file]")
-    .first()
-    .setInputFiles({ name: invoice.filename, mimeType: "application/pdf", buffer: Buffer.from(invoice.bytes) });
+  // The landlord and the tenant journeys drop it on one account: the bytes are new each time, a twin is a duplicate that opens nothing.
+  await dropFile(page, { name: invoice.filename, mimeType: "application/pdf", buffer: asNewFile(invoice.bytes) });
 }
 
 // A drop anywhere on the library: the page's own drop overlay listens on the window, so the files travel as a real drop event.
@@ -43,7 +41,7 @@ const documentIds = async (page) =>
 
 /** Drops an invoice anywhere on the library and returns the id of the document that landed (the one the account did not hold before). */
 async function dropAndFind(page) {
-  await page.waitForLoadState("networkidle");
+  await whenHydrated(page);
   const before = new Set(await documentIds(page));
   await dropInvoiceOnLibrary(page);
   let landed = null;
@@ -93,17 +91,14 @@ test("a landlord drops a Stripe-style USD invoice: it is read and the report hol
   browser,
 }, info) => {
   const page = await openCheckAs(browser, info, "landlord");
-  await page.waitForLoadState("networkidle");
-  await page
-    .locator("input[type=file]")
-    .first()
-    .setInputFiles({
-      name: "invoice-synthetic-usd.pdf",
-      mimeType: "application/pdf",
-      buffer: readFileSync(
-        new URL("../../../../fixtures/stripe-like-invoice/invoice-synthetic-usd.pdf", import.meta.url),
-      ),
-    });
+  await whenHydrated(page);
+  await dropFile(page, {
+    name: "invoice-synthetic-usd.pdf",
+    mimeType: "application/pdf",
+    buffer: asNewFile(
+      readFileSync(new URL("../../../../fixtures/stripe-like-invoice/invoice-synthetic-usd.pdf", import.meta.url)),
+    ),
+  });
   await expect(page, "the report opens").toHaveURL(/\/app\/documents\/[^/]+\/rapport/, { timeout: 60_000 });
   expect(page.url(), "no refusal is carried in the address").not.toContain("refused=");
   await expect(page.getByText(/endommagé|n’est pas un document valide/), "the file is read").toHaveCount(0);

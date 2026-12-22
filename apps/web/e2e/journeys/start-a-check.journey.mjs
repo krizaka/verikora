@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { videoContextOptions } from "@krizaka/page-audit/journey";
 import { expect, test } from "@playwright/test";
 
-import { openAs, SCREENS } from "./session.mjs";
+import { asNewFile, dropFile, openAs, SCREENS, whenHydrated } from "./session.mjs";
 
 const JOURNEY = JSON.parse(readFileSync(new URL("./journeys.json", import.meta.url), "utf8")).find(
   (j) => j.id === "start-a-check",
@@ -75,15 +75,12 @@ for (const screen of SCREENS) {
     } else {
       await expect(flow, "the flow steps are hidden on phone").toBeHidden();
     }
-    // A text the engine cannot place: it asks which document it is.
-    await page
-      .locator("input[type=file]")
-      .first()
-      .setInputFiles({
-        name: "papier.txt",
-        mimeType: "text/plain",
-        buffer: Buffer.from("Un papier sans titre, que Verikora ne reconnaît pas."),
-      });
+    // A text the engine cannot place: it asks which document it is. New for every screen: the same bytes twice are a duplicate, never asked.
+    await dropFile(page, {
+      name: "papier.txt",
+      mimeType: "text/plain",
+      buffer: asNewFile(Buffer.from("Un papier sans titre, que Verikora ne reconnaît pas."), { text: true }),
+    });
 
     const question = page.getByTestId("check-kind-question");
     await expect(question, "« Quel document ? » appears").toBeVisible({ timeout: 30_000 });
@@ -103,11 +100,19 @@ for (const screen of SCREENS) {
   });
 }
 
-/** The request that starts a check: `POST /api/documents/{id}`. */
-const startRequest = (page) =>
-  page.waitForRequest((r) => r.method() === "POST" && /\/api\/documents\/[^/]+$/.test(new URL(r.url()).pathname), {
-    timeout: 30_000,
-  });
+/**
+ * The request that starts a check: `POST /api/documents/{id}`. When it never comes, the failure says what was expected of it (`why`)
+ * and the known cause, not a bare timeout: for Eric the page is given three lease jurisdictions (QC, FR, BE-WAL), so a named « Bail »
+ * is held for the report tab, and « Vérifier à nouveau » follows the page's `?type=`, not the stored type (krizaka-internal#7664).
+ */
+const startRequest = (page, why) =>
+  page
+    .waitForRequest((r) => r.method() === "POST" && /\/api\/documents\/[^/]+$/.test(new URL(r.url()).pathname), {
+      timeout: 30_000,
+    })
+    .catch((error) => {
+      throw new Error(`${why}: no POST /api/documents/{id} within 30 s (krizaka-internal#7664). ${error.message}`);
+    });
 
 // krizaka-internal#3981: naming the document starts the check with no second click, and the same file dropped again is not asked twice.
 for (const locale of ["fr", "en"]) {
@@ -130,10 +135,11 @@ for (const locale of ["fr", "en"]) {
       // A text the engine cannot place, unique per run so it is never a duplicate of an earlier run's file.
       buffer: Buffer.from(`Un papier sans titre ${Date.now()} ${locale}, que Verikora ne reconnaît pas.`),
     };
-    const started = startRequest(page);
-    await page.locator("input[type=file]").first().setInputFiles(paper);
+    await dropFile(page, paper);
     const question = page.getByTestId("check-kind-question");
     await expect(question, "the question is asked for a text nobody recognised").toBeVisible({ timeout: 30_000 });
+    // Listened for from the click that names the document: the request is its consequence, and the wait must not count the drop, the reading of the file and the question before it.
+    const started = startRequest(page, "naming the document starts the check");
     await question.getByRole("radio", { name: locale === "fr" ? /Bail/ : /Lease/ }).click();
     expect((await started).postDataJSON(), "choosing the type sends the start, no second click").toMatchObject({
       studio: "compliance-check",
@@ -144,10 +150,14 @@ for (const locale of ["fr", "en"]) {
       "the report shows the running check, or its result",
     ).toBeVisible({ timeout: 30_000 });
 
-    // The same file again: its type is stored, so the page starts the check without asking.
+    // The same file again: the page says it is already there (krizaka-internal#3986) and asks nothing; « check again » starts it with the stored type.
     await page.goto(`/${locale}/app/check`);
-    const again = startRequest(page);
-    await page.locator("input[type=file]").first().setInputFiles(paper);
+    await whenHydrated(page);
+    await dropFile(page, paper, { duplicate: true });
+    await expect(page.getByTestId("duplicate-choice"), "the page says the file is already stored").toBeVisible();
+    await expect(page.getByTestId("check-kind-question"), "a stored file is not asked twice").toHaveCount(0);
+    const again = startRequest(page, "« Vérifier à nouveau » starts the stored file with its stored type");
+    await page.getByTestId("duplicate-choice").getByRole("button").click();
     await again;
     await expect(page.getByTestId("check-kind-question"), "the stored type is not asked again").toHaveCount(0);
     await page.context().close();
