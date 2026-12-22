@@ -1,4 +1,3 @@
-import { jurisdictionsFor } from "@/lib/check-catalogue";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -9,6 +8,7 @@ import { SAMPLES } from "@/content/recorded-runs/samples.mjs";
 import { pageSession } from "@/lib/access";
 import { listApplicantFiles } from "@/lib/applicant-file";
 import { entitlementOf } from "@/lib/billing";
+import { jurisdictionsFor } from "@/lib/check-catalogue";
 import { listChecks } from "@/lib/checks";
 import { creditsOf } from "@/lib/credits";
 import { query } from "@/lib/db";
