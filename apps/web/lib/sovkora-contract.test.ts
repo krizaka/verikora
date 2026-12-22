@@ -9,6 +9,7 @@ import { LEASE_REFS, leaseRefOn } from "../../../scripts/smoke-lease-check.mjs";
 import landlordRecording from "../content/recorded-runs/landlord.json";
 import tenantRecording from "../content/recorded-runs/tenant.json";
 import { runInputs } from "./analyses";
+import { createAnalysisEngine } from "./sovkora";
 import { rulesFor } from "./check-flow";
 import { CHECK_KINDS, rulesetFor } from "./rulesets";
 import contract from "./sovkora-contract/compliance-check-inputs.json";
@@ -134,5 +135,23 @@ describe.each([
     const report = reportOf("compliance-check", run.outputs as never);
     expect(report).not.toBeNull();
     expect(report).toHaveProperty("findings");
+  });
+});
+
+describe("an idempotency key the edge refuses", () => {
+  it("a reused key is refused", async () => {
+    const answers = (url: string, init: RequestInit = {}) => {
+      const post = (init.method ?? "GET") === "POST";
+      if (!post) return new Response(JSON.stringify([{ studioKey: "compliance-check" }]), { status: 200 });
+      return new Response(JSON.stringify({ code: "idempotency_key_reused" }), { status: 422 });
+    };
+    const engine = createAnalysisEngine({
+      baseUrl: "https://x/edge",
+      apiKey: "oz_t",
+      fetch: answers as unknown as typeof fetch,
+    });
+    await expect(engine.startRun("compliance-check", { document: "Bail" }, "k".repeat(64))).rejects.toMatchObject({
+      status: 422,
+    });
   });
 });

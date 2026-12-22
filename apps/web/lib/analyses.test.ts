@@ -1,7 +1,7 @@
 import { DOCX_MIME } from "@verikora/core";
 import { describe, expect, it } from "vitest";
 
-import { keptInputs, runInputs, searchText } from "./analyses";
+import { keptInputs, runInputs, searchText, startKey } from "./analyses";
 import { checkUpload, documentStatus, needsAttention, safeFilename, titleOf } from "./documents";
 import { normaliseText } from "./pdf-text";
 import { cleanPdf } from "./preflight/fixtures";
@@ -295,5 +295,18 @@ describe("search", () => {
   it("cleans the query", () => {
     expect(normaliseQuery("  dépôt\u0000 garantie ")).toBe("dépôt  garantie");
     expect(normaliseQuery("x".repeat(500))).toHaveLength(200);
+  });
+});
+
+describe("the key of a start", () => {
+  const DOC = "8f6b1c2e-1d2c-4b8a-9a55-0d1e2f3a4b5c";
+  it("a retried start reuses its key and a new run gets a new one", () => {
+    const inputs = { document: "Bail", jurisdiction: "QC" };
+    const first = startKey(DOC, "compliance-check", 0, inputs);
+    expect(startKey(DOC, "compliance-check", 0, { jurisdiction: "QC", document: "Bail" })).toBe(first);
+    expect(startKey(DOC, "compliance-check", 1, inputs)).not.toBe(first);
+    expect(startKey(DOC, "compliance-check", 0, { ...inputs, document: "Bail 2" })).not.toBe(first);
+    expect(startKey(DOC, "document-authenticity", 0, inputs)).not.toBe(first);
+    expect(first).toMatch(/^[0-9a-f]{64}$/);
   });
 });

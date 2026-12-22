@@ -12,7 +12,7 @@ const RUN = {
 };
 
 function fakeEdge(routes: Record<string, (init: RequestInit) => { status: number; body?: unknown }>) {
-  const calls: { method: string; url: string; auth: string | null; body: unknown }[] = [];
+  const calls: { method: string; url: string; auth: string | null; body: unknown; key: string | null }[] = [];
   const fetch = (async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? "GET";
     const path = new URL(url).pathname;
@@ -21,6 +21,7 @@ function fakeEdge(routes: Record<string, (init: RequestInit) => { status: number
       url: path,
       auth: new Headers(init.headers).get("authorization"),
       body: init.body ? JSON.parse(String(init.body)) : undefined,
+      key: new Headers(init.headers).get("idempotency-key"),
     });
     const route = routes[`${method} ${path}`];
     const { status, body } = route ? route(init) : { status: 404 };
@@ -59,6 +60,18 @@ describe("the Sovkora client", () => {
     ]);
     expect(edge.calls.every((c) => c.auth === "Bearer oz_test")).toBe(true);
     expect(edge.calls[2]?.body).toEqual({ inputs: { document: "Bail…", jurisdiction: "FR", asOf: "2026-10-14" } });
+  });
+
+  it("startRun sends the idempotency key", async () => {
+    const edge = fakeEdge({
+      "GET /edge/api/v1/studios/installations": () => ({ status: 200, body: [{ studioKey: "compliance-check" }] }),
+      "POST /edge/api/v1/studios/compliance-check/runs": () => ({ status: 202, body: RUN }),
+    });
+    const client = createAnalysisEngine({ baseUrl: "https://x/edge", apiKey: "oz_t", fetch: edge.fetch });
+    await client.startRun("compliance-check", { document: "Bail" }, "a".repeat(64));
+    const run = edge.calls.find((c) => c.url.endsWith("/runs"));
+    expect(run?.key).toMatch(/^[\x20-\x7e]{1,255}$/);
+    expect(run?.key).toBe("a".repeat(64));
   });
 
   it("does not install a Studio already installed", async () => {

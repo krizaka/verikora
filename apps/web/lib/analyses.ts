@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { localDay } from "@krizaka/intl";
 import {
   type Analysis,
@@ -137,6 +139,18 @@ export function searchText(report: ReturnType<typeof reportOf>): string {
     .join("\n");
 }
 
+/**
+ * The key of one start attempt: the document, the Studio, how many analyses of them exist and a digest of the inputs. A retry before
+ * any row is inserted repeats it (Sovkora answers the run it started); the next real run, after a row, gets a new one; changed inputs
+ * never reuse one (the edge would answer 422). 64 hex characters.
+ */
+export function startKey(documentId: string, studio: string, rows: number, inputs: Record<string, string>): string {
+  const digest = createHash("sha256")
+    .update(JSON.stringify(Object.entries(inputs).sort()))
+    .digest("hex");
+  return createHash("sha256").update(`${documentId}:${studio}:${rows}:${digest}`).digest("hex");
+}
+
 export async function startAnalysis(
   ownerId: string,
   documentId: string,
@@ -210,7 +224,11 @@ export async function startAnalysis(
   ) {
     throw refuse(422, "KIND_NOT_VERIFIED", "This kind of document is not checked against the law yet");
   }
-  const run = await sovkora().startRun(request.studio, inputs);
+  const [{ n }] = (await query<{ n: string }>(
+    "SELECT count(*)::text AS n FROM analyses WHERE document_id = $1 AND studio = $2",
+    [documentId, request.studio],
+  )) as [{ n: string }];
+  const run = await sovkora().startRun(request.studio, inputs, startKey(documentId, request.studio, Number(n), inputs));
   const kept = keptInputs(request, inputs);
   const [row] = await query<AnalysisRow>(
     "INSERT INTO analyses (document_id, studio, status, run_id, blueprint_version, inputs, flow_version_id, billed_via) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *",
