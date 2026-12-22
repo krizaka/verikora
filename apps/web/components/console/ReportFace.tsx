@@ -13,6 +13,7 @@ import { numberFindings, verdictOf } from "@/lib/document-face";
 import { useSay } from "@/lib/i18n-client";
 import { pluralKey } from "@/lib/plural";
 
+import { FindingAnchors } from "./FindingAnchors";
 import { formatDate } from "./format";
 
 /** The note the verdict points to when the rules still await a lawyer's reading: the first footnote of the report (design § 5.3). */
@@ -113,27 +114,29 @@ export function ComplianceReportView({
       data-testid="compliance-report"
       data-tone={v.tone}
     >
-      <AnalysisReport
-        title={say("reportFace.label")}
-        summary={`${say(overallKeyOfTone(v.tone))} · ${value} · ${context}`}
-        status={analysisStatusOfTone(v.tone)}
-        findings={findings}
-        labels={labels}
-        hideActions
-        folded={["unverified", "consistent"]}
-        provenance={provenance}
-        provenanceFolded
-        onLocate={
-          selection
-            ? (f) => {
-                const ruleId = ruleIdOf.get(f.id);
-                if (ruleId) {
-                  selection.onSelect(selection.activeId === ruleId ? null : ruleId);
+      <FindingAnchors findings={findings}>
+        <AnalysisReport
+          title={say("reportFace.label")}
+          summary={`${say(overallKeyOfTone(v.tone))} · ${value} · ${context}`}
+          status={analysisStatusOfTone(v.tone)}
+          findings={findings}
+          labels={labels}
+          hideActions
+          folded={["unverified", "consistent"]}
+          provenance={provenance}
+          provenanceFolded
+          onLocate={
+            selection
+              ? (f) => {
+                  const ruleId = ruleIdOf.get(f.id);
+                  if (ruleId) {
+                    selection.onSelect(selection.activeId === ruleId ? null : ruleId);
+                  }
                 }
-              }
-            : undefined
-        }
-      />
+              : undefined
+          }
+        />
+      </FindingAnchors>
       {report.reviewStatus ? (
         <p className="m-0 text-xs text-fg-muted">
           {say("reportFace.reviewPending")}

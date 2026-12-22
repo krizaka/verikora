@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { defineJourneyTests } from "@krizaka/page-audit/visual";
 import { expect, test } from "@playwright/test";
 
+import { fitMessage, fitOfFinding } from "./finding-fit.mjs";
+
 const BASE = process.env.VISUAL_BASE_URL ?? "http://localhost:3000";
 const EMAIL = process.env.E2E_EMAIL ?? "eric@demo.verikora.test";
 const SECRET = process.env.E2E_PASSWORD ?? "ci-only-demo-password-0123";
@@ -84,15 +86,10 @@ async function settleHeaderLive(page) {
     [...document.images].some((img) => img.getBoundingClientRect().top < 120 && img.complete && img.naturalWidth > 0),
   );
 }
-/** A finding stays inside its card: no long address pushes the page wider than the screen (the TAL address on a phone). */
+/** A finding stays inside its card: no long address pushes the page wider than the screen (the TAL address on a phone). A card that is not drawn is said missing, never overflowing. */
 const staysInside = (ruleId) => async (page) => {
-  const wide = await page.evaluate((id) => {
-    const card = document.getElementById(`finding-${id}`);
-    return card
-      ? card.scrollWidth > card.clientWidth + 1 || document.documentElement.scrollWidth > window.innerWidth
-      : true;
-  }, ruleId);
-  expect(wide, `finding ${ruleId} overflows its card`).toBe(false);
+  const fit = await page.evaluate(fitOfFinding, ruleId);
+  expect(fit === "fits", fitMessage(ruleId, fit)).toBe(true);
 };
 /** Brings a finding of the report to the top of the screen, so the capture shows it and not the header. */
 const showFinding = (ruleId) => async (page) => {
