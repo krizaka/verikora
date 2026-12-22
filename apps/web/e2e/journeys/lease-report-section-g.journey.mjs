@@ -38,13 +38,16 @@ test("a tenant opens the report of a lease with no TAL notice and sees Section G
   const visitor = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const home = await visitor.newPage();
   await home.goto(new URL("/fr", BASE).toString());
-  // The proof is drawn inert (the app's own component, aria-hidden): found by its test id, not by role.
-  const recorded = home.locator('[data-testid="compliance-report"]').first();
-  await recorded.scrollIntoViewIfNeeded({ timeout: 30_000 });
-  const quoted = recorded.locator("li", { has: home.locator("p", { hasText: /^«.+»$/ }) });
-  await expect(quoted.first(), "a finding of the recorded run quotes the passage it rests on").toBeVisible();
+  // The home's proof is the template's micro-demo (#demo, krizaka-internal#6526): the recorded lease line by line, the open finding quoting
+  // the passage it rests on and naming its article.
+  const demo = home.locator("#demo");
+  await demo.scrollIntoViewIfNeeded({ timeout: 30_000 });
   await expect(
-    quoted.first().locator("p.font-semibold"),
+    demo.locator("blockquote.kz-clause-quote").first(),
+    "a finding of the recorded run quotes the passage it rests on",
+  ).toBeVisible();
+  await expect(
+    demo.locator("p.kz-clause-ref").first(),
     "the same finding names its article or its source",
   ).toBeVisible();
   await visitor.close();

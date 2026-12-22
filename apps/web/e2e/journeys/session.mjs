@@ -1,8 +1,10 @@
 // Who signs in, and how: the seeded persona, once per worker (the kit reuses the browser state after the first sign-in).
+import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { personaSessions, seededPersona } from "@krizaka/page-audit/journey";
+import { expect } from "@playwright/test";
 import pg from "pg";
 
 import { pgClientOptions } from "../../scripts/pg-client-options.mjs";
@@ -79,6 +81,47 @@ export async function markSeededCheck(titlePart, seeded) {
   }
 }
 
+/**
+ * The page is hydrated: the locale layout's motion observer sets `data-motion` on <html> from an effect, and « ready » once the page
+ * settled. A click or a file given before is lost (a form submits natively, an input has no handler yet), so a journey waits on this
+ * state, never on time or on the network.
+ */
+export const whenHydrated = (page) =>
+  expect(page.locator("html"), "the page is hydrated and settled").toHaveAttribute("data-motion", "ready", {
+    timeout: 15_000,
+  });
+
+/**
+ * The same bytes dropped twice by one account are the same file: the page tells « déjà dans votre bibliothèque » and never starts or
+ * opens anything by itself (krizaka-internal#3986). The journeys share one seeded account and one database, so a file that must be
+ * new is given a mark of its own: a PDF comment after its end (readers ignore it), or a line more at the end of a text.
+ */
+export const asNewFile = (bytes, { text = false } = {}) =>
+  Buffer.concat([Buffer.from(bytes), Buffer.from(text ? `\n${randomUUID()}\n` : `\n% journey ${randomUUID()}\n`)]);
+
+/**
+ * Gives a file to the page's drop zone and checks what the upload answered: a refusal or a duplicate is named at once, with its
+ * cause, instead of a page that "stays on /app/check" for 60 s. `duplicate: true` is for the journey that drops a file twice on purpose.
+ */
+export async function dropFile(page, file, { duplicate = false } = {}) {
+  const answered = page.waitForResponse(
+    (r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/documents",
+    { timeout: 30_000 },
+  );
+  await page.locator("input[type=file]").first().setInputFiles(file);
+  const response = await answered;
+  const body = await response.json().catch(() => ({}));
+  expect(response.status(), `the upload is accepted (answered ${response.status()} ${body?.code ?? ""})`).toBeLessThan(
+    300,
+  );
+  expect(
+    body?.duplicate === true,
+    duplicate
+      ? "the file is the one dropped before: the page says so"
+      : "a new file: a duplicate of an earlier journey's file opens no report by itself",
+  ).toBe(duplicate);
+}
+
 /** Signs the persona in through the form, as a person would, and keeps the browser state in `file`. */
 export function sessionsFor(browser, workerIndex) {
   return personaSessions({
@@ -89,6 +132,7 @@ export function sessionsFor(browser, workerIndex) {
       const context = await browser.newContext();
       const page = await context.newPage();
       await page.goto(new URL("/fr/sign-in", BASE).toString());
+      await whenHydrated(page);
       await page.locator("input[type=email]").first().fill(who.email);
       await page.locator("input[type=password]").first().fill(who.password);
       await page.locator("form button[type=submit]").first().click();
@@ -145,5 +189,6 @@ export async function openAs({ browser, info, persona, screen, journey, videoCon
   if (SHOWCASE) await context.addInitScript(hideForFilm);
   const page = await context.newPage();
   await page.goto(new URL(path, BASE).toString());
+  await whenHydrated(page);
   return page;
 }
