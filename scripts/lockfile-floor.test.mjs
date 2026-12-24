@@ -3,6 +3,7 @@
 // Why each override exists (the one place for the reasons, JSON holds no comment):
 //   ws           GHSA-37g9-w4hg-h9qr (patched 7.5.14 and 8.23.0)
 //   cross-spawn  GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f (patched 7.1.1)
+//   domutils     GHSA-42h4-gpjh-8xhf et al. (CVE-2026-145164, patched 4.1.0, pinned 4.1.2); css-select 5 needs domutils 3's isTag, so css-select moves to 7 with it
 //   minimatch    GHSA-cf2h-pxjq-68xw: affected 11.0.0 to 11.0.6, patched 11.0.7 (source: osv.dev/vulnerability/GHSA-cf2h-pxjq-68xw);
 //                the 3.x line is outside that range, and the override starts at 7, so 3.x is not held to it.
 import { readFileSync } from "node:fs";
@@ -19,7 +20,7 @@ const entry = (name, version) => `  ${name}@${version}:\n    resolution: {integr
 const fixture = (...copies) => `packages:\n\n${copies.map(([n, v]) => entry(n, v)).join("\n")}`;
 
 describe("the lockfile holds no package below its patched version", () => {
-  for (const name of ["ws", "cross-spawn", "minimatch"]) {
+  for (const name of ["ws", "cross-spawn", "minimatch", "domutils", "css-select"]) {
     it(`${name}: every copy the overrides cover is at or above its first patched version`, () => {
       expect(versionsOf(lock, name).length).toBeGreaterThan(0);
       expect(
@@ -38,6 +39,8 @@ describe("the lockfile holds no package below its patched version", () => {
       { name: "ws", from: "8.0.0", floor: "8.23.0" },
       { name: "cross-spawn", from: "7.0.0", floor: "7.1.1" },
       { name: "minimatch", from: "7.0.0", floor: "11.0.7" },
+      { name: "domutils", from: "0.0.0", floor: "4.1.2" },
+      { name: "css-select", from: "0.0.0", floor: "7.0.0" },
     ];
     const advisoryNames = new Set(advisoryFloors.map((f) => f.name));
     expect(floors.filter((f) => advisoryNames.has(f.name))).toEqual(expect.arrayContaining(advisoryFloors));
