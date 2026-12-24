@@ -309,4 +309,11 @@ describe("the key of a start", () => {
     expect(startKey(DOC, "document-authenticity", 0, inputs)).not.toBe(first);
     expect(first).toMatch(/^[0-9a-f]{64}$/);
   });
+
+  it("the same inputs in any order give one key, even when a name or a value holds a comma", () => {
+    // ["a,b", "c"] and ["a", "b,c"] read the same as text: only the names order them.
+    expect(startKey(DOC, "compliance-check", 0, { "a,b": "c", a: "b,c" })).toBe(
+      startKey(DOC, "compliance-check", 0, { a: "b,c", "a,b": "c" }),
+    );
+  });
 });

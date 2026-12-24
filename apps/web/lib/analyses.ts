@@ -145,9 +145,9 @@ export function searchText(report: ReturnType<typeof reportOf>): string {
  * never reuse one (the edge would answer 422). 64 hex characters.
  */
 export function startKey(documentId: string, studio: string, rows: number, inputs: Record<string, string>): string {
-  const digest = createHash("sha256")
-    .update(JSON.stringify(Object.entries(inputs).sort()))
-    .digest("hex");
+  // By name only, code unit by code unit: names are unique, so the order is total and never depends on the locale or on a comma.
+  const byName = Object.entries(inputs).sort(([a], [b]) => (a < b ? -1 : 1));
+  const digest = createHash("sha256").update(JSON.stringify(byName)).digest("hex");
   return createHash("sha256").update(`${documentId}:${studio}:${rows}:${digest}`).digest("hex");
 }
 
