@@ -1,5 +1,5 @@
 // Guard (krizaka-internal#7486): no copy of a package the `pnpm.overrides` lift sits below the patched version, so
-// dropping an override brings the vulnerable copy back as a red test. The ranges come from package.json, never a second list.
+// dropping an override brings the vulnerable copy back as a red test. The ranges are read from package.json, and one test pins the four advisory floors against its own table.
 // Why each override exists (the one place for the reasons, JSON holds no comment):
 //   ws           GHSA-37g9-w4hg-h9qr (patched 7.5.14 and 8.23.0)
 //   cross-spawn  GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f (patched 7.1.1)
@@ -32,18 +32,26 @@ describe("the lockfile holds no package below its patched version", () => {
   }
 
   it("reads its floors from the overrides of package.json", () => {
-    expect(floors).toContainEqual({ name: "minimatch", from: "7.0.0", floor: "11.0.7" });
-    expect(floors).toContainEqual({ name: "cross-spawn", from: "0.0.0", floor: "7.1.1" });
+    // An independent table: an override dropped or lowered in package.json turns this red, the file the fix edits cannot vouch for itself.
+    const advisoryFloors = [
+      { name: "ws", from: "7.0.0", floor: "7.5.14" },
+      { name: "ws", from: "8.0.0", floor: "8.23.0" },
+      { name: "cross-spawn", from: "7.0.0", floor: "7.1.1" },
+      { name: "minimatch", from: "7.0.0", floor: "11.0.7" },
+    ];
+    const advisoryNames = new Set(advisoryFloors.map((f) => f.name));
+    expect(floors.filter((f) => advisoryNames.has(f.name))).toEqual(expect.arrayContaining(advisoryFloors));
+    expect(floors.filter((f) => advisoryNames.has(f.name))).toHaveLength(advisoryFloors.length);
   });
 
   it("flags a copy below its floor, on every major the override covers", () => {
-    const old = fixture(["ws", "8.22.0"], ["cross-spawn", "6.0.5"], ["minimatch", "10.0.3"], ["minimatch", "9.0.5"]);
+    const old = fixture(["ws", "8.22.0"], ["cross-spawn", "7.0.6"], ["minimatch", "10.0.3"], ["minimatch", "9.0.5"]);
     const found = belowFloor(old, floors);
     expect(found).toHaveLength(4);
     expect(found).toEqual(
       expect.arrayContaining([
         { name: "ws", version: "8.22.0", floor: "8.23.0" },
-        { name: "cross-spawn", version: "6.0.5", floor: "7.1.1" },
+        { name: "cross-spawn", version: "7.0.6", floor: "7.1.1" },
         { name: "minimatch", version: "10.0.3", floor: "11.0.7" },
         { name: "minimatch", version: "9.0.5", floor: "11.0.7" },
       ]),
