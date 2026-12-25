@@ -278,7 +278,7 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
       id: ID,
       title: "papier",
       filename: FILE.name,
-      mimeType: FILE.type,
+      mimeType: "text/plain",
       kind,
       sizeBytes: FILE.size,
       pages: null,
