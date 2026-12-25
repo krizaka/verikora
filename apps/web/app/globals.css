@@ -31,10 +31,16 @@ body {
   /* Where an anchor lands (a docs section, a finding): under the fixed bar, which ends 4.5 rem down. */
   --kz-anchor-offset: 6.5rem;
 }
-/* The landing's hero frame (`.kz-hero > .kz-frame`, from the blocks) pads itself with --kz-hero-top — nothing added on main.
-   The menu's anchor inside the features' heading clears the bar when followed. */
-main[data-landing] [id="what"] {
-  scroll-margin-top: var(--kz-anchor-offset, 96px);
+/* The home alone gives its hero more air (krizaka-internal#8082): 84 px under the bar on a phone, 104 px above 720 px. The bar floats
+   and ends 68 px from the top, so both are counted from there. What follows the hero sets its own space. */
+main[data-landing] {
+  --kz-hero-top: 9.5rem;
+  --kz-hero-bottom: 0px;
+}
+@media (min-width: 721px) {
+  main[data-landing] {
+    --kz-hero-top: 10.75rem;
+  }
 }
 
 /* A page of the app on its way (P11, design § 3.5): its skeleton shows only once the wait passes 300 ms, so a quick page never
@@ -54,10 +60,4 @@ main[data-landing] [id="what"] {
 header.sticky :is(a, button) {
   min-height: 2.75rem;
   min-width: 2.75rem;
-}
-
-/* The product page's story tilts a document file past the page's edge on a phone (+111 px at 390): clipped here, not scrolled (`clip`
-   makes no scroll container, so the sticky scene keeps working), until @krizaka/ui clips its own story (request to krizaka-ui). */
-.kz-story {
-  overflow-x: clip;
 }

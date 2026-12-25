@@ -4503,15 +4503,15 @@
   "meta": {
     "siteName": "Verikora",
     "titleTemplate": "{title} · Verikora",
-    "description": "Pour qui loue au Québec. Verikora repère les clauses du bail à revoir, avec leur ligne et leur article."
+    "description": "Pour les gestionnaires d’immeubles résidentiels au Québec. Avant la signature, Verikora montre la clause ou la mention du bail à revoir, avec son article."
   },
   "chrome": {
     "brandHome": "Verikora, accueil",
     "navLabel": "Verikora",
     "nav": {
-      "what": "Ce que ça fait",
-      "demo": "Exemple de bail",
-      "privacy": "Confidentialité",
+      "bail": "Exemple de bail",
+      "documents": "Vos documents",
+      "limites": "Limites",
       "docs": "Docs",
       "pricing": "Tarifs"
     },
@@ -4548,89 +4548,67 @@
     }
   },
   "landing": {
-    "title": "Vérifiez le dossier avant d'offrir le logement.",
+    "title": "Faites lire le bail avant la signature",
     "status": {
       "label": "Statut",
-      "development": "En développement : les inscriptions sont fermées pendant nos essais sur de vrais baux québécois."
-    },
-    "review": "Les règles québécoises sont écrites à partir de la loi et attendent la revue d'un avocat."
+      "development": "En développement. L’accès se fait sur invitation ; les inscriptions ouvriront quand notre objectif sera atteint."
+    }
   },
   "stage": {
     "title": "Version de développement",
     "message": "Les données peuvent être réinitialisées à tout moment. Ce n'est pas encore une offre commerciale."
   },
-  "productPage": {
+  "publicHome": {
+    "contact": "Nous contacter",
     "hero": {
-      "title": "Repérez des clauses à revoir avant l'envoi.",
-      "lead": "Pour qui loue au Québec. Chaque constat cite la ligne du bail et l'article.",
-      "primary": "Demander une démo",
-      "sample": "Exemple fictif",
-      "moment": "Une clause du bail, relevée avec son article"
+      "title1": "Faites lire le bail.",
+      "title2": "Voyez la clause à revoir.",
+      "lead": "Pour les gestionnaires d’immeubles résidentiels au Québec. Avant la signature, chaque constat nomme sa règle et son article.",
+      "figure": "Une clause d’un bail fictif et le constat que la lecture a rendu",
+      "caption": "Bail fictif. Le constat est celui qu’a rendu la lecture enregistrée le {date}, sur la version de développement."
     },
-    "scenes": {
-      "web-binder": {
-        "title": "Chaque document, son statut.",
-        "line": "Vos documents classés par dossier, chacun avec l'état de sa vérification.",
-        "alt": "Vidéo sans son : la bibliothèque classe les documents par dossier, chacun avec l'état de sa vérification. Données fictives."
-      },
-      "web-report": {
-        "title": "Un rapport par bail.",
-        "line": "Ce qui a été vérifié, et selon quelles règles, prêt à montrer.",
-        "alt": "Vidéo sans son : le rapport d'un bail liste ce qui a été vérifié et les règles appliquées. Données fictives."
-      },
-      "mac-library": {
-        "title": "Vos dossiers, votre Mac.",
-        "line": "Vos documents restent sur votre Mac. Seul ce qu'une vérification demande est envoyé.",
-        "alt": "Vidéo sans son : l'app Mac ouvre un dossier de documents et affiche l'état de chaque vérification. Données fictives.",
-        "frameTitle": "Verikora pour Mac",
-        "note": "App Mac · en développement"
-      }
+    "pair": {
+      "given": "Donné",
+      "received": "Reçu",
+      "document": "Bail fictif, extrait",
+      "absent": "Aucun passage à citer : la mention est absente du bail.",
+      "languageNote": "Le bail d’exemple est en français, comme l’explication de chaque constat.",
+      "lawyer": "Règle écrite à partir de la loi, en attente de la revue d’un avocat."
+    },
+    "example": {
+      "title": "Il relève aussi ce qui manque.",
+      "lead": "Sur ce bail fictif, la lecture relève {failed} points non respectés : {absent} sur des mentions obligatoires absentes, {quoted} sur une clause du texte.",
+      "picker": "Constats de la lecture",
+      "withQuote": "Clause citée",
+      "withoutQuote": "Mention absente",
+      "caption": "Lecture enregistrée le {date} sur un bail fictif, version de développement. Les articles sont cités par leur numéro, sans le texte de loi daté."
+    },
+    "documents": {
+      "title": "Vos baux restent sur vos appareils.",
+      "lead": "Seul ce qu’une vérification demande est envoyé. Par défaut, il est effacé dès la vérification faite : seul le rapport reste.",
+      "web": "Web",
+      "web1": "Choisissez la vérification, déposez le bail en PDF, en Word ou en photo : la lecture commence.",
+      "web2": "Les règles appliquées sont celles du Québec en vigueur aujourd’hui. Un bail déjà vérifié peut l’être à une autre date.",
+      "report": "Le rapport",
+      "report1": "Vous donnez accès au rapport à une adresse courriel, pour un temps ou jusqu’à ce que vous le retiriez.",
+      "mac": "macOS",
+      "mac1": "Vérifiez un document ou tout un dossier. Le rapport signé se range à côté du fichier.",
+      "mac2": "Un dossier n’est surveillé que si vous le demandez. Ce qui s’y trouve déjà n’est pas envoyé.",
+      "phone": "Téléphone",
+      "phone1": "Photographiez ou numérisez un document, faites-le vérifier, retrouvez son résultat.",
+      "note": "Apps Mac et téléphone en développement : elles ne sont pas encore distribuées."
     },
     "limits": {
-      "title": "Ce qu'il ne fait pas.",
-      "items": {
-        "decide": "Il ne décide pas. Vous décidez.",
-        "law": "Il ne remplace pas un avis juridique.",
-        "files": "Il ne lit que ce que vous lui confiez."
-      }
-    },
-    "owl": {
-      "figure": "fig. 1",
-      "label": "la chouette",
-      "promise": "lit, ne tranche pas."
+      "title": "Ce qu’il ne fait pas.",
+      "decide": "Il ne décide pas. Il signale un point, vous tranchez.",
+      "law": "Il ne remplace pas un avis juridique.",
+      "lawyer": "Ses règles québécoises sont écrites à partir de la loi et attendent la revue d’un avocat.",
+      "special": "Il ne lit pas les clauses particulières : animaux, stationnement, entretien.",
+      "signed": "Il ne vérifie pas que le bail est signé par les deux parties.",
+      "building": "Il ne gère pas l’immeuble : ni les logements, ni les demandes des locataires, ni les renouvellements. Il ne remplace pas votre logiciel de gestion."
     },
     "closing": {
-      "title": "Voyez-le sur un bail."
-    },
-    "inner": {
-      "play": "Lecture",
-      "pause": "Pause"
-    },
-    "story": {
-      "label": "Du dossier à la décision",
-      "steps": {
-        "arrive": {
-          "title": "Le bail arrive."
-        },
-        "read": {
-          "title": "Il lit chaque ligne."
-        },
-        "light": {
-          "title": "La clause s'allume."
-        },
-        "attach": {
-          "title": "L'article s'y attache."
-        },
-        "decide": {
-          "title": "Vous décidez."
-        }
-      },
-      "review": "Revoir la clause",
-      "seal": "Décision notée",
-      "keep": "Garder telle quelle"
-    },
-    "demo": {
-      "title": "Choisissez une clause."
+      "title": "Que relisez-vous à la main avant chaque signature ?"
     }
   }
 }
