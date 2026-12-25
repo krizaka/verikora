@@ -1814,7 +1814,7 @@
       "appearance": {
         "lead": "How the app looks on this device. Kept in this browser.",
         "theme": "Theme",
-        "themeHint": "System follows your device; dark is the default.",
+        "themeHint": "System, the default, follows your device.",
         "density": "Density",
         "densityHint": "Compact tightens the rows and the gaps.",
         "themes": {
@@ -1823,7 +1823,7 @@
           "light": "Light",
           "lightHint": "Light surfaces.",
           "dark": "Dark",
-          "darkHint": "Dark surfaces, the default."
+          "darkHint": "Dark surfaces."
         },
         "densities": {
           "standard": "Standard",

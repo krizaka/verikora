@@ -54,7 +54,8 @@ const CODE_ADDRESS = /\b(?:github|gitlab)\.com\/[\w./-]+/g;
 
 /**
  * No page of the export holds a repository's address, drawn or not: a component's props travel in the page's data, its HTML and the
- * `.txt` the router reads (krizaka-internal#8083). The scripts are left out: `@krizaka/ui/sites` itself lists them.
+ * `.txt` the router reads (krizaka-internal#8083). The scripts are left out: `@krizaka/ui/sites` lists them itself, until the library
+ * stops (krizaka-internal#8159). What our own files could add to a script is `checkNoOrgRecord`'s.
  */
 export function checkNoCodeAddress(dir) {
   return files(dir)
@@ -64,6 +65,22 @@ export function checkNoCodeAddress(dir) {
         (address) => `code address in ${relative(dir, f)}: ${address}`,
       ),
     );
+}
+
+/**
+ * No script of the export holds the record of `@krizaka/org` (repository addresses, demo personas, the other products): a client file
+ * that imports the package ships it whole to every visitor (krizaka-internal#8083). Its mark is a retired code name, which only that record holds.
+ */
+export function checkNoOrgRecord(dir, codeNames) {
+  if (codeNames.length === 0) throw new Error("no retired code name to look for in the scripts");
+  return files(dir)
+    .filter((f) => f.endsWith(".js"))
+    .flatMap((f) => {
+      const script = readFileSync(f, "utf8");
+      return codeNames
+        .filter((name) => script.includes(name))
+        .map((name) => `organisation record in ${relative(dir, f).replaceAll("\\", "/")}: ${name}`);
+    });
 }
 
 const LANGUAGES = ["fr", "en"];
@@ -110,17 +127,18 @@ export function guardArgs(dir, orgModule) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const dir = exportDirOf(process.argv[2], appDir);
+  const org = await import("@krizaka/org");
   const problems = [
     ...checkRoutes(dir),
     ...checkNoPricingLinks(dir),
     ...checkNoCodeAddress(dir),
+    ...checkNoOrgRecord(dir, Object.keys(org.CODE_NAMES)),
     ...checkVideoLanguages(dir),
   ];
   if (problems.length) {
     console.error(problems.map((p) => `✗ ${p}`).join("\n"));
     process.exit(1);
   }
-  const org = await import("@krizaka/org");
   // The bin reads a folder inside its working directory: the app.
   const run = spawnSync(process.execPath, [GUARD_BIN, ...guardArgs(relative(appDir, dir), org)], {
     cwd: appDir,

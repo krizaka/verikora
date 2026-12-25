@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
   checkNoCodeAddress,
+  checkNoOrgRecord,
   checkNoPricingLinks,
   checkVideoLanguages,
   checkRoutes,
@@ -116,6 +117,29 @@ describe("the code addresses check", () => {
   it("passes on a clean export", () => {
     cleanExport();
     expect(checkNoCodeAddress(dir)).toEqual([]);
+  });
+});
+
+/** A client file that imports `@krizaka/org` ships its whole record to every visitor; the retired code names are its mark (krizaka-internal#8083). */
+describe("the org record check", () => {
+  const SCRIPT = "_next/static/chunks/record.js";
+  it("fails on a script that holds the organisation's record", async () => {
+    const { CODE_NAMES } = await import("@krizaka/org");
+    const names = Object.keys(CODE_NAMES);
+    cleanExport();
+    put(SCRIPT, `let e=${JSON.stringify(CODE_NAMES)};`);
+    expect(names.length).toBeGreaterThan(0);
+    expect(checkNoOrgRecord(dir, names)).toEqual(names.map((name) => `organisation record in ${SCRIPT}: ${name}`));
+  });
+
+  it("passes on a clean export", () => {
+    cleanExport();
+    expect(checkNoOrgRecord(dir, ["yomizaka"])).toEqual([]);
+  });
+
+  it("refuses to judge without a code name to look for", () => {
+    cleanExport();
+    expect(() => checkNoOrgRecord(dir, [])).toThrow(/code name/);
   });
 });
 

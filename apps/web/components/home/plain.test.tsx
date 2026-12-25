@@ -38,6 +38,7 @@ const PUBLIC = [
   "components/BarSession.tsx",
   "components/ClosingNoteView.tsx",
   "components/EmailTokenPage.tsx",
+  "components/SiteBar.tsx",
   "components/SiteChrome.tsx",
   "components/SiteFooter.tsx",
   "components/VerifyForm.tsx",
@@ -63,7 +64,7 @@ describe("the public site, plain (P10)", () => {
     for (const name of [
       "app/[locale]/page.tsx",
       "app/[locale]/(app)/app/verifications/report/page.tsx",
-      "components/SiteChrome.tsx",
+      "components/SiteBar.tsx",
     ])
       expect(files.map((f) => f.name)).toContain(name);
   });

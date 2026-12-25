@@ -58,7 +58,7 @@ describe("the bar of the public pages (krizaka-internal#8083)", () => {
     const html = bar("fr");
     const header = tags(html, "header")[0];
     expect(header).toContain("max-w-[calc(var(--kz-page-max,72rem)+2.5rem)]");
-    expect(readFileSync(join(__dirname, "SiteChrome.tsx"), "utf8")).toContain("compactAfter={false}");
+    expect(readFileSync(join(__dirname, "SiteBar.tsx"), "utf8")).toContain("compactAfter={false}");
   });
 
   it("on another page the anchors lead to the home's sections", () => {

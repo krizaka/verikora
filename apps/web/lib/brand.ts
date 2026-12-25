@@ -1,7 +1,8 @@
 import { brandOf, displayName, lockup } from "@krizaka/org";
 
-/** The product's id in the shared libraries (`@krizaka/org`, `@krizaka/ui`, `@krizaka/email`). Never rendered. */
-export const BRAND_ID = "verikora";
+import { BRAND_ID } from "./brand-id";
+
+export { BRAND_ID };
 
 /**
  * The name customers read (krizaka-internal#2038): the administrator's `brand.displayName` setting when one is set, else the
