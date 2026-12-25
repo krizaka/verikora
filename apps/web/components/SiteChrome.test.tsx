@@ -22,7 +22,7 @@ const hrefs = (html: string) => tags(html, "a").map((a) => /href="([^"]*)"/.exec
 const WORDS = {
   fr: {
     nav: "Principale",
-    links: ["Exemple de bail", "Vos documents", "Limites"],
+    links: ["Exemple de bail", "Vos documents"],
     theme: "Changer le thème",
     language: "Langue",
     current: "Français",
@@ -30,7 +30,7 @@ const WORDS = {
   },
   en: {
     nav: "Main",
-    links: ["Sample lease", "Your documents", "Limits"],
+    links: ["Sample lease", "Your documents"],
     theme: "Change the theme",
     language: "Language",
     current: "English",
@@ -39,7 +39,7 @@ const WORDS = {
 } as const;
 
 describe("the bar of the public pages (krizaka-internal#8083)", () => {
-  it("the home's bar holds the mark, three anchors, the theme and the language", () => {
+  it("the home's bar holds the mark, two anchors, the theme and the language", () => {
     for (const locale of LOCALES) {
       const html = bar(locale);
       const words = WORDS[locale];
@@ -50,6 +50,7 @@ describe("the bar of the public pages (krizaka-internal#8083)", () => {
       for (const label of words.links) {
         expect(html.split(`>${label}<`), label).toHaveLength(2);
       }
+      expect(html).not.toMatch(/limites|>Limits</i);
       expect(html).toContain(`aria-label="${words.language}: ${words.current}"`);
       expect(tags(html, "button").find((b) => b.includes(`aria-label="${words.theme}"`))).toContain("size-11");
       expect(html).not.toMatch(/pricing|tarif|\bprix\b|github|par Krizaka|by Krizaka/i);
@@ -67,7 +68,7 @@ describe("the bar of the public pages (krizaka-internal#8083)", () => {
     for (const locale of LOCALES) {
       for (const page of ["docs", "contact", "privacy"] as const) {
         const anchors = hrefs(bar(locale, page)).filter((href) => href?.includes("/") && href.includes("#"));
-        expect(anchors).toEqual([`/${locale}#bail`, `/${locale}#documents`, `/${locale}#limites`]);
+        expect(anchors).toEqual([`/${locale}#bail`, `/${locale}#documents`]);
       }
     }
   });

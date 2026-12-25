@@ -31,7 +31,10 @@ describe.each(COPIES)("the $name home copy", ({ m, managers, preparing }) => {
 
   it("names the registries only as « in preparation », and the soon list stays without a price", () => {
     const registries = /SOQUIJ|TAL|plumitif/;
-    for (const line of [m.meta.description, ...Object.values(m.publicHome.limits)]) {
+    for (const line of [
+      m.meta.description,
+      ...Object.values(m.publicHome).flatMap((part) => (typeof part === "string" ? part : Object.values(part))),
+    ]) {
       if (registries.test(line)) expect(line).toMatch(preparing);
     }
     for (const item of Object.values(m.pricing.soon.items))

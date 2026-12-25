@@ -11,7 +11,6 @@ import { contactHref } from "@/lib/site";
 
 import { FindingPicker } from "./FindingPicker";
 import { HomeDocuments } from "./HomeDocuments";
-import { HomeLimits } from "./HomeLimits";
 import { Given, Received } from "./ReadingPair";
 
 type HomeWords = Messages["publicHome"];
@@ -124,8 +123,15 @@ export function PublicHome({ locale }: Readonly<{ locale: Locale }>) {
     <>
       <Hero locale={locale} words={words} reading={reading} status={status} />
       <Example locale={locale} words={words} reading={reading} />
-      <HomeDocuments words={words.documents} />
-      <HomeLimits words={words.limits} awaitsLawyer={reading.awaitsLawyer} />
+      <HomeDocuments words={words.documents}>
+        {/* The one limit the home states, whatever the ruleset's review; `#limites` is where old links still point. */}
+        <p
+          id="limites"
+          className="m-0 mt-8 scroll-mt-(--kz-anchor-offset) text-pretty border-t border-border-default pt-5 text-body-md text-fg-secondary"
+        >
+          {words.legalAdvice}
+        </p>
+      </HomeDocuments>
       <Section id="contact" title={words.closing.title}>
         <div className="flex flex-col items-start gap-5">
           <Contact locale={locale} words={words} source="verikora-home-closing" />

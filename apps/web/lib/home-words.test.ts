@@ -33,7 +33,6 @@ describe.each([
         m.publicHome.hero.title2,
         m.publicHome.example.title,
         m.publicHome.documents.title,
-        m.publicHome.limits.title,
         m.publicHome.closing.title,
       ].filter((s) => CODE_NAME.test(s)),
     ).toEqual([]);

@@ -4512,8 +4512,7 @@
     "navLabel": "Main",
     "nav": {
       "bail": "Sample lease",
-      "documents": "Your documents",
-      "limites": "Limits"
+      "documents": "Your documents"
     },
     "signIn": "Sign in",
     "themeToggle": "Change the theme",
@@ -4597,15 +4596,7 @@
       "phone1": "Photograph or scan a document, have it checked, find its result.",
       "note": "Mac and phone apps in development: they are not distributed yet."
     },
-    "limits": {
-      "title": "What it does not do.",
-      "decide": "It does not decide. It flags a point; you rule on it.",
-      "law": "It is not legal advice.",
-      "lawyer": "Its Québec rules are written from the law and await a lawyer’s review.",
-      "special": "It does not read special clauses: pets, parking, upkeep.",
-      "signed": "It does not check that both sides signed the lease.",
-      "building": "It does not manage the building: no units, no tenant requests, no renewals. It does not replace your property management software."
-    },
+    "legalAdvice": "Verikora does not replace a lawyer’s legal advice.",
     "closing": {
       "title": "What do you reread by hand before every signing?"
     }
