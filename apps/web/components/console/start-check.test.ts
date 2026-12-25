@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { storedDocument } from "@/lib/fixtures/stored-document";
 
-import { startIfSure } from "./start-check";
+import { namedTypeOf, startIfSure } from "./start-check";
 
 const detail = (confidence: "high" | "low", documentType: "lease" | "invoice" | null) =>
   storedDocument({
@@ -118,5 +118,25 @@ describe("the check is dated on the Québec day, never the UTC day", () => {
   });
   it("dates a check started at noon on that day", async () => {
     expect(await startedWith("2026-10-24T12:00:00Z")).toMatchObject({ json: { asOf: "2026-10-24" } });
+  });
+});
+
+describe("a file checked again: whose type it is (krizaka-internal#7664)", () => {
+  it("keeps the type a person named, and sends nothing", async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(detail("low", "invoice"));
+    expect(await namedTypeOf("d1", "lease", fetcher as never)).toBe("lease");
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+  it("keeps the type of a document erased after its check: its reading is gone, and no run can start on it", async () => {
+    const erased = storedDocument({ purged: true, insight: undefined });
+    expect(await namedTypeOf("d1", "lease", vi.fn().mockResolvedValueOnce(erased) as never)).toBe("lease");
+  });
+  it("knows no type when it is Verikora's own reading, or when the document cannot be read", async () => {
+    expect(await namedTypeOf("d1", "lease", vi.fn().mockResolvedValueOnce(detail("low", "lease")) as never)).toBe(
+      "other",
+    );
+    expect(await namedTypeOf("d1", "lease", vi.fn().mockRejectedValueOnce(new Error("offline")) as never)).toBe(
+      "other",
+    );
   });
 });

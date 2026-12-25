@@ -1,9 +1,15 @@
+// @vitest-environment jsdom
 import { KrizakaQueryProvider } from "@krizaka/query";
-import { DOCUMENT_KINDS, offerOf } from "@verikora/core";
+import { DOCUMENT_KINDS, type DocumentSummary, offerOf } from "@verikora/core";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import CheckPage from "@/app/[locale]/(app)/app/check/page";
 
 import { catalogueOf } from "@/lib/check-catalogue";
+import { storedDocument } from "@/lib/fixtures/stored-document";
 import { SEED_FLOWS } from "@/lib/flows-seed";
 import { I18nProvider } from "@/lib/i18n-client";
 import en from "@/messages/en.json";
@@ -12,11 +18,25 @@ import fr from "@/messages/fr.json";
 import { CheckQueue, CheckView, FlowSteps, KindQuestion } from "./CheckView";
 import { formatDate } from "./format";
 
+const pushed = vi.hoisted(() => vi.fn());
+const sent = vi.hoisted(() => vi.fn());
+const signedIn = vi.hoisted(() => ({ id: "eric", perspective: "landlord", territory: "QC" }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push() {}, replace() {}, refresh() {} }),
+  useRouter: () => ({ push: pushed, replace() {}, refresh() {} }),
   usePathname: () => "/fr/app/check",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
+// The page as Eric gets it: a landlord of Québec, under the seeded flows; the upload is the only other thing that leaves the page through XHR.
+vi.mock("@/lib/access", () => ({
+  pageSession: async () => ({ account: { ...signedIn } }),
+}));
+vi.mock("@/lib/credits", () => ({ creditsOf: async () => ({ kind: "included" }) }));
+vi.mock("@/lib/env", async (original) => ({ ...(await original<object>()), appEnvironment: () => "dev" }));
+vi.mock("@/lib/flows", async (original) => {
+  const flows = await original<typeof import("@/lib/flows")>();
+  return { ...flows, availableFlows: async () => flows.seedFlows("dev") };
+});
+vi.mock("./upload", async (original) => ({ ...(await original<object>()), send: sent }));
 
 const MESSAGES = { en: { console: en.console }, fr: { console: fr.console } } as const;
 const readable = (html: string) =>
@@ -242,5 +262,378 @@ describe("« Vérifier un document », B2: the plan strip, the catalogue, the dr
     const text = readable(withCatalogue({}, "en"));
     expect(text).toContain(en.console.check.catalogue.items["qc-residential-lease"].title);
     expect(text).toContain(en.console.check.plan.names.pro);
+  });
+});
+
+describe("naming the document starts its check (krizaka-internal#7664)", () => {
+  const ID = "d1";
+  const FILE = new File(["Un papier sans titre."], "papier.txt", { type: "text/plain" });
+  const CHECK_LEASE = {
+    studio: "compliance-check",
+    jurisdiction: "QC",
+    ruleset: expect.stringMatching(/^qc-residential-lease\//),
+  };
+  const summary = (kind: string) =>
+    ({
+      id: ID,
+      title: "papier",
+      filename: FILE.name,
+      mimeType: "text/plain",
+      kind,
+      sizeBytes: FILE.size,
+      pages: null,
+      hasText: true,
+      status: "stored",
+      extraction: "done",
+      createdAt: "2026-11-03T15:00:00.000Z",
+    }) satisfies Omit<DocumentSummary, "kind"> & { kind: string };
+  const startsRefusedWith = vi.fn<() => string | null>();
+  const starts: unknown[] = [];
+  // What Verikora read of the file by itself: nothing it can place, unless the test says a kind and how sure it is.
+  let recognised: string | null = null;
+  let confidence: "high" | "medium" = "high";
+  let readingShown = true;
+  let erased = false;
+  // The type the server holds on the document.
+  let held = "other";
+  const insight = () => ({
+    understanding: {
+      nature: recognised && { id: recognised, label: { fr: "", en: "" }, confidence, score: 4 },
+      alternative: null,
+      language: "fr",
+      pages: 1,
+      issuer: null,
+      dates: [],
+      parties: [],
+      references: [],
+      amounts: [],
+      check: recognised && { studio: "compliance-check", documentType: recognised, ruleset: null },
+      authenticity: false,
+      needsModel: false,
+    },
+    pii: { total: 0, counts: {} },
+  });
+  let root: Root;
+  let host: HTMLElement;
+
+  // The BFF, as far as this page reads it. A start is accepted unless the test refuses it, or the document holds no type and the
+  // request names no ruleset (a lease outside Québec): the server's own refusal (`startAnalysis`, KIND_NOT_VERIFIED).
+  const bff = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const { pathname } = new URL(String(input instanceof Request ? input.url : input), "http://localhost");
+    if (pathname !== `/api/documents/${ID}`) {
+      return Response.json({ code: "NOT_FOUND" }, { status: 404 });
+    }
+    if (init?.method !== "POST") {
+      return Response.json(
+        storedDocument({
+          ...summary("other"),
+          insight: readingShown && !erased ? insight() : undefined,
+          purged: erased,
+        }),
+      );
+    }
+    const request = JSON.parse(String(init.body)) as { ruleset?: string };
+    starts.push(request);
+    if (held === "other" && !request.ruleset) {
+      return Response.json({ code: "KIND_NOT_VERIFIED" }, { status: 422 });
+    }
+    const code = startsRefusedWith();
+    return code ? Response.json({ code }, { status: 402 }) : Response.json({ analysis: {} }, { status: 202 });
+  };
+  const open = async (search = "") => {
+    window.history.replaceState(null, "", `/fr/app/check${search}`);
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    const page = await CheckPage();
+    await act(async () =>
+      root.render(
+        <I18nProvider locale="fr" messages={MESSAGES.fr as never}>
+          <KrizakaQueryProvider>{page}</KrizakaQueryProvider>
+        </I18nProvider>,
+      ),
+    );
+  };
+  const give = async (file: File) => {
+    const input = host.querySelector<HTMLInputElement>("input[type=file]")!;
+    Object.defineProperty(input, "files", { configurable: true, value: [file] });
+    await act(async () => void input.dispatchEvent(new Event("change", { bubbles: true })));
+  };
+  const drop = async (stored: { kind: string; duplicate: boolean }) => {
+    held = stored.kind;
+    sent.mockResolvedValue({ document: summary(stored.kind), duplicate: stored.duplicate });
+    await give(FILE);
+  };
+  const at = (testId: string) => host.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+  const shown = (testId: string) => vi.waitFor(() => expect(at(testId)).not.toBeNull());
+  const recheck = async () => {
+    await shown("duplicate-choice");
+    await act(async () => at("duplicate-choice")!.querySelector("button")!.click());
+  };
+
+  beforeAll(() => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    Element.prototype.scrollIntoView ??= () => undefined;
+    globalThis.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as never;
+  });
+  const answer = async (kind: "lease" | "invoice") => {
+    await shown("check-kind-question");
+    const card = [...at("check-kind-question")!.querySelectorAll<HTMLElement>('[role="radio"]')].find((radio) =>
+      radio.closest("label, div")?.textContent?.includes(fr.console.kinds[kind]),
+    );
+    await act(async () => card!.click());
+  };
+
+  beforeEach(() => {
+    starts.length = 0;
+    recognised = null;
+    confidence = "high";
+    readingShown = true;
+    erased = false;
+    Object.assign(signedIn, { perspective: "landlord", territory: "QC" });
+    pushed.mockReset();
+    startsRefusedWith.mockReset().mockReturnValue(null);
+    vi.stubGlobal("fetch", bff);
+  });
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  });
+
+  it("« Bail » answered by a Québec landlord sends POST /api/documents/{id} with the Québec lease, no second click", async () => {
+    await open();
+    await drop({ kind: "other", duplicate: false });
+    await shown("check-kind-question");
+    expect(starts, "nothing starts before the answer").toEqual([]);
+    await answer("lease");
+    await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining(CHECK_LEASE)]));
+    expect(pushed).toHaveBeenCalledWith(`/fr/app/documents/${ID}/rapport`);
+  });
+
+  it("the same file dropped again, « Vérifier à nouveau » sends the start with the stored type and never asks « Quel document ? »", async () => {
+    await open();
+    await drop({ kind: "lease", duplicate: true });
+    await recheck();
+    await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining(CHECK_LEASE)]));
+    expect(at("check-kind-question")).toBeNull();
+    expect(pushed.mock.calls).toEqual([[`/fr/app/documents/${ID}/rapport`]]);
+  });
+
+  it("« Vérifier à nouveau » follows the type the person names on the page over the stored one", async () => {
+    await open("?type=invoice");
+    await drop({ kind: "lease", duplicate: true });
+    await recheck();
+    await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining({ ruleset: "qc-invoice" })]));
+  });
+
+  it("a refused « Vérifier à nouveau » opens the report once, with the reason to say", async () => {
+    startsRefusedWith.mockReturnValue("PAYWALL");
+    await open();
+    await drop({ kind: "lease", duplicate: true });
+    await recheck();
+    await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[`/fr/app/documents/${ID}/rapport?refused=PAYWALL`]]));
+  });
+
+  // A check is paid work: the wrong starts.
+  const REPORT = `/fr/app/documents/${ID}/rapport`;
+  /** The page is done: the report is asked for, and what a second click could still send had the time to leave. */
+  const settled = async () => {
+    await vi.waitFor(() => expect(pushed).toHaveBeenCalled());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  };
+
+  it("a lease Verikora recognised by itself starts nothing under Québec's rules until the person names it", async () => {
+    recognised = "lease";
+    await open();
+    await drop({ kind: "lease", duplicate: false });
+    await shown("check-kind-question");
+    expect(starts, "it may be a lease of another country").toEqual([]);
+    expect(pushed).not.toHaveBeenCalled();
+    await answer("lease");
+    await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining(CHECK_LEASE)]));
+  });
+
+  it("a tenant of Québec who names « Bail » starts the Québec lease too", async () => {
+    signedIn.perspective = "tenant";
+    await open();
+    await drop({ kind: "other", duplicate: false });
+    await answer("lease");
+    await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining(CHECK_LEASE)]));
+  });
+
+  it("a landlord in France who names « Bail » on a text read as a lease starts the French lease, never Québec's", async () => {
+    signedIn.territory = "FR";
+    recognised = "lease";
+    confidence = "medium";
+    await open();
+    await drop({ kind: "lease", duplicate: false });
+    await answer("lease");
+    await vi.waitFor(() =>
+      expect(starts).toEqual([{ studio: "compliance-check", jurisdiction: "FR", asOf: expect.any(String) }]),
+    );
+    await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[REPORT]]));
+  });
+
+  it("a landlord in France who names « Bail » on a text Verikora cannot place is refused by the server, and the report says why", async () => {
+    signedIn.territory = "FR";
+    await open();
+    await drop({ kind: "other", duplicate: false });
+    await answer("lease");
+    await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[`${REPORT}?refused=KIND_NOT_VERIFIED`]]));
+    expect(starts).toEqual([expect.objectContaining({ jurisdiction: "FR" })]);
+  });
+
+  it("a landlord of another territory who names « Bail » sends no start: the law is not known, the report tab opens", async () => {
+    signedIn.territory = "ZZ";
+    await open();
+    await drop({ kind: "other", duplicate: false });
+    await answer("lease");
+    await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[REPORT]]));
+    expect(starts).toEqual([]);
+  });
+
+  it.each([
+    ["a lease read as one with a doubt (a French lease)", "lease", "medium"],
+    ["a lease read as one for sure, which starts nothing alone", "lease", "high"],
+    ["an invoice read as one with a doubt, that the person may have corrected", "invoice", "medium"],
+  ] as const)(
+    "« Vérifier à nouveau » asks « Quel document ? » when the stored type may be Verikora's own reading: %s",
+    async (_, kind, sure) => {
+      recognised = kind;
+      confidence = sure;
+      await open();
+      await drop({ kind, duplicate: true });
+      await recheck();
+      await shown("check-kind-question");
+      expect(starts, "nobody is known to have named it").toEqual([]);
+      expect(pushed).not.toHaveBeenCalled();
+      await answer("lease");
+      await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining(CHECK_LEASE)]));
+    },
+  );
+
+  it("« Vérifier à nouveau » starts an invoice whose reading is sure enough to start a check alone", async () => {
+    recognised = "invoice";
+    await open();
+    await drop({ kind: "invoice", duplicate: true });
+    await recheck();
+    await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining({ ruleset: "qc-invoice" })]));
+    expect(at("check-kind-question")).toBeNull();
+  });
+
+  it("« Vérifier à nouveau » on a file erased after its check does not ask: the server gives its result back, or says it is not kept", async () => {
+    erased = true;
+    startsRefusedWith.mockReturnValue("NOT_KEPT");
+    await open();
+    await drop({ kind: "lease", duplicate: true });
+    await recheck();
+    await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[`${REPORT}?refused=NOT_KEPT`]]));
+    expect(at("check-kind-question")).toBeNull();
+  });
+
+  it("« Vérifier à nouveau » asks when the reading is not shown to the page: it cannot tell who named the type", async () => {
+    readingShown = false;
+    await open();
+    await drop({ kind: "lease", duplicate: true });
+    await recheck();
+    await shown("check-kind-question");
+    expect(starts).toEqual([]);
+  });
+
+  it("a second file dropped while the first starts keeps the page: its question is not lost", async () => {
+    recognised = "invoice";
+    let release = () => {};
+    const read = new Promise<void>((resolve) => (release = resolve));
+    const second = { ...summary("other"), id: "d2", filename: "b.txt" };
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const { pathname } = new URL(String(input instanceof Request ? input.url : input), "http://localhost");
+      if (pathname === "/api/documents/d2") {
+        return Response.json(storedDocument(second));
+      }
+      if (pathname === `/api/documents/${ID}` && init?.method !== "POST") {
+        await read;
+      }
+      return bff(input, init);
+    });
+    await open();
+    await drop({ kind: "invoice", duplicate: false });
+    sent.mockResolvedValue({ document: second, duplicate: false });
+    await give(new File(["b"], "b.txt", { type: "text/plain" }));
+    await shown("check-kind-question");
+    release();
+    await vi.waitFor(() => expect(host.textContent).toContain(fr.console.check.stages.started));
+    expect(starts).toHaveLength(1);
+    expect(pushed, "the second file still waits for its answer").not.toHaveBeenCalled();
+  });
+
+  it.each(["other", "receipt"])(
+    "« Vérifier à nouveau » on a file stored as « %s » asks « Quel document ? » in view and starts nothing before the answer",
+    async (kind) => {
+      await open();
+      await drop({ kind, duplicate: true });
+      await recheck();
+      await shown("check-kind-question");
+      expect(starts).toEqual([]);
+      expect(pushed).not.toHaveBeenCalled();
+      await answer("lease");
+      await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining(CHECK_LEASE)]));
+    },
+  );
+
+  it("« Vérifier à nouveau » on a stored type the account is not offered starts nothing, and the report says why", async () => {
+    await open();
+    await drop({ kind: "contract", duplicate: true });
+    await recheck();
+    await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[`${REPORT}?refused=FLOW_NOT_OFFERED`]]));
+    expect(starts).toEqual([]);
+  });
+
+  it("« Vérifier à nouveau » on a stored type a sure reading contradicts starts nothing: the report tab confirms", async () => {
+    recognised = "invoice";
+    await open();
+    await drop({ kind: "lease", duplicate: true });
+    await recheck();
+    await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[REPORT]]));
+    expect(starts).toEqual([]);
+  });
+
+  it("a double click on « Vérifier à nouveau » starts one check", async () => {
+    await open();
+    await drop({ kind: "lease", duplicate: true });
+    await shown("duplicate-choice");
+    const button = at("duplicate-choice")!.querySelector("button")!;
+    await act(async () => {
+      button.click();
+      button.click();
+    });
+    await settled();
+    expect(starts).toHaveLength(1);
+  });
+
+  it("a double click on « Bail » starts one check", async () => {
+    await open();
+    await drop({ kind: "other", duplicate: false });
+    await shown("check-kind-question");
+    const card = [...at("check-kind-question")!.querySelectorAll<HTMLElement>('[role="radio"]')][0]!;
+    await act(async () => {
+      card.click();
+      card.click();
+    });
+    await settled();
+    expect(starts).toHaveLength(1);
+  });
+
+  it("a start the server refuses after « Bail » opens the report with the reason, and is not sent again", async () => {
+    startsRefusedWith.mockReturnValue("PAYWALL");
+    await open();
+    await drop({ kind: "other", duplicate: false });
+    await answer("lease");
+    await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[`${REPORT}?refused=PAYWALL`]]));
+    expect(starts).toHaveLength(1);
   });
 });

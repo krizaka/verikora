@@ -16,12 +16,14 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function CheckPage() {
   const session = await pageSession();
   const offer = offerFor(await availableFlows(appEnvironment()), session?.account.perspective ?? null);
+  const territory = session?.account.territory ?? null;
   const now = new Date();
   return (
     <CheckView
       jurisdictions={offer.jurisdictions}
+      territory={territory}
       offeredRulesets={offer.rulesets}
-      catalogue={catalogueOf(offer, session?.account.territory ?? null)}
+      catalogue={catalogueOf(offer, territory)}
       credits={session ? await creditsOf(session.account.id, now) : null}
     />
   );

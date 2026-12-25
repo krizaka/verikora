@@ -6,19 +6,20 @@ import { Button } from "@krizaka/ui/button";
 import { List } from "@krizaka/ui/list";
 import { PageHeader } from "@krizaka/ui/page-header";
 import { Stepper, type StepStatus } from "@krizaka/ui/stepper";
-import { DOCUMENT_KINDS, type DocumentKind, type Jurisdiction } from "@verikora/core";
+import { DOCUMENT_KINDS, type DocumentKind, type DocumentSummary, type Jurisdiction } from "@verikora/core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useRef } from "react";
 
 import { useAppConfig } from "@/lib/app-config-client";
-import { type CatalogueItem, checkHref } from "@/lib/check-catalogue";
+import { type CatalogueItem, checkHref, jurisdictionsFor } from "@/lib/check-catalogue";
 import {
   type CheckRow,
   checkRows,
   eventForUpload,
   FLOW_STEPS,
   flowStep,
+  kindOnReupload,
   opensAtOnce,
   reportHref,
 } from "@/lib/check-queue";
@@ -31,7 +32,7 @@ import { useRouteState } from "@/lib/use-route-state";
 import { CheckCatalogue, CheckPlanStrip } from "./CheckCatalogue";
 import { DocumentUploader } from "./DocumentUploader";
 import { formatDate } from "./format";
-import { startIfSure } from "./start-check";
+import { namedTypeOf, startIfSure } from "./start-check";
 
 const ICONS: Record<DocumentKind, typeof HomeIcon> = {
   lease: HomeIcon,
@@ -172,6 +173,7 @@ function showQuestion(el: HTMLDivElement | null) {
 
 export function CheckView({
   jurisdictions = ["QC"],
+  territory = null,
   catalogue = [],
   credits = null,
   offeredRulesets = null,
@@ -179,6 +181,8 @@ export function CheckView({
   /** The rulesets the account's flows run: a check outside them is never launched (the report tab says why). */
   offeredRulesets?: readonly string[] | null;
   jurisdictions?: readonly Jurisdiction[];
+  /** The account's territory: the law of a lease the person names. */
+  territory?: string | null;
   catalogue?: readonly CatalogueItem[];
   credits?: CreditsFigure | null;
 }>) {
@@ -192,28 +196,37 @@ export function CheckView({
   }, [kind]);
   const [rows, dispatch] = useReducer(checkRows, []);
   const dropped = useRef(0);
-  const follow = async (id: string, requested: DocumentKind | "auto") => {
-    const outcome = await startIfSure(id, requested, jurisdictions, new Date(), undefined, offeredRulesets);
+  // The type each file dropped again already holds: a person's answer, or Verikora's own reading (`namedTypeOf` tells).
+  const stored = useRef(new Map<string, DocumentKind>());
+  const follow = async (id: string, requested: DocumentKind | "auto", opens = false) => {
+    // A check is paid work: only a lease the person named runs under their territory's law; one recognised alone is asked first.
+    const under = requested === "auto" ? jurisdictions : jurisdictionsFor(jurisdictions, territory);
+    const outcome = await startIfSure(id, requested, under, new Date(), undefined, offeredRulesets);
     dispatch({ type: "outcome", id, outcome, requested });
     // A refusal (an entitlement, a rule) travels to the report tab, which says it above its own form.
-    if (opensAtOnce(dropped.current) && (outcome.started || outcome.refused || requested !== "auto"))
+    // Read after the start: a file dropped meanwhile may be waiting for its answer on this page.
+    if ((opens || opensAtOnce(dropped.current)) && (outcome.started || outcome.refused || requested !== "auto"))
       router.push(reportHref(locale, { id, refused: outcome.refused }));
   };
-  const landed = (
-    document: { id: string; filename: string; createdAt: string },
-    requested: DocumentKind | "auto",
-    duplicate = false,
-  ) => {
+  const landed = (document: DocumentSummary, requested: DocumentKind | "auto", duplicate = false) => {
     // The same file already stored: told, then the person chooses; its old report never opens by itself (krizaka-internal#3986).
     dispatch(eventForUpload(document, duplicate));
     if (duplicate) {
+      stored.current.set(document.id, document.kind);
       return;
     }
     void follow(document.id, requested);
   };
-  const recheck = (row: CheckRow) => {
+  const recheck = async (row: CheckRow) => {
+    const kind = stored.current.get(row.id);
+    // The type is taken once: a second click finds none, and starts nothing.
+    if (!kind) return;
+    stored.current.delete(row.id);
     dispatch({ type: "picked", id: row.id });
-    void follow(row.id, kindRef.current).then(() => router.push(reportHref(locale, { id: row.id, refused: null })));
+    const requested = kindRef.current;
+    const named = await namedTypeOf(row.id, kind);
+    // The person chose this file: its report opens even among several. With no type a person named, « Quel document ? » is asked here.
+    await follow(row.id, kindOnReupload(requested, { duplicate: true, kind: named }), true);
   };
   const asking = rows.filter((r) => r.stage === "asking");
   const pick = (row: CheckRow, chosen: DocumentKind) => {
@@ -266,7 +279,7 @@ export function CheckView({
               <KindQuestion filename={r.filename} onPick={(kind) => pick(r, kind)} />
             </div>
           ))}
-          <CheckQueue rows={rows} onPick={pick} onRecheck={recheck} questions={false} />
+          <CheckQueue rows={rows} onPick={pick} onRecheck={(row) => void recheck(row)} questions={false} />
         </div>
         {catalogue.length ? <CheckCatalogue items={catalogue} /> : null}
       </div>
