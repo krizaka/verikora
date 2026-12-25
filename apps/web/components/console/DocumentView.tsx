@@ -22,6 +22,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { z } from "zod";
 
+import { canRetry } from "@/lib/check-failure";
 import type { RolesByKind } from "@/lib/check-offer";
 import { type DocumentTab } from "@/lib/console-nav";
 import { afterDeletionPath, refreshedAfterDeletion } from "@/lib/document-deletion";
@@ -223,7 +224,7 @@ export function DocumentView({
     },
   };
   const startProps = { doc, perspective, offer, examinable: facts.examinable, running: facts.running };
-  const startCards = <StartCards {...startProps} afterFailure={facts.failure !== null} />;
+  const startCards = <StartCards {...startProps} afterFailure={facts.failure !== null && canRetry(facts.failure)} />;
   const placeName = place ? collectionLabel(place.name, place.isDefault, say("organisation.defaultName")) : null;
   const retention = retentionText(doc, say, locale);
   const kindName = say(`kinds.${doc.kind}`);

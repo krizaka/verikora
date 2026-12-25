@@ -8,7 +8,7 @@ import { type Analysis, type DocumentView, queryKeys } from "@verikora/core";
 import { useState } from "react";
 
 import { ButtonLink } from "@/components/ButtonLink";
-import { failureOf, retryRequest } from "@/lib/check-failure";
+import { canRetry, failureOf, retryRequest } from "@/lib/check-failure";
 import { errorKey } from "@/lib/client";
 import { CONSOLE_ROUTES } from "@/lib/console-nav";
 import { useSay } from "@/lib/i18n-client";
@@ -23,22 +23,26 @@ export function CheckFailure({ doc, failed }: Readonly<{ doc: DocumentView; fail
   const client = useQueryClient();
   const [problem, setProblem] = useState<string | null>(null);
   const { key } = failureOf(failed.error, doc);
-  const request = retryRequest(failed, localDay(new Date(), LAW_TIME_ZONE));
+  const retryable = canRetry(failed);
   const retry = useMutation({
-    mutationFn: () => krizakaFetch(`/api/documents/${doc.id}`, { method: "POST", json: request }),
+    // Built on the click: a card left open overnight must not date the check the day it was drawn.
+    mutationFn: () =>
+      krizakaFetch(`/api/documents/${doc.id}`, {
+        method: "POST",
+        json: retryRequest(failed, localDay(new Date(), LAW_TIME_ZONE)),
+      }),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.document(doc.id) }),
     onError: (error) => setProblem(say(`errors.${errorKey(error)}`)),
   });
   return (
     <div className="flex flex-col gap-3" data-testid="check-failure">
       <Alert tone="warning" title={say("checkFailure.title")}>
-        {say(key)}
+        {say(retryable ? key : "checkFailure.lawNotKept")}
         {failed.creditRestored ? ` ${say("checkFailure.creditRestored")}` : null}
       </Alert>
-      {request ? null : <Alert tone="info">{say("checkFailure.lawNotKept")}</Alert>}
       {problem ? <Alert tone="danger">{problem}</Alert> : null}
       <div className="flex flex-wrap gap-2">
-        {request ? (
+        {retryable ? (
           <Button
             variant="primary"
             className="min-h-11"

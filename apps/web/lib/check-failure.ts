@@ -118,6 +118,11 @@ export function failureOf(
   return { cause, family, key, actions: RECOVERY[cause] };
 }
 
+/** Whether a failed check holds what running it again needs (`retryRequest`); the day never decides it. */
+export function canRetry(failed: Parameters<typeof retryRequest>[0]): boolean {
+  return retryRequest(failed, "") !== null;
+}
+
 /**
  * The request that runs a failed check again: the same Studio, law and ruleset it was started with, on the day of the retry.
  * Null when a compliance check kept no law we know: a check is paid work, never started under a guessed one (krizaka-internal#8163).

@@ -57,6 +57,16 @@ describe("« Try again » runs the failed check under its own law (krizaka-inter
     expect(sent).toEqual([expect.objectContaining({ studio: "compliance-check", jurisdiction })]);
   });
 
+  it("dates the retry on the day of the click, not the day the card was drawn", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-25T15:00:00Z"));
+    await mount("fr", { jurisdiction: "QC" });
+    vi.setSystemTime(new Date("2026-12-28T15:00:00Z"));
+    await act(async () => retryButton()!.click());
+    vi.useRealTimers();
+    expect(sent).toEqual([expect.objectContaining({ asOf: "2026-12-28" })]);
+  });
+
   it.each(["en", "fr"] as const)("says why it cannot start when the check holds no law (%s)", async (locale) => {
     await mount(locale, {});
     expect(retryButton()).toBeNull();
