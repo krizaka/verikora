@@ -101,9 +101,8 @@ for (const screen of SCREENS) {
 }
 
 /**
- * The request that starts a check: `POST /api/documents/{id}`. When it never comes, the failure says what was expected of it (`why`)
- * and the known cause, not a bare timeout: for Eric the page is given three lease jurisdictions (QC, FR, BE-WAL), so a named « Bail »
- * is held for the report tab, and « Vérifier à nouveau » follows the page's `?type=`, not the stored type (krizaka-internal#7664).
+ * The request that starts a check: `POST /api/documents/{id}`. When it never comes, the failure says what was expected of it (`why`),
+ * not a bare timeout: for Eric it means the page no longer gives the check his territory's lease, or the stored type (krizaka-internal#7664).
  */
 const startRequest = (page, why) =>
   page
@@ -115,11 +114,11 @@ const startRequest = (page, why) =>
     });
 
 // krizaka-internal#3981: naming the document starts the check with no second click, and the same file dropped again is not asked twice.
-for (const locale of ["fr", "en"]) {
-  test(`Eric names the document: POST /api/documents/{id} starts the check, a re-drop does not ask again (${locale})`, async ({
+const EACH_LOCALE_AND_SCREEN = ["fr", "en"].flatMap((locale) => SCREENS.map((screen) => ({ locale, screen })));
+for (const { locale, screen } of EACH_LOCALE_AND_SCREEN) {
+  test(`Eric names the document: POST /api/documents/{id} starts the check, a re-drop does not ask again (${locale}, ${screen.name})`, async ({
     browser,
   }, info) => {
-    const screen = SCREENS.find((s) => s.viewport.width >= 1024) ?? SCREENS[0];
     const page = await openAs({
       browser,
       info,
@@ -133,7 +132,9 @@ for (const locale of ["fr", "en"]) {
       name: "papier-sans-titre.txt",
       mimeType: "text/plain",
       // A text the engine cannot place, unique per run so it is never a duplicate of an earlier run's file.
-      buffer: Buffer.from(`Un papier sans titre ${Date.now()} ${locale}, que Verikora ne reconnaît pas.`),
+      buffer: Buffer.from(
+        `Un papier sans titre ${Date.now()} ${locale} ${screen.name}, que Verikora ne reconnaît pas.`,
+      ),
     };
     await dropFile(page, paper);
     const question = page.getByTestId("check-kind-question");
