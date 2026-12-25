@@ -56,6 +56,8 @@ describe("the appearance of the app (ADR-006 § 4)", () => {
   it("names the system's theme as the default, never the dark one", () => {
     expect(render("fr")).toContain("Système, le choix par défaut, suit votre appareil.");
     expect(render("en")).toContain("System, the default, follows your device.");
-    for (const locale of ["fr", "en"] as const) expect(render(locale).match(/par défaut|the default/g)).toHaveLength(1);
+    for (const locale of ["fr", "en"] as const) {
+      expect(render(locale).match(/par défaut|the default/g)).toHaveLength(1);
+    }
   });
 });

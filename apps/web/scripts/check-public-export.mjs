@@ -72,7 +72,9 @@ export function checkNoCodeAddress(dir) {
  * that imports the package ships it whole to every visitor (krizaka-internal#8083). Its mark is a retired code name, which only that record holds.
  */
 export function checkNoOrgRecord(dir, codeNames) {
-  if (codeNames.length === 0) throw new Error("no retired code name to look for in the scripts");
+  if (codeNames.length === 0) {
+    throw new Error("no retired code name to look for in the scripts");
+  }
   return files(dir)
     .filter((f) => f.endsWith(".js"))
     .flatMap((f) => {
