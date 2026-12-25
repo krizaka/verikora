@@ -1,6 +1,6 @@
 import { APPLICATION_ERASED, CONSENT_PURPOSE, type ConsentPurpose } from "./applicant-file-rules";
 import { audit } from "./audit";
-import { query } from "./db";
+import { query, transaction } from "./db";
 import { DELETION_RULE, HELD_COLUMNS, type HeldRow, recordDeletionReceipt } from "./deletion-receipt";
 import { deleteDocument, isUuid } from "./documents";
 import { refuse } from "./http";
@@ -56,7 +56,10 @@ export async function activeConsents(screeningId: string): Promise<ConsentPurpos
   return rows.map((r) => r.purpose);
 }
 
-/** Records a consent. The notice version must be the current one; a repeat of an active consent changes nothing. */
+/**
+ * Records a consent. The notice version must be the current one; a repeat of an active consent changes nothing. An erased
+ * application takes none: its row is read under a lock, so a consent and an erasure that meet are recorded one after the other.
+ */
 export async function grantConsent(
   screeningId: string,
   purpose: ConsentPurpose,
@@ -70,7 +73,7 @@ export async function grantConsent(
     });
   }
   const rows = await query<{ id: string }>(
-    "INSERT INTO application_consents (screening_id, purpose, notice_version, means, granted_at, price_cents, currency, payer) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (screening_id, purpose) WHERE withdrawn_at IS NULL DO NOTHING RETURNING id",
+    "INSERT INTO application_consents (screening_id, purpose, notice_version, means, granted_at, price_cents, currency, payer) SELECT id, $2, $3, $4, $5::timestamptz, $6::integer, $7, $8 FROM screenings WHERE id = $1 AND status <> $9 FOR SHARE ON CONFLICT (screening_id, purpose) WHERE withdrawn_at IS NULL DO NOTHING RETURNING id",
     [
       screeningId,
       purpose,
@@ -80,6 +83,7 @@ export async function grantConsent(
       input.priceCents ?? null,
       input.currency ?? null,
       input.payer ?? null,
+      APPLICATION_ERASED,
     ],
   );
   if (rows.length) {
@@ -206,14 +210,17 @@ export async function eraseApplication(
     await deleteDocument(ownerId, d.id, store);
     await recordDeletionReceipt(query, d, DELETION_RULE.applicantRequest, now);
   }
-  await query("UPDATE application_consents SET withdrawn_at = $2 WHERE screening_id = $1 AND withdrawn_at IS NULL", [
-    screeningId,
-    now,
-  ]);
-  await query(
-    "UPDATE screenings SET status = 'erased', tenant_name = '', tenant_email = $2, result = NULL, result_expires_at = NULL, contest_comment = NULL, purged_at = $3 WHERE id = $1 AND status <> 'erased'",
-    [screeningId, `erased+${screeningId}@erased.invalid`, now],
-  );
+  // The file is marked first, then its consents are withdrawn, as one: a consent that arrives now is withdrawn too, or refused.
+  await transaction(async (tx) => {
+    await tx(
+      "UPDATE screenings SET status = 'erased', tenant_name = '', tenant_email = $2, result = NULL, result_expires_at = NULL, contest_comment = NULL, purged_at = $3 WHERE id = $1 AND status <> 'erased'",
+      [screeningId, `erased+${screeningId}@erased.invalid`, now],
+    );
+    await tx("UPDATE application_consents SET withdrawn_at = $2 WHERE screening_id = $1 AND withdrawn_at IS NULL", [
+      screeningId,
+      now,
+    ]);
+  });
   await query("DELETE FROM screening_checks WHERE screening_id = $1", [screeningId]);
   await audit({
     action: "applicant.erased",
