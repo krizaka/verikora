@@ -32,7 +32,7 @@ import { useRouteState } from "@/lib/use-route-state";
 import { CheckCatalogue, CheckPlanStrip } from "./CheckCatalogue";
 import { DocumentUploader } from "./DocumentUploader";
 import { formatDate } from "./format";
-import { startIfSure } from "./start-check";
+import { namedTypeOf, startIfSure } from "./start-check";
 
 const ICONS: Record<DocumentKind, typeof HomeIcon> = {
   lease: HomeIcon,
@@ -196,15 +196,16 @@ export function CheckView({
   }, [kind]);
   const [rows, dispatch] = useReducer(checkRows, []);
   const dropped = useRef(0);
-  // The type each file dropped again already holds: the answer to « Quel document ? » it was given the first time.
+  // The type each file dropped again already holds: a person's answer, or Verikora's own reading (`namedTypeOf` tells).
   const stored = useRef(new Map<string, DocumentKind>());
-  const follow = async (id: string, requested: DocumentKind | "auto", opens = opensAtOnce(dropped.current)) => {
+  const follow = async (id: string, requested: DocumentKind | "auto", opens = false) => {
     // A check is paid work: only a lease the person named runs under their territory's law; one recognised alone is asked first.
     const under = requested === "auto" ? jurisdictions : jurisdictionsFor(jurisdictions, territory);
     const outcome = await startIfSure(id, requested, under, new Date(), undefined, offeredRulesets);
     dispatch({ type: "outcome", id, outcome, requested });
     // A refusal (an entitlement, a rule) travels to the report tab, which says it above its own form.
-    if (opens && (outcome.started || outcome.refused || requested !== "auto"))
+    // Read after the start: a file dropped meanwhile may be waiting for its answer on this page.
+    if ((opens || opensAtOnce(dropped.current)) && (outcome.started || outcome.refused || requested !== "auto"))
       router.push(reportHref(locale, { id, refused: outcome.refused }));
   };
   const landed = (document: DocumentSummary, requested: DocumentKind | "auto", duplicate = false) => {
@@ -216,14 +217,16 @@ export function CheckView({
     }
     void follow(document.id, requested);
   };
-  const recheck = (row: CheckRow) => {
+  const recheck = async (row: CheckRow) => {
     const kind = stored.current.get(row.id);
     // The type is taken once: a second click finds none, and starts nothing.
     if (!kind) return;
     stored.current.delete(row.id);
     dispatch({ type: "picked", id: row.id });
-    // The person chose this file: its report opens even among several. With no type stored, « Quel document ? » is asked here.
-    void follow(row.id, kindOnReupload(kindRef.current, { duplicate: true, kind }), true);
+    const requested = kindRef.current;
+    const named = await namedTypeOf(row.id, kind);
+    // The person chose this file: its report opens even among several. With no type a person named, « Quel document ? » is asked here.
+    await follow(row.id, kindOnReupload(requested, { duplicate: true, kind: named }), true);
   };
   const asking = rows.filter((r) => r.stage === "asking");
   const pick = (row: CheckRow, chosen: DocumentKind) => {
@@ -276,7 +279,7 @@ export function CheckView({
               <KindQuestion filename={r.filename} onPick={(kind) => pick(r, kind)} />
             </div>
           ))}
-          <CheckQueue rows={rows} onPick={pick} onRecheck={recheck} questions={false} />
+          <CheckQueue rows={rows} onPick={pick} onRecheck={(row) => void recheck(row)} questions={false} />
         </div>
         {catalogue.length ? <CheckCatalogue items={catalogue} /> : null}
       </div>

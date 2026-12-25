@@ -289,39 +289,54 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
     }) satisfies Omit<DocumentSummary, "kind"> & { kind: string };
   const startsRefusedWith = vi.fn<() => string | null>();
   const starts: unknown[] = [];
-  // What Verikora read of the file by itself: nothing, unless the test says a kind it is sure of.
+  // What Verikora read of the file by itself: nothing it can place, unless the test says a kind and how sure it is.
   let recognised: string | null = null;
-  const insight = () =>
-    recognised && {
-      understanding: {
-        nature: { id: recognised, label: { fr: "", en: "" }, confidence: "high", score: 0.9 },
-        alternative: null,
-        language: "fr",
-        pages: 1,
-        issuer: null,
-        dates: [],
-        parties: [],
-        references: [],
-        amounts: [],
-        check: { studio: "compliance-check", documentType: recognised, ruleset: null },
-        authenticity: false,
-        needsModel: false,
-      },
-      pii: { total: 0, counts: {} },
-    };
+  let confidence: "high" | "medium" = "high";
+  let readingShown = true;
+  let erased = false;
+  // The type the server holds on the document.
+  let held = "other";
+  const insight = () => ({
+    understanding: {
+      nature: recognised && { id: recognised, label: { fr: "", en: "" }, confidence, score: 4 },
+      alternative: null,
+      language: "fr",
+      pages: 1,
+      issuer: null,
+      dates: [],
+      parties: [],
+      references: [],
+      amounts: [],
+      check: recognised && { studio: "compliance-check", documentType: recognised, ruleset: null },
+      authenticity: false,
+      needsModel: false,
+    },
+    pii: { total: 0, counts: {} },
+  });
   let root: Root;
   let host: HTMLElement;
 
-  // The BFF, as far as this page reads it: the document has no recognised nature, and a start is accepted unless the test refuses it.
+  // The BFF, as far as this page reads it. A start is accepted unless the test refuses it, or the document holds no type and the
+  // request names no ruleset (a lease outside Québec): the server's own refusal (`startAnalysis`, KIND_NOT_VERIFIED).
   const bff = async (input: RequestInfo | URL, init?: RequestInit) => {
     const { pathname } = new URL(String(input instanceof Request ? input.url : input), "http://localhost");
     if (pathname !== `/api/documents/${ID}`) {
       return Response.json({ code: "NOT_FOUND" }, { status: 404 });
     }
     if (init?.method !== "POST") {
-      return Response.json(storedDocument({ ...summary("other"), insight: insight() }));
+      return Response.json(
+        storedDocument({
+          ...summary("other"),
+          insight: readingShown && !erased ? insight() : undefined,
+          purged: erased,
+        }),
+      );
     }
-    starts.push(JSON.parse(String(init.body)));
+    const request = JSON.parse(String(init.body)) as { ruleset?: string };
+    starts.push(request);
+    if (held === "other" && !request.ruleset) {
+      return Response.json({ code: "KIND_NOT_VERIFIED" }, { status: 422 });
+    }
     const code = startsRefusedWith();
     return code ? Response.json({ code }, { status: 402 }) : Response.json({ analysis: {} }, { status: 202 });
   };
@@ -339,11 +354,15 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
       ),
     );
   };
-  const drop = async (stored: { kind: string; duplicate: boolean }) => {
-    sent.mockResolvedValue({ document: summary(stored.kind), duplicate: stored.duplicate });
+  const give = async (file: File) => {
     const input = host.querySelector<HTMLInputElement>("input[type=file]")!;
-    Object.defineProperty(input, "files", { configurable: true, value: [FILE] });
+    Object.defineProperty(input, "files", { configurable: true, value: [file] });
     await act(async () => void input.dispatchEvent(new Event("change", { bubbles: true })));
+  };
+  const drop = async (stored: { kind: string; duplicate: boolean }) => {
+    held = stored.kind;
+    sent.mockResolvedValue({ document: summary(stored.kind), duplicate: stored.duplicate });
+    await give(FILE);
   };
   const at = (testId: string) => host.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
   const shown = (testId: string) => vi.waitFor(() => expect(at(testId)).not.toBeNull());
@@ -372,6 +391,9 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
   beforeEach(() => {
     starts.length = 0;
     recognised = null;
+    confidence = "high";
+    readingShown = true;
+    erased = false;
     Object.assign(signedIn, { perspective: "landlord", territory: "QC" });
     pushed.mockReset();
     startsRefusedWith.mockReset().mockReturnValue(null);
@@ -444,23 +466,109 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
     await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining(CHECK_LEASE)]));
   });
 
-  it("a landlord in France who names « Bail » starts the French lease, never Québec's", async () => {
+  it("a landlord in France who names « Bail » on a text read as a lease starts the French lease, never Québec's", async () => {
     signedIn.territory = "FR";
+    recognised = "lease";
+    confidence = "medium";
     await open();
-    await drop({ kind: "other", duplicate: false });
+    await drop({ kind: "lease", duplicate: false });
     await answer("lease");
     await vi.waitFor(() =>
       expect(starts).toEqual([{ studio: "compliance-check", jurisdiction: "FR", asOf: expect.any(String) }]),
     );
+    await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[REPORT]]));
   });
 
-  it("a landlord of another territory who names « Bail » starts nothing: the report tab asks which law", async () => {
+  it("a landlord in France who names « Bail » on a text Verikora cannot place is refused by the server, and the report says why", async () => {
+    signedIn.territory = "FR";
+    await open();
+    await drop({ kind: "other", duplicate: false });
+    await answer("lease");
+    await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[`${REPORT}?refused=KIND_NOT_VERIFIED`]]));
+    expect(starts).toEqual([expect.objectContaining({ jurisdiction: "FR" })]);
+  });
+
+  it("a landlord of another territory who names « Bail » sends no start: the law is not known, the report tab opens", async () => {
     signedIn.territory = "ZZ";
     await open();
     await drop({ kind: "other", duplicate: false });
     await answer("lease");
     await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[REPORT]]));
     expect(starts).toEqual([]);
+  });
+
+  it.each([
+    ["a lease read as one with a doubt (a French lease)", "lease", "medium"],
+    ["a lease read as one for sure, which starts nothing alone", "lease", "high"],
+    ["an invoice read as one with a doubt, that the person may have corrected", "invoice", "medium"],
+  ] as const)(
+    "« Vérifier à nouveau » asks « Quel document ? » when the stored type may be Verikora's own reading: %s",
+    async (_, kind, sure) => {
+      recognised = kind;
+      confidence = sure;
+      await open();
+      await drop({ kind, duplicate: true });
+      await recheck();
+      await shown("check-kind-question");
+      expect(starts, "nobody is known to have named it").toEqual([]);
+      expect(pushed).not.toHaveBeenCalled();
+      await answer("lease");
+      await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining(CHECK_LEASE)]));
+    },
+  );
+
+  it("« Vérifier à nouveau » starts an invoice whose reading is sure enough to start a check alone", async () => {
+    recognised = "invoice";
+    await open();
+    await drop({ kind: "invoice", duplicate: true });
+    await recheck();
+    await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining({ ruleset: "qc-invoice" })]));
+    expect(at("check-kind-question")).toBeNull();
+  });
+
+  it("« Vérifier à nouveau » on a file erased after its check does not ask: the server gives its result back, or says it is not kept", async () => {
+    erased = true;
+    startsRefusedWith.mockReturnValue("NOT_KEPT");
+    await open();
+    await drop({ kind: "lease", duplicate: true });
+    await recheck();
+    await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[`${REPORT}?refused=NOT_KEPT`]]));
+    expect(at("check-kind-question")).toBeNull();
+  });
+
+  it("« Vérifier à nouveau » asks when the reading is not shown to the page: it cannot tell who named the type", async () => {
+    readingShown = false;
+    await open();
+    await drop({ kind: "lease", duplicate: true });
+    await recheck();
+    await shown("check-kind-question");
+    expect(starts).toEqual([]);
+  });
+
+  it("a second file dropped while the first starts keeps the page: its question is not lost", async () => {
+    recognised = "invoice";
+    let release = () => {};
+    const read = new Promise<void>((resolve) => (release = resolve));
+    const second = { ...summary("other"), id: "d2", filename: "b.txt" };
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const { pathname } = new URL(String(input instanceof Request ? input.url : input), "http://localhost");
+      if (pathname === "/api/documents/d2") {
+        return Response.json(storedDocument(second));
+      }
+      if (pathname === `/api/documents/${ID}` && init?.method !== "POST") {
+        await read;
+      }
+      return bff(input, init);
+    });
+    await open();
+    await drop({ kind: "invoice", duplicate: false });
+    sent.mockResolvedValue({ document: second, duplicate: false });
+    await give(new File(["b"], "b.txt", { type: "text/plain" }));
+    await shown("check-kind-question");
+    release();
+    await vi.waitFor(() => expect(host.textContent).toContain(fr.console.check.stages.started));
+    expect(starts).toHaveLength(1);
+    expect(pushed, "the second file still waits for its answer").not.toHaveBeenCalled();
   });
 
   it.each(["other", "receipt"])(
