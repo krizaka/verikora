@@ -183,7 +183,7 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
     // an update with the same source reused an old build: the apply rebuilds main from scratch, then compares the built commit with main
     expect(text).toContain('doctl apps create-deployment "$ids" --force-rebuild --wait');
     expect(text).toContain('[ "$built" != "$main" ]');
-    // no pricing check: that page returns when sign-ups open
+    // no pricing check: no public page shows a price (krizaka-internal#7637)
     expect(text).not.toContain("/fr/pricing/");
     expect(text).not.toMatch(/doctl apps delete/);
   });

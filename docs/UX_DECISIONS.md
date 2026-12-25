@@ -689,17 +689,17 @@ Krizaka-ts ADR-003, `@krizaka/organize` 0.4. Verikora is the pilot, on « Dossie
   `SettingsSection` / `SettingsRow` until the price-list block exists (krizaka/krizaka-ui#713).
 - The paywall and « Abonnement et facturation » say the catalogue's prices (`paywallFigures`, « plus taxes »); no message types an amount.
 
-## Prices on their own page, read from the catalogue, held until the grid is approved (#388, #300)
+## Prices in the signed-in app only, read from the catalogue (#388, #300, krizaka-internal#7637)
 
-- **Decision** (2026-10-26): `/pricing` is on the pricing template of `@krizaka/ui`. It reads the catalogue in force
-  (`publicCatalogue`, `lib/prices/page.ts`): one document, then the small-business and the firm subscriptions with what they
-  include, every price "plus taxes". What is not built (full file, background checks, screening alone) is listed as "soon" with no
-  figure. The dedicated API stays an internal entry. The call to action is sign-in and the status line is the home's.
-- **Held**: the grid waits for Oussama's OK (#300). `PRICING_PUBLISHED` is `false`: the route answers 404 and the page is in no
-  bar, footer, sitemap or `llms.txt` (`lib/listed.ts`). The OK is one line.
+- **Decision** (2026-12-22): the public prices page was removed on the founder's rule: no site shows a price. Its route, its
+  publication flag, its links (bar, footer, sitemap, `llms.txt`) and its visual baselines went with it; no flag can bring it back
+  (`lib/prices/no-public-pricing.test.ts`). It replaces the decision of 2026-10-26, a public page held behind a flag.
+- **What stays**: the signed-in plans page (`/app/plans`) shows the grid on the pricing template of `@krizaka/ui`. It reads the
+  catalogue in force (`publicCatalogue`, `lib/prices/page.ts`), every price "plus taxes"; what is not built is listed as "soon" with
+  no figure. The dedicated API stays an internal entry.
 - **Refused**: the per-verification overage (#373: not billed, the page says "past the included volume, checks wait until next
-  month"); a figure for what is soon; an annual plan; "Start now" while sign-up is closed.
-- **Signal we are wrong**: visitors read "soon" as a broken page.
+  month"); a figure for what is soon; an annual plan.
+- **Signal we are wrong**: visitors write to ask the price before anything else.
 
 > **Amended (krizaka-internal#2562, slice A, 2026-11-12): the hero asks for a conversation, the closing repeats it.** The H1 is the manager's
 > job (« Vérifiez le dossier avant d'offrir le logement. »), the lead says for whom and what it reads; the hero has **one** primary (« Écrivez-nous

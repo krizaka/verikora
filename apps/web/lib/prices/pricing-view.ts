@@ -15,8 +15,8 @@ export interface PricingView {
 
 /**
  * The offers as data, read from the catalogue in force (never an internal entry, an entry in preparation without its figure —
- * ADR-009), the announced launch offer. One reader for the public page and the in-app plans page,
- * so a signed-in user is shown the very grid a visitor sees.
+ * ADR-009), the announced launch offer. Read by the in-app plans page only: no public page
+ * shows a price (krizaka-internal#7637).
  */
 export async function pricingView(locale: Locale, now: Date): Promise<PricingView> {
   const [prices, announced] = await Promise.all([

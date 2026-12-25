@@ -81,14 +81,14 @@ Before a push, `krizaka-precheck` runs the tests [`precheck.json`](precheck.json
 `pnpm build:public` builds a **static export** of the pages a visitor may read on `www.verikora.com` while the product has no
 accounts there, into `apps/web/out-public/` (plain files: any static host serves them).
 
-- **What it contains**: `/fr` and `/en`, then `/docs` (without the API section), `/pricing` (one card, the price read at build
-  from the catalogue, the button to `/contact`), `/contact` and `/privacy`, each in both languages. Nothing else: no sign-in,
+- **What it contains**: `/fr` and `/en`, then `/docs` (without the API section), `/contact` and `/privacy`, each in both languages.
+  No page shows a price: the public prices page was removed on the founder's rule of 2026-12-22. Nothing else: no sign-in,
   no `/download`, no `/terms`, no API route, no server action, no database read, no auth provider, at build or at run time.
 - **How**: the export is made from the **same page files** as the dev app. `apps/web/scripts/build-public.mjs` stages a Next
   project (`apps/web/.public-build/`, ignored) whose `app/` links the files listed in
   [`lib/public-build/routes.mjs`](apps/web/lib/public-build/routes.mjs), then runs `next build` with
   [`next.config.public.mjs`](apps/web/next.config.public.mjs) (`output: "export"`). The few modules that differ — the bar's
-  session island, the pricing data, the dictionary the browser receives — are swapped by an alias of that config, and the
+  session island, the dictionary the browser receives — are swapped by an alias of that config, and the
   one-line differences read `lib/build-target.ts`. `pnpm build` and the dev app are unchanged.
 - **The check**: `build:public` ends with `scripts/check-public-export.mjs` (also `pnpm --filter @verikora/web check:public`),
   covered by `lib/public-build/export-check.test.ts`. It lists the exported HTML pages and fails on any route outside the list,

@@ -28,7 +28,7 @@ describe("the terms of use (verikora#439)", () => {
       "service concurrent",
       "Loi sur le droit d’auteur",
       "Loi sur les marques de commerce",
-      "TRADEMARKS.md",
+      "politique de marques de Krizaka",
       "sa propre licence",
       "décompiler",
     ]) {
@@ -43,7 +43,7 @@ describe("the terms of use (verikora#439)", () => {
       "competing service",
       "Copyright Act",
       "Trademarks Act",
-      "TRADEMARKS.md",
+      "Krizaka's trademark policy",
       "its own licence",
       "decompile",
     ]) {

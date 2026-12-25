@@ -5,18 +5,7 @@
     {
       "id": "product",
       "titleKey": "chrome.navLabel",
-      "links": [
-        { "labelKey": "chrome.docs", "page": "docs" },
-        { "labelKey": "chrome.nav.pricing", "page": "pricing" }
-      ]
-    },
-    {
-      "id": "code",
-      "titleKey": "chrome.footerColumns.code",
-      "links": [
-        { "labelKey": "chrome.sourceCode", "site": "repo" },
-        { "labelKey": "chrome.license", "site": "license" }
-      ]
+      "links": [{ "labelKey": "chrome.docs", "page": "docs" }]
     },
     {
       "id": "publisher",

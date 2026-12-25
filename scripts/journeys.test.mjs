@@ -39,6 +39,18 @@ describe("the journey catalogue of Verikora", () => {
   it("visitor-to-sign-in waits for the page to be hydrated before it clicks", () => {
     waitsForHydration("visitor-to-sign-in");
   });
+  // No public page shows a price (krizaka-internal#7637): the visitor goes from the home straight to the sign-in.
+  it("visitor-to-sign-in opens no prices page", () => {
+    const row = index.find((j) => j.id === "visitor-to-sign-in");
+    expect(row.steps).toEqual([
+      "open the home as a visitor",
+      "choose « Se connecter »",
+      "sign in as Eric and reach the app",
+    ]);
+    const source = readFileSync(new URL("visitor-to-sign-in.journey.mjs", DIR), "utf8");
+    expect(source).toContain('getByRole("link", { name: "Se connecter" })');
+    expect(`${row.promise} ${source}`).not.toMatch(/pric|tarif/i);
+  });
   it("upgrade-from-home waits for the page to be hydrated before it clicks", () => {
     waitsForHydration("upgrade-from-home");
   });

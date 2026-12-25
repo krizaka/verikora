@@ -18,7 +18,7 @@ const nextConfig = {
   trailingSlash: true,
   // The monorepo root: the linked files resolve outside the staged folder.
   // Modules that differ wholesale from the dev app are swapped here and nowhere else: the bar's session island (no sign-in, no API call),
-  // the dictionary the browser receives, and the pricing data (the catalogue's seed, no database, no session).
+  // and the dictionary the browser receives.
   turbopack: {
     root: fileURLToPath(new URL("../..", import.meta.url)),
     resolveAlias: {
@@ -27,7 +27,6 @@ const nextConfig = {
       "@/lib/i18n": { browser: "./lib/public-build/chrome-i18n.ts" },
       // What the public site says differently (no account, no document): the overlay over the dictionary.
       "@/lib/public-overlay": "./lib/public-build/overlay.ts",
-      "@/lib/prices/pricing-page-view": "./lib/prices/pricing-page-view.public.ts",
     },
   },
   transpilePackages: ["@verikora/core"],

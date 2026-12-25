@@ -11,15 +11,12 @@
       "bail": "Exemple de bail",
       "documents": "Vos documents",
       "limites": "Limites",
-      "docs": "Docs",
-      "pricing": "Tarifs"
+      "docs": "Docs"
     },
     "signIn": "Se connecter",
     "themeToggle": "Thème",
     "languageLabel": "Langue",
     "footerLabel": "Pied de page",
-    "sourceCode": "Code source",
-    "license": "Licence FSL-1.1-ALv2",
     "contact": "Contact",
     "support": "Soutien",
     "footerPlanned": "Prévu",
@@ -38,7 +35,6 @@
     "signOut": "Se déconnecter",
     "docs": "Documentation",
     "footerColumns": {
-      "code": "Code public",
       "publisher": "Krizaka",
       "publisherSite": "Qui publie Verikora"
     },
