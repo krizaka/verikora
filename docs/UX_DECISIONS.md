@@ -710,6 +710,17 @@ Krizaka-ts ADR-003, `@krizaka/organize` 0.4. Verikora is the pilot, on « Dossie
 > finding's article are within 844 px (`scripts/check-home-first-screen.mjs`, in CI). **Signal we are wrong**: contact submissions with topic
 > Verikora do not rise, or visitors still read « I cannot try it ».
 
+> **Amended (krizaka-internal#8082, 2026-12-24): the validated home.** The home speaks to residential property managers in Québec and has five
+> parts: the hero (« Faites lire le bail. Voyez la clause à revoir. », whom it is for, the state, the one action, then a clause of the recorded
+> reading with its finding), the example (the points not respected of that reading, the missing items first), where the documents stay, what it
+> does not do, and the closing question. « Nous contacter » is the only action, in the hero and the closing (`verikora-home-hero`,
+> `verikora-home-closing`). The words are `publicHome` in the site catalogue; the lease, the findings and their articles are read from the
+> recorded run (`lib/public-home.ts`); the lawyer's sentence is shown only while the ruleset awaits that review. The story, the scenes and the
+> clause demo of the product-page template are gone; the recordings of the apps come back with their own slice. The menu names the three sections
+> (`#bail`, `#documents`, `#limites`), and the privacy notice is in the footer's legal line. **Proof**: at 390 x 844 the h1, the state, the action
+> and the quoted clause are inside the first screen (`scripts/check-home-first-screen.mjs`, in CI). **Signal we are wrong**: contact
+> submissions from the two sources do not rise, or managers ask what happens to the lease they send.
+
 ## The free pilot is a code the person types (krizaka-internal#3230, 2026-11-12)
 
 - **Decision**: Verikora opens with a limited free pilot, entered by a **code**, never a card. The sign-up page has one optional field « Code pilote » / « Pilot code »
