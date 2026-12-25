@@ -1,5 +1,8 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { formatDate } from "@/components/console/format";
 import { LINK } from "@/lib/applicant-file-rules";
@@ -7,6 +10,9 @@ import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
 import { ApplicantFile } from "./ApplicantFile";
+
+vi.mock("./upload", () => ({ sendApplicantDocument: async () => undefined }));
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const state = (over: Record<string, unknown> = {}) => ({
   status: LINK.open,
@@ -18,9 +24,10 @@ const state = (over: Record<string, unknown> = {}) => ({
   documents: [] as { id: string; typeId: string; filename: string; sizeBytes: number; signals?: unknown[] }[],
   ...over,
 });
-const render = (file = state(), consents: ("DOCUMENT_CHECK" | "DOCUMENT_KEEP")[] = [], locale: "en" | "fr" = "en") => {
+type Purpose = "DOCUMENT_CHECK" | "DOCUMENT_KEEP";
+const pageOf = (file = state(), consents: Purpose[] = [], locale: "en" | "fr" = "en") => {
   const t = locale === "en" ? en : fr;
-  return renderToStaticMarkup(
+  return (
     <ApplicantFile
       token={"t".repeat(30)}
       initial={{ ...file, documents: file.documents.map((d) => ({ signals: [], ...d })) } as never}
@@ -35,9 +42,10 @@ const render = (file = state(), consents: ("DOCUMENT_CHECK" | "DOCUMENT_KEEP")[]
       }}
       locale={locale}
       expires="November 7, 2026"
-    />,
+    />
   );
 };
+const render = (...page: Parameters<typeof pageOf>) => renderToStaticMarkup(pageOf(...page));
 const SUBMIT_OFF = /disabled=""[^>]*data-testid="submit-file"|data-testid="submit-file"[^>]*disabled=""/;
 const text = (html: string) =>
   html
@@ -156,5 +164,155 @@ describe("the applicant's page, as drawn (verikora#341)", () => {
       expect(render(withTraces(LINK.revoked), ["DOCUMENT_CHECK"])).toMatch(/<textarea[^>]*disabled/);
       expect(text(render(withTraces(), ["DOCUMENT_CHECK"], "fr"))).toContain(fr.applicantFile.answer.title);
     });
+  });
+});
+
+/**
+ * The applicant's route as the page meets it (app/api/applicant/route.ts): one request is recorded when it is answered, and the
+ * test chooses when. A lost answer is a request the server recorded and the page never heard about.
+ */
+function applicantRoute(given: Purpose[], file = state()) {
+  const active = new Set<string>(given);
+  const waiting: { body: { action: string; purpose?: Purpose }; settle: (lost: boolean) => void }[] = [];
+  const sent: string[] = [];
+  let status: string = file.status;
+  const answerTo = ({ action, purpose }: { action: string; purpose?: Purpose }) => {
+    if (action === "grant") active.add(purpose!);
+    if (action === "withdraw") active.delete(purpose!);
+    if (action === "submit") {
+      status = LINK.used;
+      return { submitted: true };
+    }
+    return {
+      purposes: ["DOCUMENT_CHECK", "DOCUMENT_KEEP"].map((p) => ({ purpose: p, granted: active.has(p) })),
+      file: { ...file, status, documents: file.documents.map((d) => ({ signals: [], ...d })) },
+    };
+  };
+  vi.stubGlobal(
+    "fetch",
+    (_url: string, init: { body: string }) =>
+      new Promise<Response>((resolve, reject) => {
+        const body = JSON.parse(init.body);
+        sent.push(body.action);
+        const settle = (lost: boolean) => {
+          const answer = answerTo(body);
+          return lost ? reject(new TypeError("connection lost")) : resolve(Response.json(answer));
+        };
+        waiting.push({ body, settle });
+      }),
+  );
+  const answerNext = (lost: boolean) =>
+    act(async () => {
+      waiting.shift()!.settle(lost);
+      await new Promise((done) => setTimeout(done, 0));
+    });
+  return { sent, active, answer: () => answerNext(false), loseTheAnswer: () => answerNext(true) };
+}
+
+describe("what the person last chose is what is recorded (krizaka-internal#8145)", () => {
+  let root: Root;
+  let host: HTMLElement;
+  beforeEach(() => {
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+  });
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  });
+
+  const RECEIVED = state({ documents: [{ id: "d1", typeId: "pay-stub", filename: "talon.pdf", sizeBytes: 2048 }] });
+  const open = async (given: Purpose[], file = state()) => {
+    const route = applicantRoute(given, file);
+    await act(async () => root.render(pageOf(file, given)));
+    return route;
+  };
+  const box = (purpose: Purpose) => host.querySelector<HTMLButtonElement>(`#consent-${purpose}`)!;
+  const isOn = (purpose: Purpose) => box(purpose).getAttribute("aria-checked") === "true";
+  const click = (element: HTMLElement) => act(async () => element.click());
+  const submit = () => host.querySelector<HTMLButtonElement>('[data-testid="submit-file"]')!;
+
+  it("a second click during the recording never grants again", async () => {
+    const route = await open(["DOCUMENT_CHECK"]);
+    await click(box("DOCUMENT_KEEP"));
+    await click(box("DOCUMENT_KEEP"));
+    expect(route.sent).toEqual(["grant"]);
+    await route.answer();
+    await click(box("DOCUMENT_KEEP"));
+    expect(route.sent.filter((action) => action === "grant")).toHaveLength(1);
+  });
+
+  it("a quick withdrawal is recorded as a withdrawal", async () => {
+    const route = await open(["DOCUMENT_CHECK"]);
+    await click(box("DOCUMENT_KEEP"));
+    await route.answer();
+    expect(box("DOCUMENT_KEEP").disabled, "the choice is recorded, the box takes the next one").toBe(false);
+    await click(box("DOCUMENT_KEEP"));
+    await route.answer();
+    expect(route.sent).toEqual(["grant", "withdraw"]);
+    expect([...route.active]).toEqual(["DOCUMENT_CHECK"]);
+    expect(isOn("DOCUMENT_KEEP")).toBe(false);
+  });
+
+  it("the page stays busy until the new state is shown", async () => {
+    const route = await open(["DOCUMENT_CHECK"], RECEIVED);
+    await click(submit());
+    await route.answer();
+    expect(route.sent).toEqual(["submit", "view"]);
+    expect(submit().disabled).toBe(true);
+    expect(box("DOCUMENT_CHECK").disabled).toBe(true);
+    await route.answer();
+    expect(host.textContent).toContain(en.applicantFile.submitted);
+    expect(box("DOCUMENT_CHECK").disabled, "a consent can still be withdrawn").toBe(false);
+  });
+
+  it.each([
+    ["en", en],
+    ["fr", fr],
+  ] as const)("says to a screen reader that the choice is being recorded (%s)", async (locale, words) => {
+    const route = applicantRoute([]);
+    await act(async () => root.render(pageOf(state(), [], locale)));
+    const said = host.querySelector('[data-testid="consent-recording"]')!;
+    expect(said.textContent).toBe("");
+    await click(box("DOCUMENT_CHECK"));
+    expect(box("DOCUMENT_CHECK").getAttribute("aria-busy")).toBe("true");
+    expect(said.textContent).toBe(words.applicantFile.page.sending);
+    await route.answer();
+    expect(box("DOCUMENT_CHECK").getAttribute("aria-busy")).toBe("false");
+    expect(said.textContent).toBe("");
+  });
+
+  it("a choice whose answer is lost is read again, so the box never hides a consent that stands", async () => {
+    const route = await open(["DOCUMENT_CHECK"]);
+    await click(box("DOCUMENT_KEEP"));
+    await route.loseTheAnswer();
+    expect(box("DOCUMENT_KEEP").disabled).toBe(true);
+    await route.answer();
+    expect(isOn("DOCUMENT_KEEP")).toBe(true);
+    expect(host.querySelector('[role="alert"]'), "the failure stays said").not.toBeNull();
+    await click(box("DOCUMENT_KEEP"));
+    await route.answer();
+    expect(route.sent).toEqual(["grant", "view", "withdraw"]);
+    expect(route.active.has("DOCUMENT_KEEP")).toBe(false);
+  });
+
+  it("a document received during the recording waits its turn, so an older state never replaces the choice", async () => {
+    const route = await open(["DOCUMENT_CHECK"]);
+    await click(box("DOCUMENT_KEEP"));
+    const input = host.querySelector<HTMLInputElement>('[data-testid="asked-pay-stub"] input[type="file"]')!;
+    Object.defineProperty(input, "files", { value: [new File(["%PDF-"], "talon.pdf", { type: "application/pdf" })] });
+    await act(async () => {
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      await new Promise((done) => setTimeout(done, 0));
+    });
+    expect(route.sent).toEqual(["grant"]);
+    await route.answer();
+    expect(route.sent).toEqual(["grant", "view"]);
+    expect(box("DOCUMENT_KEEP").disabled).toBe(true);
+    await route.answer();
+    expect(isOn("DOCUMENT_KEEP")).toBe(true);
+    expect(box("DOCUMENT_KEEP").disabled).toBe(false);
   });
 });
