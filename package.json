@@ -44,7 +44,7 @@
   },
   "devDependencies": {
     "@ast-grep/cli": "0.51.0",
-    "@krizaka/a11y-audit": "0.2.0",
+    "@krizaka/a11y-audit": "0.3.0",
     "@krizaka/config": "^0.29.2",
     "@krizaka/i18n": "^0.2.9",
     "@krizaka/intl": "^0.4.1",
