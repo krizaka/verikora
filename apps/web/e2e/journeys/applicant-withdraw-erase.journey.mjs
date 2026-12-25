@@ -12,6 +12,15 @@ import { BASE, SCREENS } from "./session.mjs";
 const JOURNEY = JSON.parse(readFileSync(new URL("./journeys.json", import.meta.url), "utf8")).find(
   (j) => j.id === "applicant-withdraw-erase",
 );
+// A slow phone network: each answer reaches the page a moment after the server recorded the choice. A box that opens again before the
+// page shows what was recorded is then clicked on its old state every time, not once in a while (krizaka-internal#8145).
+const ANSWER_DELAY_MS = 300;
+const slowAnswers = (context) =>
+  context.route("**/api/applicant", async (route) => {
+    const response = await route.fetch();
+    await new Promise((done) => setTimeout(done, ANSWER_DELAY_MS));
+    await route.fulfill({ response });
+  });
 const ERIC = process.env.E2E_EMAIL ?? "eric@demo.verikora.test";
 
 for (const screen of SCREENS) {
@@ -19,6 +28,7 @@ for (const screen of SCREENS) {
     const { id, token } = await prepareApplicantLink(ERIC);
     const filmed = screen.name === "desktop" ? videoContextOptions(JOURNEY, { dir: info.outputDir }) : {};
     const context = await browser.newContext({ viewport: screen.viewport, ...filmed });
+    await slowAnswers(context);
     const page = await context.newPage();
 
     await page.goto(new URL(`/fr/dossier/${token}`, BASE).toString());
@@ -31,7 +41,7 @@ for (const screen of SCREENS) {
     await page.getByTestId("consent-DOCUMENT_KEEP").getByRole("checkbox").click();
     await expect.poll(() => activePurposes(id)).toEqual(["DOCUMENT_CHECK", "DOCUMENT_KEEP"]);
 
-    // The withdrawal: the keeping stops, the check stays.
+    // The withdrawal, right after the consent and as fast as the page takes it: the keeping stops, the check stays.
     await page.getByTestId("consent-DOCUMENT_KEEP").getByRole("checkbox").click();
     await expect.poll(() => activePurposes(id), "the withdrawal is recorded").toEqual(["DOCUMENT_CHECK"]);
     expect((await heldOf(id)).documents, "withdrawing a consent is not an erasure").toBe(1);
