@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
@@ -6,6 +7,20 @@ import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
 import { TERMS_VERSION } from "./signup";
+
+/**
+ * What each version recorded on an account stands for (`accounts.terms_version`): the fingerprint of the terms and of the privacy
+ * notice, in both languages. A changed text takes a new `TERMS_VERSION` and a new line here; a line is never edited.
+ * The first line is the last text that carried its version: earlier edits kept the version, which this list now refuses.
+ */
+const ACCEPTED_TEXTS: Readonly<Record<string, string>> = {
+  "2026-10-27-draft": "1f6cef5200cd49d15035987944926eda4a953c1d6554b2d3fe6ac2eea6c7e0a9",
+  "2026-12-25-draft": "166a1139c7ed50fd79c43470619e96ffb04f2b73851c080b2f7fe6d859260589",
+};
+const fingerprint = () =>
+  createHash("sha256")
+    .update(JSON.stringify([fr.terms, en.terms, fr.privacy, en.privacy]))
+    .digest("hex");
 
 const text = (d: typeof fr) => d.terms.sections.map((s) => `${s.h} ${s.p}`).join("\n");
 
@@ -28,7 +43,7 @@ describe("the terms of use (verikora#439)", () => {
       "service concurrent",
       "Loi sur le droit d’auteur",
       "Loi sur les marques de commerce",
-      "TRADEMARKS.md",
+      "politique de marques de Krizaka",
       "sa propre licence",
       "décompiler",
     ]) {
@@ -43,7 +58,7 @@ describe("the terms of use (verikora#439)", () => {
       "competing service",
       "Copyright Act",
       "Trademarks Act",
-      "TRADEMARKS.md",
+      "Krizaka's trademark policy",
       "its own licence",
       "decompile",
     ]) {
@@ -78,6 +93,16 @@ describe("the terms of use (verikora#439)", () => {
     ]) {
       expect(english, needle).toContain(needle);
     }
+  });
+
+  it("a changed text of the terms or of the privacy notice takes a new version", () => {
+    expect(
+      ACCEPTED_TEXTS[TERMS_VERSION],
+      "the legal texts changed: raise TERMS_VERSION (lib/signup.ts) and add its line to ACCEPTED_TEXTS",
+    ).toBe(fingerprint());
+    expect(new Set(Object.values(ACCEPTED_TEXTS)).size, "one text per version").toBe(
+      Object.keys(ACCEPTED_TEXTS).length,
+    );
   });
 
   it("says the text awaits the lawyer and never claims it was reviewed", () => {

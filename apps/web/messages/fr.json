@@ -3858,7 +3858,7 @@
       },
       {
         "h": "Noms et marques",
-        "p": "Les noms et les logos de Verikora et de Krizaka, et leurs oiseaux, sont des marques de Technologies Krizaka Inc. (Loi sur les marques de commerce, L.R.C. (1985), c. T-13). Ces conditions, comme la licence du code, n’accordent aucun droit sur ces marques ; leur usage est encadré par la politique publiée à https://github.com/krizaka/.github/blob/main/TRADEMARKS.md."
+        "p": "Les noms et les logos de Verikora et de Krizaka, et leurs oiseaux, sont des marques de Technologies Krizaka Inc. (Loi sur les marques de commerce, L.R.C. (1985), c. T-13). Ces conditions, comme la licence du code, n’accordent aucun droit sur ces marques ; leur usage est encadré par la politique de marques de Krizaka."
       },
       {
         "h": "Limitation de responsabilité",
@@ -4512,15 +4512,12 @@
       "bail": "Exemple de bail",
       "documents": "Vos documents",
       "limites": "Limites",
-      "docs": "Docs",
-      "pricing": "Tarifs"
+      "docs": "Docs"
     },
     "signIn": "Se connecter",
     "themeToggle": "Thème",
     "languageLabel": "Langue",
     "footerLabel": "Pied de page",
-    "sourceCode": "Code source",
-    "license": "Licence FSL-1.1-ALv2",
     "contact": "Contact",
     "support": "Soutien",
     "footerPlanned": "Prévu",
@@ -4539,7 +4536,6 @@
     "signOut": "Se déconnecter",
     "docs": "Documentation",
     "footerColumns": {
-      "code": "Code public",
       "publisher": "Krizaka",
       "publisherSite": "Qui publie Verikora"
     },

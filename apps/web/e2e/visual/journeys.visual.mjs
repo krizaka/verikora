@@ -84,7 +84,6 @@ defineJourneyTests({
   ...(NOW ? { now: NOW } : {}),
   journeys: [
     { name: "landing", path: "/fr", mask: LIVE },
-    { name: "pricing", path: "/fr/pricing", mask: LIVE },
     { name: "sign-in", path: "/fr/sign-in" },
     { name: "app-home", path: "/fr/app", session: true, mask: LIVE },
     // The library, where the bookmarks live (#339): the guard they lacked.

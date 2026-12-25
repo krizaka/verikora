@@ -111,6 +111,12 @@ describe("every removed address redirects (308) to its new home", () => {
     }
   });
 
+  it("the removed prices page answers 308 to the home of its language, and to the home without one (krizaka-internal#7637)", () => {
+    expect(resolve("/fr/pricing")).toBe("/fr");
+    expect(resolve("/en/pricing")).toBe("/en");
+    expect(resolve("/pricing")).toBe("/");
+  });
+
   it("leads each removed public page to the home of its language, or to the proof for the run page", () => {
     for (const rule of rules.filter((r) => !isAppRule(r))) {
       const locale = rule.source.match(/^\/(en|fr)\//)?.[1];
@@ -120,7 +126,7 @@ describe("every removed address redirects (308) to its new home", () => {
   });
 
   it("no page file is left behind a removed address", () => {
-    for (const dir of ["run", "changelog", "[side]", "tenant", "landlord", "locataire", "verify"])
+    for (const dir of ["run", "changelog", "pricing", "[side]", "tenant", "landlord", "locataire", "verify"])
       expect(existsSync(join(ROOT, "app/[locale]", dir)), dir).toBe(false);
     for (const dir of ["recherche", "verifier", "bibliotheque", "bienvenue"])
       expect(existsSync(join(ROOT, "app/[locale]/(app)/app", dir)), dir).toBe(false);

@@ -260,7 +260,7 @@ les copies signées restent dans le dossier privé de l'entreprise, jamais dans 
 
 | Page publique                 | Fichier de la page                                                                                               | Texte                                                                        |
 | :---------------------------- | :--------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
-| `/terms` (conditions)         | `apps/web/app/[locale]/terms/page.tsx` ; version `TERMS_VERSION = "2026-10-27-draft"` (`apps/web/lib/signup.ts`) | `apps/web/messages/fr.json` (clé `terms`, le français fait foi) et `en.json` |
+| `/terms` (conditions)         | `apps/web/app/[locale]/terms/page.tsx` ; version `TERMS_VERSION = "2026-12-25-draft"` (`apps/web/lib/signup.ts`) | `apps/web/messages/fr.json` (clé `terms`, le français fait foi) et `en.json` |
 | `/privacy` (confidentialité)  | `apps/web/app/[locale]/privacy/page.tsx` ; date `PRIVACY_UPDATED = "2026-11-13"` (`apps/web/lib/site.ts`)        | clé `privacy` des mêmes fichiers                                             |
 | Avis de la personne candidate | voir § 1                                                                                                         | `applicant.notice`                                                           |
 

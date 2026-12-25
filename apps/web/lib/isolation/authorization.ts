@@ -378,7 +378,6 @@ export const PAGES_ACCESS: Record<string, PageAccess> = {
   "[locale]/docs": P,
   "[locale]/dossier/[token]": P,
   "[locale]/download": P,
-  "[locale]/pricing": P,
   "[locale]/privacy": P,
   "[locale]/rapport/[token]": P,
   "[locale]/screening/[token]": P,

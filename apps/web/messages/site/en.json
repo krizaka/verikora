@@ -11,15 +11,12 @@
       "bail": "Sample lease",
       "documents": "Your documents",
       "limites": "Limits",
-      "docs": "Docs",
-      "pricing": "Pricing"
+      "docs": "Docs"
     },
     "signIn": "Sign in",
     "themeToggle": "Theme",
     "languageLabel": "Language",
     "footerLabel": "Site footer",
-    "sourceCode": "Source code",
-    "license": "License FSL-1.1-ALv2",
     "contact": "Contact",
     "support": "Support",
     "footerPlanned": "Planned",
@@ -38,7 +35,6 @@
     "signOut": "Sign out",
     "docs": "Documentation",
     "footerColumns": {
-      "code": "Public code",
       "publisher": "Krizaka",
       "publisherSite": "Who publishes Verikora"
     },
