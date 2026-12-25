@@ -22,7 +22,8 @@ import type { ChecksDoor } from "./screening-checks/model";
 type Fetch = typeof fetch;
 
 export interface AnalysisEngine {
-  startRun(studio: Studio, inputs: Record<string, string>): Promise<RunPayload>;
+  /** `idempotencyKey` (1 to 255 printable characters): a retried start with the same key answers the run it already started. */
+  startRun(studio: Studio, inputs: Record<string, string>, idempotencyKey?: string): Promise<RunPayload>;
   getRun(runId: string): Promise<RunPayload>;
   /** The Studios this product's key has installed — also the cheapest call that proves the key and the connection. */
   studios(): Promise<string[]>;
@@ -127,7 +128,7 @@ export function createAnalysisEngine(options: {
   async function call<T>(
     path: string,
     schema: z.ZodType<T>,
-    init: { method?: string; body?: unknown; deadline?: AbortSignal } = {},
+    init: { method?: string; body?: unknown; deadline?: AbortSignal; idempotencyKey?: string } = {},
   ): Promise<T> {
     if (!options.apiKey) throw refuse(503, "SOVKORA_NOT_CONFIGURED", "AI_API_KEY is not set");
     const method = init.method ?? "GET";
@@ -150,6 +151,7 @@ export function createAnalysisEngine(options: {
             authorization: `Bearer ${options.apiKey}`,
             accept: "application/json",
             ...(init.body ? { "content-type": "application/json" } : {}),
+            ...(init.idempotencyKey ? { "idempotency-key": init.idempotencyKey } : {}),
           },
           body: init.body ? JSON.stringify(init.body) : undefined,
           signal,
@@ -187,7 +189,7 @@ export function createAnalysisEngine(options: {
   }
 
   return {
-    async startRun(studio, inputs) {
+    async startRun(studio, inputs, idempotencyKey) {
       const deadline = AbortSignal.timeout(options.startDeadlineMs ?? START_DEADLINE_MS);
       const pinned = await ensureInstalled(studio, deadline);
       // A kind declared to the Studio (visit notice, état des lieux) is read by compliance-check 2.x only; a 1.x installation would ignore it and judge the document as a lease.
@@ -197,7 +199,12 @@ export function createAnalysisEngine(options: {
           "SOVKORA_STUDIO_OLD",
           "This Studio's installation is on 1.x: it cannot read this kind of document yet",
         );
-      return call(`/api/v1/studios/${studio}/runs`, sovkoraRun, { method: "POST", body: { inputs }, deadline });
+      return call(`/api/v1/studios/${studio}/runs`, sovkoraRun, {
+        method: "POST",
+        body: { inputs },
+        deadline,
+        idempotencyKey,
+      });
     },
     async studios() {
       return (await call("/api/v1/studios/installations", z.array(installation))).map((i) => i.studioKey);
