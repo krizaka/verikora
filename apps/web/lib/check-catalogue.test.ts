@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { type Audience, offerOf } from "@verikora/core";
 import { describe, expect, it } from "vitest";
 
@@ -170,5 +172,13 @@ describe("the jurisdictions a territory gives (a lease starts only with exactly 
   });
   it("a territory the account's flows do not offer leaves the offer as it is", () => {
     expect(jurisdictionsFor(["QC"], "FR")).toEqual(["QC"]);
+  });
+  it("the home's drop and « Vérifier un document » both give the check the account's own territory", () => {
+    for (const page of ["page.tsx", "check/page.tsx"]) {
+      const source = readFileSync(new URL(`../app/[locale]/(app)/app/${page}`, import.meta.url), "utf8");
+      expect(source, page).toContain(
+        "jurisdictions={jurisdictionsFor(offer.jurisdictions, session?.account.territory ?? null)}",
+      );
+    }
   });
 });

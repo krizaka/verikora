@@ -1,7 +1,12 @@
+// @vitest-environment jsdom
 import { KrizakaQueryProvider } from "@krizaka/query";
 import { DOCUMENT_KINDS, offerOf } from "@verikora/core";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import CheckPage from "@/app/[locale]/(app)/app/check/page";
 
 import { catalogueOf } from "@/lib/check-catalogue";
 import { SEED_FLOWS } from "@/lib/flows-seed";
@@ -12,11 +17,24 @@ import fr from "@/messages/fr.json";
 import { CheckQueue, CheckView, FlowSteps, KindQuestion } from "./CheckView";
 import { formatDate } from "./format";
 
+const pushed = vi.hoisted(() => vi.fn());
+const sent = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push() {}, replace() {}, refresh() {} }),
+  useRouter: () => ({ push: pushed, replace() {}, refresh() {} }),
   usePathname: () => "/fr/app/check",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
+// The page as Eric gets it: a landlord of Québec, under the seeded flows; the upload is the only other thing that leaves the page through XHR.
+vi.mock("@/lib/access", () => ({
+  pageSession: async () => ({ account: { id: "eric", perspective: "landlord", territory: "QC" } }),
+}));
+vi.mock("@/lib/credits", () => ({ creditsOf: async () => ({ kind: "included" }) }));
+vi.mock("@/lib/env", async (original) => ({ ...(await original<object>()), appEnvironment: () => "dev" }));
+vi.mock("@/lib/flows", async (original) => {
+  const flows = await original<typeof import("@/lib/flows")>();
+  return { ...flows, availableFlows: async () => flows.seedFlows("dev") };
+});
+vi.mock("./upload", async (original) => ({ ...(await original<object>()), send: sent }));
 
 const MESSAGES = { en: { console: en.console }, fr: { console: fr.console } } as const;
 const readable = (html: string) =>
@@ -242,5 +260,130 @@ describe("« Vérifier un document », B2: the plan strip, the catalogue, the dr
     const text = readable(withCatalogue({}, "en"));
     expect(text).toContain(en.console.check.catalogue.items["qc-residential-lease"].title);
     expect(text).toContain(en.console.check.plan.names.pro);
+  });
+});
+
+describe("naming the document starts its check (krizaka-internal#7664)", () => {
+  const ID = "d1";
+  const FILE = new File(["Un papier sans titre."], "papier.txt", { type: "text/plain" });
+  const CHECK_LEASE = {
+    studio: "compliance-check",
+    jurisdiction: "QC",
+    ruleset: expect.stringMatching(/^qc-residential-lease\//),
+  };
+  const summary = (kind: string) => ({
+    id: ID,
+    title: "papier",
+    filename: FILE.name,
+    mimeType: FILE.type,
+    kind,
+    sizeBytes: FILE.size,
+    pages: null,
+    hasText: true,
+    status: "to-check",
+    extraction: "done",
+    createdAt: "2026-11-03T15:00:00.000Z",
+  });
+  const startsRefusedWith = vi.fn<() => string | null>();
+  const starts: unknown[] = [];
+  let root: Root;
+  let host: HTMLElement;
+
+  // The BFF, as far as this page reads it: the document has no recognised nature, and a start is accepted unless the test refuses it.
+  const bff = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const { pathname } = new URL(String(input instanceof Request ? input.url : input), "http://localhost");
+    if (pathname !== `/api/documents/${ID}`) {
+      return Response.json({ code: "NOT_FOUND" }, { status: 404 });
+    }
+    if (init?.method !== "POST") {
+      return Response.json({ document: { ...summary("other"), insight: null } });
+    }
+    starts.push(JSON.parse(String(init.body)));
+    const code = startsRefusedWith();
+    return code ? Response.json({ code }, { status: 402 }) : Response.json({ analysis: {} }, { status: 202 });
+  };
+  const open = async (search = "") => {
+    window.history.replaceState(null, "", `/fr/app/check${search}`);
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    const page = await CheckPage();
+    await act(async () =>
+      root.render(
+        <I18nProvider locale="fr" messages={MESSAGES.fr as never}>
+          <KrizakaQueryProvider>{page}</KrizakaQueryProvider>
+        </I18nProvider>,
+      ),
+    );
+  };
+  const drop = async (stored: { kind: string; duplicate: boolean }) => {
+    sent.mockResolvedValue({ document: summary(stored.kind), duplicate: stored.duplicate });
+    const input = host.querySelector<HTMLInputElement>("input[type=file]")!;
+    Object.defineProperty(input, "files", { configurable: true, value: [FILE] });
+    await act(async () => void input.dispatchEvent(new Event("change", { bubbles: true })));
+  };
+  const at = (testId: string) => host.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+  const shown = (testId: string) => vi.waitFor(() => expect(at(testId)).not.toBeNull());
+  const recheck = async () => {
+    await shown("duplicate-choice");
+    await act(async () => at("duplicate-choice")!.querySelector("button")!.click());
+  };
+
+  beforeAll(() => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    Element.prototype.scrollIntoView ??= () => undefined;
+    globalThis.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as never;
+  });
+  beforeEach(() => {
+    starts.length = 0;
+    pushed.mockReset();
+    startsRefusedWith.mockReset().mockReturnValue(null);
+    vi.stubGlobal("fetch", bff);
+  });
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  });
+
+  it("« Bail » answered by a Québec landlord sends POST /api/documents/{id} with the Québec lease, no second click", async () => {
+    await open();
+    await drop({ kind: "other", duplicate: false });
+    await shown("check-kind-question");
+    expect(starts, "nothing starts before the answer").toEqual([]);
+    const lease = [...at("check-kind-question")!.querySelectorAll<HTMLElement>('[role="radio"]')].find((radio) =>
+      radio.closest("label, div")?.textContent?.includes(fr.console.kinds.lease),
+    );
+    await act(async () => lease!.click());
+    await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining(CHECK_LEASE)]));
+    expect(pushed).toHaveBeenCalledWith(`/fr/app/documents/${ID}/rapport`);
+  });
+
+  it("the same file dropped again, « Vérifier à nouveau » sends the start with the stored type and never asks « Quel document ? »", async () => {
+    await open();
+    await drop({ kind: "lease", duplicate: true });
+    await recheck();
+    await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining(CHECK_LEASE)]));
+    expect(at("check-kind-question")).toBeNull();
+    expect(pushed.mock.calls).toEqual([[`/fr/app/documents/${ID}/rapport`]]);
+  });
+
+  it("« Vérifier à nouveau » follows the type the person names on the page over the stored one", async () => {
+    await open("?type=invoice");
+    await drop({ kind: "lease", duplicate: true });
+    await recheck();
+    await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining({ ruleset: "qc-invoice" })]));
+  });
+
+  it("a refused « Vérifier à nouveau » opens the report once, with the reason to say", async () => {
+    startsRefusedWith.mockReturnValue("PAYWALL");
+    await open();
+    await drop({ kind: "lease", duplicate: true });
+    await recheck();
+    await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[`/fr/app/documents/${ID}/rapport?refused=PAYWALL`]]));
   });
 });

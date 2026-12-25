@@ -6,7 +6,7 @@ import { Button } from "@krizaka/ui/button";
 import { List } from "@krizaka/ui/list";
 import { PageHeader } from "@krizaka/ui/page-header";
 import { Stepper, type StepStatus } from "@krizaka/ui/stepper";
-import { DOCUMENT_KINDS, type DocumentKind, type Jurisdiction } from "@verikora/core";
+import { DOCUMENT_KINDS, type DocumentKind, type DocumentSummary, type Jurisdiction } from "@verikora/core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useRef } from "react";
@@ -19,6 +19,7 @@ import {
   eventForUpload,
   FLOW_STEPS,
   flowStep,
+  kindOnReupload,
   opensAtOnce,
   reportHref,
 } from "@/lib/check-queue";
@@ -192,33 +193,33 @@ export function CheckView({
   }, [kind]);
   const [rows, dispatch] = useReducer(checkRows, []);
   const dropped = useRef(0);
-  // The type already stored on a file dropped again: « Vérifier à nouveau » starts with it, never asks « Quel document ? ».
-  const stored = useRef(new Map<string, DocumentKind | "auto">());
-  const follow = async (id: string, requested: DocumentKind | "auto") => {
+  // The type each file dropped again already holds: the answer to « Quel document ? » it was given the first time.
+  const stored = useRef(new Map<string, DocumentKind>());
+  const start = async (id: string, requested: DocumentKind | "auto") => {
     const outcome = await startIfSure(id, requested, jurisdictions, new Date(), undefined, offeredRulesets);
     dispatch({ type: "outcome", id, outcome, requested });
+    return outcome;
+  };
+  const follow = async (id: string, requested: DocumentKind | "auto") => {
+    const outcome = await start(id, requested);
     // A refusal (an entitlement, a rule) travels to the report tab, which says it above its own form.
     if (opensAtOnce(dropped.current) && (outcome.started || outcome.refused || requested !== "auto"))
       router.push(reportHref(locale, { id, refused: outcome.refused }));
   };
-  const landed = (
-    document: { id: string; filename: string; createdAt: string },
-    requested: DocumentKind | "auto",
-    duplicate = false,
-  ) => {
+  const landed = (document: DocumentSummary, requested: DocumentKind | "auto", duplicate = false) => {
     // The same file already stored: told, then the person chooses; its old report never opens by itself (krizaka-internal#3986).
     dispatch(eventForUpload(document, duplicate));
     if (duplicate) {
-      stored.current.set(document.id, requested);
+      stored.current.set(document.id, document.kind);
       return;
     }
     void follow(document.id, requested);
   };
-  const recheck = (row: CheckRow) => {
+  const recheck = async (row: CheckRow) => {
     dispatch({ type: "picked", id: row.id });
-    void follow(row.id, stored.current.get(row.id) ?? kindRef.current).then(() =>
-      router.push(reportHref(locale, { id: row.id, refused: null })),
-    );
+    const kind = stored.current.get(row.id) ?? "other";
+    const { refused } = await start(row.id, kindOnReupload(kindRef.current, { duplicate: true, kind }));
+    router.push(reportHref(locale, { id: row.id, refused }));
   };
   const asking = rows.filter((r) => r.stage === "asking");
   const pick = (row: CheckRow, chosen: DocumentKind) => {
@@ -271,7 +272,7 @@ export function CheckView({
               <KindQuestion filename={r.filename} onPick={(kind) => pick(r, kind)} />
             </div>
           ))}
-          <CheckQueue rows={rows} onPick={pick} onRecheck={recheck} questions={false} />
+          <CheckQueue rows={rows} onPick={pick} onRecheck={(row) => void recheck(row)} questions={false} />
         </div>
         {catalogue.length ? <CheckCatalogue items={catalogue} /> : null}
       </div>
