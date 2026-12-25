@@ -9,10 +9,7 @@ import { normaliseQuery, passageHtml } from "./search";
 import { createAnalysisEngine, useSovkoraClient } from "./sovkora";
 import { DOCUMENT_ID, held, holdLease, RUN_ID } from "./test-start";
 
-vi.mock("./db", async (original) => {
-  const { query, transaction } = await import("./test-start");
-  return { ...(await original<typeof import("./db")>()), query, transaction };
-});
+vi.mock("./db", async (original) => ({ ...(await original<object>()), ...(await import("./test-start")).database }));
 
 const LEASE = "CONTRAT DE LOCATION\nDépôt de garantie : 2 550 €.";
 const pdf = (n: number) => Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.alloc(n)]);

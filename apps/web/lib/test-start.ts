@@ -39,7 +39,7 @@ function insert([documentId, studio, status, runId]: unknown[]): AnalysisRow {
   return row;
 }
 
-export async function query(text: string, values: unknown[] = []): Promise<unknown[]> {
+async function query(text: string, values: unknown[] = []): Promise<unknown[]> {
   if (text.startsWith("INSERT INTO analyses")) {
     return [insert(values)];
   }
@@ -52,4 +52,5 @@ export async function query(text: string, values: unknown[] = []): Promise<unkno
   return text.includes("FROM documents") ? [lease()] : [];
 }
 
-export const transaction = (work: (run: typeof query) => Promise<unknown>) => work(query);
+/** What a test puts in place of `./db`'s own two. */
+export const database = { query, transaction: (work: (run: typeof query) => Promise<unknown>) => work(query) };

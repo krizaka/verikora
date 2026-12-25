@@ -17,10 +17,7 @@ import runSchema from "./sovkora-contract/compliance-check-run.schema.json";
 import { type SchemaNode, schemaViolations } from "./sovkora-contract/schema-check";
 import { DOCUMENT_ID, held, holdLease } from "./test-start";
 
-vi.mock("./db", async (original) => {
-  const { query, transaction } = await import("./test-start");
-  return { ...(await original<typeof import("./db")>()), query, transaction };
-});
+vi.mock("./db", async (original) => ({ ...(await original<object>()), ...(await import("./test-start")).database }));
 
 /* The contract test of the Verikora -> Sovkora call (the 10-29 refusal « Sovkora refused the document as sent »): every run the UI can
  * start is turned into the Studio's inputs and checked against the Studio's own input schema, the one the engine enforces. */
