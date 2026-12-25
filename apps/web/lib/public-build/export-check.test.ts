@@ -6,6 +6,8 @@ import { dirname, join, relative } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
+  checkNoCodeAddress,
+  checkNoOrgRecord,
   checkNoPricingLinks,
   checkVideoLanguages,
   checkRoutes,
@@ -98,6 +100,46 @@ describe("the pricing links check", () => {
   it("passes on a clean export", () => {
     cleanExport();
     expect(checkNoPricingLinks(dir)).toEqual([]);
+  });
+});
+
+/** What a page carries, drawn or not: a component's props travel in the page's own data (krizaka-internal#8083). */
+describe("the code addresses check", () => {
+  it.each([
+    ["fr/index.html", '<script>self.__next_f.push([1,"https://github.com/krizaka/verikora"])</script>'],
+    ["fr/index.txt", '{"source":"https://github.com/krizaka/verikora"}'],
+  ])("fails on %s when its data holds a repository", (file, text) => {
+    cleanExport();
+    put(file, text);
+    expect(checkNoCodeAddress(dir)).toEqual([`code address in ${file}: github.com/krizaka/verikora`]);
+  });
+
+  it("passes on a clean export", () => {
+    cleanExport();
+    expect(checkNoCodeAddress(dir)).toEqual([]);
+  });
+});
+
+/** A client file that imports `@krizaka/org` ships its whole record to every visitor; the retired code names are its mark (krizaka-internal#8083). */
+describe("the org record check", () => {
+  const SCRIPT = "_next/static/chunks/record.js";
+  it("fails on a script that holds the organisation's record", async () => {
+    const { CODE_NAMES } = await import("@krizaka/org");
+    const names = Object.keys(CODE_NAMES);
+    cleanExport();
+    put(SCRIPT, `let e=${JSON.stringify(CODE_NAMES)};`);
+    expect(names.length).toBeGreaterThan(0);
+    expect(checkNoOrgRecord(dir, names)).toEqual(names.map((name) => `organisation record in ${SCRIPT}: ${name}`));
+  });
+
+  it("passes on a clean export", () => {
+    cleanExport();
+    expect(checkNoOrgRecord(dir, ["yomizaka"])).toEqual([]);
+  });
+
+  it("refuses to judge without a code name to look for", () => {
+    cleanExport();
+    expect(() => checkNoOrgRecord(dir, [])).toThrow(/code name/);
   });
 });
 

@@ -23,14 +23,14 @@ export function ProductFooter({ locale }: Readonly<{ locale: Locale }>) {
 
 /**
  * The public export's footer (krizaka-internal#4634): the same SiteFooter, drawn from its data (`content/public-footer.json`):
- * grouped columns of the pages the export holds, then one legal line (the publisher's legal identity), no version.
+ * grouped columns of the pages the export holds, then one legal line (the publisher's legal identity), no version. What it is given
+ * travels in the page to the browser, so it gets the fields it draws and never `org`, which holds every repository (krizaka-internal#8083).
  */
 export function PublicFooter({ locale }: Readonly<{ locale: Locale }>) {
   return (
     <FamilyFooter
       current={BRAND_ID}
       family={false}
-      org={org}
       config={publicFooter(locale)}
       aria-label={translator(locale)("chrome.footerLabel")}
     />

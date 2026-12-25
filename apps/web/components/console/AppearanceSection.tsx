@@ -12,7 +12,7 @@ const OFFERED = appearance.themes.filter((t) => t.required === true);
 const previewOf = (id: "light" | "dark") => appearance.themes.find((t) => t.id === id)?.preview ?? null;
 
 /**
- * The appearance of the app on Krizaka UI's `AppearanceSettings` and `useAppearance()`: the theme (System · Light · Dark, dark by default) and the
+ * The appearance of the app on Krizaka UI's `AppearanceSettings` and `useAppearance()`: the theme (System · Light · Dark, the system's by default) and the
  * density, applied at once and kept in this browser. The language is the profile's, one section above. The sound stays off.
  */
 export function AppearanceSection() {

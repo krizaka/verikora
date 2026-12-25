@@ -340,7 +340,7 @@ Krizaka-ts ADR-003, `@krizaka/organize` 0.4. Verikora is the pilot, on « Dossie
   of `FilterBar` (`SavedViews`: a menu on a phone; `useSavedViews` only binds them to the API and the address), the selection bar is
   `DataTable bulkActions` (`BulkActions` gives it the actions; the 200 ceiling is the bar's). The administration edits the
   vocabulary on `TagSetEditor` and `StatusSetEditor` (`/config/organisation`, versioned, a stale editor is refused).
-- **Appearance** (`/app/settings/apparence`): `AppearanceSettings` with `useAppearance()` — System · Light · Dark (dark by default) and
+- **Appearance** (`/app/settings/apparence`): `AppearanceSettings` with `useAppearance()` — System · Light · Dark (the system's by default) and
   the density, kept in the browser. The language stays in the profile; no accent (the product keeps its indigo), no surface set, no sound.
 - **No customer webhook yet**: the layer's event has no consumer and the webhooks' event list is public API; nothing is
   emitted until a customer asks.

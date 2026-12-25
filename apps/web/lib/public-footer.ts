@@ -11,8 +11,8 @@ import { KRIZAKA_URL, type PageId, pagePath, PAGES } from "@/lib/site";
 /** The site's own addresses a footer link may name: the publisher, never the code (krizaka-internal#8044). Never a typed URL in the data. */
 const SITE_ADDRESSES = ["publisher"] as const;
 type SiteAddress = (typeof SITE_ADDRESSES)[number];
-export const SITE_ADDRESS: Readonly<Record<SiteAddress, string>> = {
-  publisher: KRIZAKA_URL,
+const SITE_ADDRESS: Readonly<Record<SiteAddress, (locale: Locale) => string>> = {
+  publisher: (locale) => `${KRIZAKA_URL}/${locale}`,
 };
 
 /** A key of the message catalogues: its words exist (in the reference language), or the data is refused. */
@@ -52,12 +52,12 @@ function toLink(l: Link, locale: Locale, t: (key: MessageKey) => string): Footer
   if ("page" in l) {
     return { label: t(l.labelKey), href: pagePath(locale, l.page) };
   }
-  return { label: t(l.labelKey), href: SITE_ADDRESS[l.site], external: true };
+  return { label: t(l.labelKey), href: SITE_ADDRESS[l.site](locale), external: true };
 }
 
 /**
  * The footer of the public export, resolved for one language: the columns with only the links the export holds, then one
- * legal line (the publisher's legal name, NEQ and city from `@krizaka/org`, never typed) without a version, and the org's socials.
+ * legal line (the publisher's legal name, NEQ, city and region from `@krizaka/org`, never typed) without a version, and the org's socials.
  * Built here, on the server: `resolveFooterSettings` of @krizaka/ui lives in a client module (a krizaka-ui change asks for a
  * server-safe export of it).
  */
@@ -72,7 +72,7 @@ export function publicFooter(locale: Locale, footer: PublicFooterData = PUBLIC_F
     legal: {
       legalName: company.legalName,
       neq: company.neq,
-      city: company.city,
+      city: `${company.city} (${company.region})`,
       showVersion: footer.legal.showVersion,
       links: footer.legal.links.filter(shown).map((l) => toLink(l, locale, t)),
     },
