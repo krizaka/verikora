@@ -139,7 +139,7 @@ export function ApplicantFile({
                 checked={on}
                 disabled={disabled}
                 aria-busy={recording === purpose}
-                onCheckedChange={(v) => toggle(purpose, v === true)}
+                onCheckedChange={(v) => void toggle(purpose, v === true)}
               />
               <label htmlFor={`consent-${purpose}`} className="flex cursor-pointer flex-col text-sm">
                 <span className="font-semibold text-fg">{label}</span>
@@ -170,7 +170,7 @@ export function ApplicantFile({
             words={words}
             locale={locale}
             canUpload={page.canUpload}
-            onSent={refresh}
+            onSent={() => void refresh()}
           />
         ))}
       </section>
@@ -179,7 +179,7 @@ export function ApplicantFile({
         documents={file.documents}
         busy={busy}
         canAnswer={page.canAnswer}
-        onAnswer={(documentId, signalId, text) => act({ action: "answer", documentId, signalId, text })}
+        onAnswer={(documentId, signalId, text) => void act({ action: "answer", documentId, signalId, text })}
         words={{
           answer: words.file.answer,
           say: sayFrom(words.traces),
@@ -195,7 +195,7 @@ export function ApplicantFile({
             shape="cut"
             disabled={!page.canSubmit || busy}
             loading={busy}
-            onClick={() => act({ action: "submit" }, readAgain)}
+            onClick={() => void act({ action: "submit" }, readAgain)}
             data-testid="submit-file"
           >
             {words.file.submit}
@@ -213,7 +213,7 @@ export function ApplicantFile({
               size="md"
               disabled={busy}
               confirmLabel={words.file.page.eraseConfirm}
-              onConfirm={() => act({ action: "erase" }, () => setErased(true))}
+              onConfirm={() => void act({ action: "erase" }, () => setErased(true))}
             >
               {words.applicant.erase}
             </ConfirmButton>

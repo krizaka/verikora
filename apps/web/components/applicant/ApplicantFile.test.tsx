@@ -183,6 +183,10 @@ function applicantRoute(given: Purpose[], file = state()) {
     if (action === "withdraw") {
       active.delete(purpose!);
     }
+    if (action === "erase") {
+      active.clear();
+      return { erased: true };
+    }
     if (action === "submit") {
       status = LINK.used;
       return { submitted: true };
@@ -318,5 +322,16 @@ describe("what the person last chose is what is recorded (krizaka-internal#8145)
     await route.answer();
     expect(isOn("DOCUMENT_KEEP")).toBe(true);
     expect(box("DOCUMENT_KEEP").disabled).toBe(false);
+  });
+
+  it("an erasure keeps the page busy, then says the file is gone", async () => {
+    const route = await open(["DOCUMENT_CHECK"], RECEIVED);
+    const erase = () => host.querySelector<HTMLButtonElement>('[data-testid="applicant-erase"] button')!;
+    await click(erase());
+    await click(erase());
+    expect(route.sent).toEqual(["erase"]);
+    expect(box("DOCUMENT_CHECK").disabled).toBe(true);
+    await route.answer();
+    expect(host.textContent).toContain(en.applicant.erased);
   });
 });
