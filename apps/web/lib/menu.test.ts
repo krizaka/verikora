@@ -34,21 +34,21 @@ describe("every menu item resolves", () => {
 
   it("each anchor is a section id of the home", () => {
     const home = renderToStaticMarkup(createElement(PublicHome, { locale: "fr" }));
-    expect(HOME_ANCHORS).toEqual(["bail", "documents", "limites"]);
+    expect(HOME_ANCHORS).toEqual(["bail", "documents"]);
     for (const anchor of HOME_ANCHORS) expect(home, anchor).toContain(`id="${anchor}"`);
   });
 
   it("sign-in exists and is the bar's action; the menu stays short", () => {
     expect(existsSync(join(ROOT, "app/[locale]/(app)/sign-in/page.tsx"))).toBe(true);
     expect(signInPath("fr")).toBe("/fr/sign-in");
-    expect(MENU.map((m) => m.id)).toEqual(["bail", "documents", "limites"]);
+    expect(MENU.map((m) => m.id)).toEqual(["bail", "documents"]);
   });
 
   it("every public page is reachable from the bar or the footer", () => {
     const linked = (footer: ReactElement) =>
       new Set([...renderToStaticMarkup(footer).matchAll(/href="([^"#?]*)/g)].map((m) => m[1]));
     for (const locale of ["en", "fr"] as const) {
-      // The mark leads home and the three anchors to its sections: every other page is the footer's.
+      // The mark leads home and the two anchors to its sections: every other page is the footer's.
       const bar = [pagePath(locale, "home"), ...MENU.map((m) => pagePath(locale, m.page))];
       const www = linked(PublicFooter({ locale }));
       for (const route of PUBLIC_ROUTES.filter((r) => r.startsWith(`/${locale}`)))

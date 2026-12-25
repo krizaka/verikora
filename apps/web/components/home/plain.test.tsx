@@ -99,7 +99,7 @@ describe("the public site, plain (P10)", () => {
       renderToStaticMarkup(<ThemeProvider>{await Home({ params: Promise.resolve({ locale }) })}</ThemeProvider>);
     const pages = { en: await render("en"), fr: await render("fr") };
 
-    it("draws the page: the promise, the recorded finding with its article, the example, the documents, the limits, one way in", () => {
+    it("draws the page: the promise, the recorded finding with its article, the example, the documents, the one limit, one way in", () => {
       for (const html of Object.values(pages)) {
         expect(html).toContain("kz-hero-title");
         expect(html).toContain("art. 1936");
@@ -115,9 +115,9 @@ describe("the public site, plain (P10)", () => {
       }
     });
 
-    it("says what it does not do, in each language, and tutoies no one", () => {
-      expect(pages.en).toContain(en.publicHome.limits.decide);
-      expect(pages.fr).toContain(fr.publicHome.limits.decide.replace(/'/g, "&#x27;"));
+    it("says it does not replace a lawyer, in each language, and tutoies no one", () => {
+      expect(pages.en).toContain(en.publicHome.legalAdvice);
+      expect(pages.fr).toContain(fr.publicHome.legalAdvice);
       expect(JSON.stringify(fr.publicHome)).not.toMatch(/\b(tu|ton|ta|tes|toi|ttes)\b/i);
     });
 

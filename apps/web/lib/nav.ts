@@ -1,14 +1,13 @@
 import { type PageId, pagePath } from "./site";
 
 /**
- * The public menu, in one place: structure only (the words are `chrome.nav.<id>`). The home's three sections;
+ * The public menu, in one place: structure only (the words are `chrome.nav.<id>`). The home's two sections;
  * the home itself through the mark, sign-in through the bar's action, the docs, the contact and the legal pages through the footer.
  * No price (krizaka-internal#7637).
  */
 export const MENU = [
   { id: "bail", page: "home", hash: "#bail" },
   { id: "documents", page: "home", hash: "#documents" },
-  { id: "limites", page: "home", hash: "#limites" },
 ] as const satisfies readonly { id: string; page: PageId; hash: string }[];
 
 export type MenuId = (typeof MENU)[number]["id"];

@@ -727,6 +727,12 @@ Krizaka-ts ADR-003, `@krizaka/organize` 0.4. Verikora is the pilot, on « Dossie
 > and the quoted clause are inside the first screen (`scripts/check-home-first-screen.mjs`, in CI). **Signal we are wrong**: contact
 > submissions from the two sources do not rise, or managers ask what happens to the lease they send.
 
+> **Amended (krizaka-internal#8169, 2026-12-25): one limit, the legal one.** The part on what the product does not do is gone, with its title: the
+> missing features may come later, and the home does not list them. One sentence stays, always shown, under the documents: « Verikora ne remplace
+> pas l’avis juridique d’un avocat. ». The lawyer's sentence on the Québec rules stays under the recorded finding, while the ruleset awaits that
+> review. The menu names two sections (`#bail`, `#documents`); `#limites` still lands on the sentence. **Proof**:
+> `components/home/PublicHome.test.tsx`, `lib/menu.test.ts`.
+
 ## The free pilot is a code the person types (krizaka-internal#3230, 2026-11-12)
 
 - **Decision**: Verikora opens with a limited free pilot, entered by a **code**, never a card. The sign-up page has one optional field « Code pilote » / « Pilot code »

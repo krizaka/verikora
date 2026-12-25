@@ -151,13 +151,13 @@ describe("the Québec rules await a lawyer's review, and the page says so from t
   });
 
   it("is a sentence of the catalogue in both languages, shown by the home", () => {
-    for (const line of [fr.publicHome.pair.lawyer, fr.publicHome.limits.lawyer]) expect(line).toMatch(/avocat/i);
-    for (const line of [en.publicHome.pair.lawyer, en.publicHome.limits.lawyer]) expect(line).toMatch(/lawyer/i);
+    for (const line of [fr.publicHome.pair.lawyer, fr.publicHome.legalAdvice]) expect(line).toMatch(/avocat/i);
+    for (const line of [en.publicHome.pair.lawyer, en.publicHome.legalAdvice]) expect(line).toMatch(/lawyer/i);
     expect(read("lib/public-home.ts")).toContain("awaitsLawyerReview()");
   });
 
   it("promises no compliance and no date, and keeps the vouvoiement", () => {
-    for (const line of [fr, en].flatMap((d) => [d.publicHome.pair.lawyer, d.publicHome.limits.lawyer])) {
+    for (const line of [fr, en].flatMap((d) => [d.publicHome.pair.lawyer, d.publicHome.legalAdvice])) {
       expect(line).not.toMatch(/conforme|compliant|garantit|guarantee|\b20\d\d\b|\btu\b|\bton\b|\bta\b/i);
     }
   });

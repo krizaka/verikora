@@ -19,7 +19,7 @@ const LANGUAGES = ["fr", "en"] as const;
 export type SiteBarProps = Readonly<{ locale: Locale; current: PageId; product: string; provider?: boolean }>;
 
 /**
- * The bar of the public pages (krizaka-internal#8083), the validated home's own: the mark and the name, the home's three sections
+ * The bar of the public pages (krizaka-internal#8083), the validated home's own: the mark and the name, the home's two sections
  * (lib/nav.ts; from another page they lead back to the home), the theme and the language, as wide as the page. Before it, the skip
  * link: the first stop of the keyboard. In development `BarSession` adds the way into the app (« Sign in », the avatar), a client
  * island: the pages stay static. The docs, the contact and the legal pages live in the footer; no price, no link to the code.

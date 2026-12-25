@@ -10,8 +10,7 @@
     "navLabel": "Principale",
     "nav": {
       "bail": "Exemple de bail",
-      "documents": "Vos documents",
-      "limites": "Limites"
+      "documents": "Vos documents"
     },
     "signIn": "Se connecter",
     "themeToggle": "Changer le thème",
@@ -95,15 +94,7 @@
       "phone1": "Photographiez ou numérisez un document, faites-le vérifier, retrouvez son résultat.",
       "note": "Apps Mac et téléphone en développement : elles ne sont pas encore distribuées."
     },
-    "limits": {
-      "title": "Ce qu’il ne fait pas.",
-      "decide": "Il ne décide pas. Il signale un point, vous tranchez.",
-      "law": "Il ne remplace pas un avis juridique.",
-      "lawyer": "Ses règles québécoises sont écrites à partir de la loi et attendent la revue d’un avocat.",
-      "special": "Il ne lit pas les clauses particulières : animaux, stationnement, entretien.",
-      "signed": "Il ne vérifie pas que le bail est signé par les deux parties.",
-      "building": "Il ne gère pas l’immeuble : ni les logements, ni les demandes des locataires, ni les renouvellements. Il ne remplace pas votre logiciel de gestion."
-    },
+    "legalAdvice": "Verikora ne remplace pas l’avis juridique d’un avocat.",
     "closing": {
       "title": "Que relisez-vous à la main avant chaque signature ?"
     }
