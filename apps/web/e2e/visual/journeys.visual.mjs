@@ -4,10 +4,10 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { defineJourneyTests } from "@krizaka/page-audit/visual";
+import { defineJourneyTests, VIEWPORTS } from "@krizaka/page-audit/visual";
 import { expect, test } from "@playwright/test";
 
-import { fitMessage, fitOfFinding } from "./finding-fit.mjs";
+import { expectCardFits, findingCard } from "./finding-card.mjs";
 
 const BASE = process.env.VISUAL_BASE_URL ?? "http://localhost:3000";
 const EMAIL = process.env.E2E_EMAIL ?? "eric@demo.verikora.test";
@@ -69,6 +69,9 @@ const reportTitled =
     return `/fr/app/documents/${id}/rapport`;
   };
 
+const NO_TAL_NOTICE = "avis du TAL absent";
+const ILLEGAL_CLAUSE = "clause illégale";
+
 /** The seeded applicant file, with two figures typed in the rent-share section (information only, in memory). */
 async function firstFile(page, { origin }) {
   await page.goto(new URL("/fr/app/dossiers", origin).toString());
@@ -86,15 +89,10 @@ async function settleHeaderLive(page) {
     [...document.images].some((img) => img.getBoundingClientRect().top < 120 && img.complete && img.naturalWidth > 0),
   );
 }
-/** A finding stays inside its card: no long address pushes the page wider than the screen (the TAL address on a phone). A card that is not drawn is said missing, never overflowing. */
-const staysInside = (ruleId) => async (page) => {
-  const fit = await page.evaluate(fitOfFinding, ruleId);
-  expect(fit === "fits", fitMessage(ruleId, fit)).toBe(true);
-};
-/** Brings a finding of the report to the top of the screen, so the capture shows it and not the header. */
+/** The finding's card is in the report and inside its width, then at the top of the screen, so the capture shows it and not the header. */
 const showFinding = (ruleId) => async (page) => {
-  await page.locator(`#finding-${ruleId}`).scrollIntoViewIfNeeded();
-  await page.evaluate((id) => document.getElementById(`finding-${id}`)?.scrollIntoView({ block: "start" }), ruleId);
+  await expectCardFits(page, ruleId);
+  await findingCard(page, ruleId).evaluate((card) => card.scrollIntoView({ block: "start" }));
 };
 async function typeRentShare(page) {
   await page.locator("#rent-share-rent").fill("1450");
@@ -155,17 +153,14 @@ defineJourneyTests({
     // The tenant-shield findings in the report (verikora#104): Section G with the deadline and the facts for the TAL; the payment clauses (art. 1904).
     {
       name: "report-section-g",
-      path: reportTitled("avis du TAL absent"),
+      path: reportTitled(NO_TAL_NOTICE),
       session: true,
-      ready: async (page) => {
-        await staysInside("TS-G-001")(page);
-        await showFinding("TS-G-001")(page);
-      },
+      ready: showFinding("TS-G-001"),
       mask: LIVE,
     },
     {
       name: "report-payment-clauses",
-      path: reportTitled("clause illégale"),
+      path: reportTitled(ILLEGAL_CLAUSE),
       session: true,
       ready: showFinding("TS-P-001"),
       mask: LIVE,
@@ -184,3 +179,37 @@ defineJourneyTests({
     },
   ].map(withSettledDom),
 });
+
+// What the two report journeys rest on, said in words: a picture that differs only warns on a pull request, these fail.
+async function openReport(page, title) {
+  await signIn(page);
+  await page.goto(new URL(await reportTitled(title)(page, { origin: BASE }), BASE).toString());
+  await settleStream(page);
+}
+
+for (const [screen, viewport] of Object.entries(VIEWPORTS)) {
+  test.describe(`on a ${screen} screen`, () => {
+    test.use({ viewport });
+
+    test("the seeded lease with no TAL notice draws the card of TS-G-001 inside the page's width", async ({ page }) => {
+      await openReport(page, NO_TAL_NOTICE);
+      await expectCardFits(page, "TS-G-001");
+    });
+
+    test("the seeded lease with an illegal payment clause draws the card of TS-P-001", async ({ page }) => {
+      await openReport(page, ILLEGAL_CLAUSE);
+      await expectCardFits(page, "TS-P-001");
+    });
+
+    test("a finding whose card is absent is said missing, one wider than the page is said overflowing", async ({
+      page,
+    }) => {
+      await openReport(page, ILLEGAL_CLAUSE);
+      const card = findingCard(page, "TS-P-001");
+      await card.evaluate((el) => el.style.setProperty("width", "3000px"));
+      await expect(expectCardFits(page, "TS-P-001")).rejects.toThrow("finding TS-P-001 overflows");
+      await card.evaluate((el) => el.remove());
+      await expect(expectCardFits(page, "TS-P-001")).rejects.toThrow("finding TS-P-001 is missing");
+    });
+  });
+}
