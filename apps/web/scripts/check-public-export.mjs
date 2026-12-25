@@ -55,7 +55,7 @@ const CODE_ADDRESS = /\b(?:github|gitlab)\.com\/[\w./-]+/g;
 /**
  * No page of the export holds a repository's address, drawn or not: a component's props travel in the page's data, its HTML and the
  * `.txt` the router reads (krizaka-internal#8083). The scripts are left out: `@krizaka/ui/sites` lists them itself, until the library
- * stops (krizaka-internal#8159). What our own files could add to a script is `checkNoOrgRecord`'s.
+ * stops (krizaka-internal#8093). What our own files could add to a script is `checkNoOrgRecord`'s.
  */
 export function checkNoCodeAddress(dir) {
   return files(dir)
