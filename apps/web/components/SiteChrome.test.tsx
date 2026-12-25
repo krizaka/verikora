@@ -47,7 +47,9 @@ describe("the bar of the public pages (krizaka-internal#8083)", () => {
       const brand = /<a [^>]*href="\/(?:fr|en)"[^>]*>(<svg.*?<\/svg>)([^<]*)<\/a>/s.exec(html);
       expect(brand?.[1]).toContain('width="24"');
       expect(brand?.[2]).toBe("Verikora");
-      for (const label of words.links) expect(html.split(`>${label}<`), label).toHaveLength(2);
+      for (const label of words.links) {
+        expect(html.split(`>${label}<`), label).toHaveLength(2);
+      }
       expect(html).toContain(`aria-label="${words.language}: ${words.current}"`);
       expect(tags(html, "button").find((b) => b.includes(`aria-label="${words.theme}"`))).toContain("size-11");
       expect(html).not.toMatch(/pricing|tarif|\bprix\b|github|par Krizaka|by Krizaka/i);
@@ -62,11 +64,12 @@ describe("the bar of the public pages (krizaka-internal#8083)", () => {
   });
 
   it("on another page the anchors lead to the home's sections", () => {
-    for (const locale of LOCALES)
+    for (const locale of LOCALES) {
       for (const page of ["docs", "contact", "privacy"] as const) {
         const anchors = hrefs(bar(locale, page)).filter((href) => href?.includes("/") && href.includes("#"));
         expect(anchors).toEqual([`/${locale}#bail`, `/${locale}#documents`, `/${locale}#limites`]);
       }
+    }
   });
 
   it("the first stop is the skip link to the content", () => {

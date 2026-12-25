@@ -19,7 +19,9 @@ describe("the public export's footer (krizaka-internal#4634)", () => {
     const config = publicFooter(locale);
     const links = [...config.columns.flatMap((c) => c.links), ...config.legal.links];
     expect(links.length).toBeGreaterThan(0);
-    for (const l of links.filter((l) => internal(l.href))) expect(PUBLIC_ROUTES, l.href).toContain(l.href);
+    for (const l of links.filter((l) => internal(l.href))) {
+      expect(PUBLIC_ROUTES, l.href).toContain(l.href);
+    }
   });
 
   it("a page the export does not hold is dropped, and a column left empty with it", () => {
