@@ -693,7 +693,8 @@ Krizaka-ts ADR-003, `@krizaka/organize` 0.4. Verikora is the pilot, on « Dossie
 
 - **Decision** (2026-12-22): the public prices page was removed on the founder's rule: no site shows a price. Its route, its
   publication flag, its links (bar, footer, sitemap, `llms.txt`) and its visual baselines went with it; no flag can bring it back
-  (`lib/prices/no-public-pricing.test.ts`). It replaces the decision of 2026-10-26, a public page held behind a flag.
+  (`lib/prices/no-public-pricing.test.ts`). Its old address answers 308 to the home (`lib/removed-urls.mjs`).
+  It replaces the decision of 2026-10-26, a public page held behind a flag.
 - **What stays**: the signed-in plans page (`/app/plans`) shows the grid on the pricing template of `@krizaka/ui`. It reads the
   catalogue in force (`publicCatalogue`, `lib/prices/page.ts`), every price "plus taxes"; what is not built is listed as "soon" with
   no figure. The dedicated API stays an internal entry.
