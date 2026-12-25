@@ -8,7 +8,6 @@ import { SAMPLES } from "@/content/recorded-runs/samples.mjs";
 import { pageSession } from "@/lib/access";
 import { listApplicantFiles } from "@/lib/applicant-file";
 import { entitlementOf } from "@/lib/billing";
-import { jurisdictionsFor } from "@/lib/check-catalogue";
 import { listChecks } from "@/lib/checks";
 import { creditsOf } from "@/lib/credits";
 import { query } from "@/lib/db";
@@ -74,7 +73,7 @@ export default async function LibraryPage({
       perspective={perspective}
       screening={screeningOffered}
       examples={SAMPLES}
-      jurisdictions={jurisdictionsFor(offer.jurisdictions, session?.account.territory ?? null)}
+      jurisdictions={offer.jurisdictions}
       offeredRulesets={offer.rulesets}
       credits={credits}
     />

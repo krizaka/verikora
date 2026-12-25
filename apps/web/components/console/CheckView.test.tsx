@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { KrizakaQueryProvider } from "@krizaka/query";
-import { DOCUMENT_KINDS, offerOf } from "@verikora/core";
+import { DOCUMENT_KINDS, type DocumentSummary, offerOf } from "@verikora/core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -9,6 +9,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import CheckPage from "@/app/[locale]/(app)/app/check/page";
 
 import { catalogueOf } from "@/lib/check-catalogue";
+import { storedDocument } from "@/lib/fixtures/stored-document";
 import { SEED_FLOWS } from "@/lib/flows-seed";
 import { I18nProvider } from "@/lib/i18n-client";
 import en from "@/messages/en.json";
@@ -19,6 +20,7 @@ import { formatDate } from "./format";
 
 const pushed = vi.hoisted(() => vi.fn());
 const sent = vi.hoisted(() => vi.fn());
+const signedIn = vi.hoisted(() => ({ id: "eric", perspective: "landlord", territory: "QC" }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushed, replace() {}, refresh() {} }),
   usePathname: () => "/fr/app/check",
@@ -26,7 +28,7 @@ vi.mock("next/navigation", () => ({
 }));
 // The page as Eric gets it: a landlord of Québec, under the seeded flows; the upload is the only other thing that leaves the page through XHR.
 vi.mock("@/lib/access", () => ({
-  pageSession: async () => ({ account: { id: "eric", perspective: "landlord", territory: "QC" } }),
+  pageSession: async () => ({ account: { ...signedIn } }),
 }));
 vi.mock("@/lib/credits", () => ({ creditsOf: async () => ({ kind: "included" }) }));
 vi.mock("@/lib/env", async (original) => ({ ...(await original<object>()), appEnvironment: () => "dev" }));
@@ -271,21 +273,42 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
     jurisdiction: "QC",
     ruleset: expect.stringMatching(/^qc-residential-lease\//),
   };
-  const summary = (kind: string) => ({
-    id: ID,
-    title: "papier",
-    filename: FILE.name,
-    mimeType: FILE.type,
-    kind,
-    sizeBytes: FILE.size,
-    pages: null,
-    hasText: true,
-    status: "to-check",
-    extraction: "done",
-    createdAt: "2026-11-03T15:00:00.000Z",
-  });
+  const summary = (kind: string) =>
+    ({
+      id: ID,
+      title: "papier",
+      filename: FILE.name,
+      mimeType: FILE.type,
+      kind,
+      sizeBytes: FILE.size,
+      pages: null,
+      hasText: true,
+      status: "stored",
+      extraction: "done",
+      createdAt: "2026-11-03T15:00:00.000Z",
+    }) satisfies Omit<DocumentSummary, "kind"> & { kind: string };
   const startsRefusedWith = vi.fn<() => string | null>();
   const starts: unknown[] = [];
+  // What Verikora read of the file by itself: nothing, unless the test says a kind it is sure of.
+  let recognised: string | null = null;
+  const insight = () =>
+    recognised && {
+      understanding: {
+        nature: { id: recognised, label: { fr: "", en: "" }, confidence: "high", score: 0.9 },
+        alternative: null,
+        language: "fr",
+        pages: 1,
+        issuer: null,
+        dates: [],
+        parties: [],
+        references: [],
+        amounts: [],
+        check: { studio: "compliance-check", documentType: recognised, ruleset: null },
+        authenticity: false,
+        needsModel: false,
+      },
+      pii: { total: 0, counts: {} },
+    };
   let root: Root;
   let host: HTMLElement;
 
@@ -296,7 +319,7 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
       return Response.json({ code: "NOT_FOUND" }, { status: 404 });
     }
     if (init?.method !== "POST") {
-      return Response.json({ document: { ...summary("other"), insight: null } });
+      return Response.json(storedDocument({ ...summary("other"), insight: insight() }));
     }
     starts.push(JSON.parse(String(init.body)));
     const code = startsRefusedWith();
@@ -338,8 +361,18 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
       disconnect() {}
     } as never;
   });
+  const answer = async (kind: "lease" | "invoice") => {
+    await shown("check-kind-question");
+    const card = [...at("check-kind-question")!.querySelectorAll<HTMLElement>('[role="radio"]')].find((radio) =>
+      radio.closest("label, div")?.textContent?.includes(fr.console.kinds[kind]),
+    );
+    await act(async () => card!.click());
+  };
+
   beforeEach(() => {
     starts.length = 0;
+    recognised = null;
+    Object.assign(signedIn, { perspective: "landlord", territory: "QC" });
     pushed.mockReset();
     startsRefusedWith.mockReset().mockReturnValue(null);
     vi.stubGlobal("fetch", bff);
@@ -355,10 +388,7 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
     await drop({ kind: "other", duplicate: false });
     await shown("check-kind-question");
     expect(starts, "nothing starts before the answer").toEqual([]);
-    const lease = [...at("check-kind-question")!.querySelectorAll<HTMLElement>('[role="radio"]')].find((radio) =>
-      radio.closest("label, div")?.textContent?.includes(fr.console.kinds.lease),
-    );
-    await act(async () => lease!.click());
+    await answer("lease");
     await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining(CHECK_LEASE)]));
     expect(pushed).toHaveBeenCalledWith(`/fr/app/documents/${ID}/rapport`);
   });
@@ -385,5 +415,117 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
     await drop({ kind: "lease", duplicate: true });
     await recheck();
     await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[`/fr/app/documents/${ID}/rapport?refused=PAYWALL`]]));
+  });
+
+  // A check is paid work: the wrong starts.
+  const REPORT = `/fr/app/documents/${ID}/rapport`;
+  /** The page is done: the report is asked for, and what a second click could still send had the time to leave. */
+  const settled = async () => {
+    await vi.waitFor(() => expect(pushed).toHaveBeenCalled());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  };
+
+  it("a lease Verikora recognised by itself starts nothing under Québec's rules until the person names it", async () => {
+    recognised = "lease";
+    await open();
+    await drop({ kind: "lease", duplicate: false });
+    await shown("check-kind-question");
+    expect(starts, "it may be a lease of another country").toEqual([]);
+    expect(pushed).not.toHaveBeenCalled();
+    await answer("lease");
+    await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining(CHECK_LEASE)]));
+  });
+
+  it("a tenant of Québec who names « Bail » starts the Québec lease too", async () => {
+    signedIn.perspective = "tenant";
+    await open();
+    await drop({ kind: "other", duplicate: false });
+    await answer("lease");
+    await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining(CHECK_LEASE)]));
+  });
+
+  it("a landlord in France who names « Bail » starts the French lease, never Québec's", async () => {
+    signedIn.territory = "FR";
+    await open();
+    await drop({ kind: "other", duplicate: false });
+    await answer("lease");
+    await vi.waitFor(() =>
+      expect(starts).toEqual([{ studio: "compliance-check", jurisdiction: "FR", asOf: expect.any(String) }]),
+    );
+  });
+
+  it("a landlord of another territory who names « Bail » starts nothing: the report tab asks which law", async () => {
+    signedIn.territory = "ZZ";
+    await open();
+    await drop({ kind: "other", duplicate: false });
+    await answer("lease");
+    await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[REPORT]]));
+    expect(starts).toEqual([]);
+  });
+
+  it.each(["other", "receipt"])(
+    "« Vérifier à nouveau » on a file stored as « %s » asks « Quel document ? » in view and starts nothing before the answer",
+    async (kind) => {
+      await open();
+      await drop({ kind, duplicate: true });
+      await recheck();
+      await shown("check-kind-question");
+      expect(starts).toEqual([]);
+      expect(pushed).not.toHaveBeenCalled();
+      await answer("lease");
+      await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining(CHECK_LEASE)]));
+    },
+  );
+
+  it("« Vérifier à nouveau » on a stored type the account is not offered starts nothing, and the report says why", async () => {
+    await open();
+    await drop({ kind: "contract", duplicate: true });
+    await recheck();
+    await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[`${REPORT}?refused=FLOW_NOT_OFFERED`]]));
+    expect(starts).toEqual([]);
+  });
+
+  it("« Vérifier à nouveau » on a stored type a sure reading contradicts starts nothing: the report tab confirms", async () => {
+    recognised = "invoice";
+    await open();
+    await drop({ kind: "lease", duplicate: true });
+    await recheck();
+    await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[REPORT]]));
+    expect(starts).toEqual([]);
+  });
+
+  it("a double click on « Vérifier à nouveau » starts one check", async () => {
+    await open();
+    await drop({ kind: "lease", duplicate: true });
+    await shown("duplicate-choice");
+    const button = at("duplicate-choice")!.querySelector("button")!;
+    await act(async () => {
+      button.click();
+      button.click();
+    });
+    await settled();
+    expect(starts).toHaveLength(1);
+  });
+
+  it("a double click on « Bail » starts one check", async () => {
+    await open();
+    await drop({ kind: "other", duplicate: false });
+    await shown("check-kind-question");
+    const card = [...at("check-kind-question")!.querySelectorAll<HTMLElement>('[role="radio"]')][0]!;
+    await act(async () => {
+      card.click();
+      card.click();
+    });
+    await settled();
+    expect(starts).toHaveLength(1);
+  });
+
+  it("a start the server refuses after « Bail » opens the report with the reason, and is not sent again", async () => {
+    startsRefusedWith.mockReturnValue("PAYWALL");
+    await open();
+    await drop({ kind: "other", duplicate: false });
+    await answer("lease");
+    await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[`${REPORT}?refused=PAYWALL`]]));
+    expect(starts).toHaveLength(1);
   });
 });

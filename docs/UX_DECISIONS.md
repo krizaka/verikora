@@ -252,6 +252,10 @@ signal that would tell us we are wrong. Feedback: the pinned Discussion of the r
   when the kind is sure (the person named it, or Verikora recognised it with high confidence), otherwise the report tab
   asks to confirm. The rules follow the kind — Québec's named rulesets for an invoice or a contract, said in one line; a
   lease keeps its jurisdiction. While it runs, a step progress (Lecture › Contrôle › Règles › Rapport) tops the tab.
+- **Decision** (krizaka-internal#7664): a lease the person **names** (« Bail », or « Vérifier à nouveau » on a file whose type
+  is stored) runs under the law of their account's territory, with no second click. A lease Verikora recognised by itself, when
+  the account's flows offer several countries' leases, starts nothing: « Quel document ? » is asked. « Vérifier à nouveau » on
+  a file with no stored type asks it too.
 - **Problem**: the kind picker was a tab bar glued to the top with no question; two checkboxes made no sense before a
   file was chosen; the thing to do came fourth; after the upload the person landed on « Informations » and had to decide
   again on another tab; an invoice still showed the lease's jurisdiction.

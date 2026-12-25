@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { CheckView } from "@/components/console/CheckView";
 import { pageSession } from "@/lib/access";
-import { catalogueOf, jurisdictionsFor } from "@/lib/check-catalogue";
+import { catalogueOf } from "@/lib/check-catalogue";
 import { creditsOf } from "@/lib/credits";
 import { appEnvironment } from "@/lib/env";
 import { availableFlows, offerFor } from "@/lib/flows";
@@ -16,12 +16,14 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function CheckPage() {
   const session = await pageSession();
   const offer = offerFor(await availableFlows(appEnvironment()), session?.account.perspective ?? null);
+  const territory = session?.account.territory ?? null;
   const now = new Date();
   return (
     <CheckView
-      jurisdictions={jurisdictionsFor(offer.jurisdictions, session?.account.territory ?? null)}
+      jurisdictions={offer.jurisdictions}
+      territory={territory}
       offeredRulesets={offer.rulesets}
-      catalogue={catalogueOf(offer, session?.account.territory ?? null)}
+      catalogue={catalogueOf(offer, territory)}
       credits={session ? await creditsOf(session.account.id, now) : null}
     />
   );

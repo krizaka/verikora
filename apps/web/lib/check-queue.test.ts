@@ -100,6 +100,9 @@ describe("the same file again (krizaka-internal#3981): a type already stored is 
     expect(kindOnReupload("invoice", { duplicate: true, kind: "lease" })).toBe("invoice");
     expect(kindOnReupload("auto", { duplicate: true, kind: "other" })).toBe("auto");
   });
+  it("asks when the stored type is one no check knows (a type that was withdrawn)", () => {
+    expect(kindOnReupload("auto", { duplicate: true, kind: "receipt" as never })).toBe("auto");
+  });
   it("never reuses the kind of a new file: it was chosen by the engine's reading", () => {
     expect(kindOnReupload("auto", { duplicate: false, kind: "lease" })).toBe("auto");
   });

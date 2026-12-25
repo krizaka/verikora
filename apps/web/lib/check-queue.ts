@@ -1,5 +1,7 @@
 import type { DocumentKind } from "@verikora/core";
 
+import { isCheckKind } from "./rulesets";
+
 /*
  * The check flow's logic (verikora#326, P9 of the design direction § 5.4), pure: the defaults said before the drop
  * (Errata 6), and one row per file that landed, moving through words. The upload itself is the queue of
@@ -119,12 +121,12 @@ export function flowStep(rows: readonly Pick<CheckRow, "stage">[]): FlowStep {
 
 /**
  * The same file dropped again is the stored document: the type already stored answers « Quel document ? » (krizaka-internal#3981).
- * `other` is what an unnamed, unread file holds, so it is not an answer; a type the person names now wins.
+ * `other` is what an unnamed, unread file holds, so it is not an answer, nor is a type no check knows; a type the person names now wins.
  */
 export function kindOnReupload(
   requested: DocumentKind | "auto",
   stored: { duplicate: boolean; kind: DocumentKind },
 ): DocumentKind | "auto" {
   const { kind: held } = stored;
-  return requested === "auto" && stored.duplicate && held !== "other" ? held : requested;
+  return requested === "auto" && stored.duplicate && isCheckKind(held) ? held : requested;
 }

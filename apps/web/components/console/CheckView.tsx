@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useRef } from "react";
 
 import { useAppConfig } from "@/lib/app-config-client";
-import { type CatalogueItem, checkHref } from "@/lib/check-catalogue";
+import { type CatalogueItem, checkHref, jurisdictionsFor } from "@/lib/check-catalogue";
 import {
   type CheckRow,
   checkRows,
@@ -173,6 +173,7 @@ function showQuestion(el: HTMLDivElement | null) {
 
 export function CheckView({
   jurisdictions = ["QC"],
+  territory = null,
   catalogue = [],
   credits = null,
   offeredRulesets = null,
@@ -180,6 +181,8 @@ export function CheckView({
   /** The rulesets the account's flows run: a check outside them is never launched (the report tab says why). */
   offeredRulesets?: readonly string[] | null;
   jurisdictions?: readonly Jurisdiction[];
+  /** The account's territory: the law of a lease the person names. */
+  territory?: string | null;
   catalogue?: readonly CatalogueItem[];
   credits?: CreditsFigure | null;
 }>) {
@@ -195,15 +198,13 @@ export function CheckView({
   const dropped = useRef(0);
   // The type each file dropped again already holds: the answer to « Quel document ? » it was given the first time.
   const stored = useRef(new Map<string, DocumentKind>());
-  const start = async (id: string, requested: DocumentKind | "auto") => {
-    const outcome = await startIfSure(id, requested, jurisdictions, new Date(), undefined, offeredRulesets);
+  const follow = async (id: string, requested: DocumentKind | "auto", opens = opensAtOnce(dropped.current)) => {
+    // A check is paid work: only a lease the person named runs under their territory's law; one recognised alone is asked first.
+    const under = requested === "auto" ? jurisdictions : jurisdictionsFor(jurisdictions, territory);
+    const outcome = await startIfSure(id, requested, under, new Date(), undefined, offeredRulesets);
     dispatch({ type: "outcome", id, outcome, requested });
-    return outcome;
-  };
-  const follow = async (id: string, requested: DocumentKind | "auto") => {
-    const outcome = await start(id, requested);
     // A refusal (an entitlement, a rule) travels to the report tab, which says it above its own form.
-    if (opensAtOnce(dropped.current) && (outcome.started || outcome.refused || requested !== "auto"))
+    if (opens && (outcome.started || outcome.refused || requested !== "auto"))
       router.push(reportHref(locale, { id, refused: outcome.refused }));
   };
   const landed = (document: DocumentSummary, requested: DocumentKind | "auto", duplicate = false) => {
@@ -215,11 +216,14 @@ export function CheckView({
     }
     void follow(document.id, requested);
   };
-  const recheck = async (row: CheckRow) => {
+  const recheck = (row: CheckRow) => {
+    const kind = stored.current.get(row.id);
+    // The type is taken once: a second click finds none, and starts nothing.
+    if (!kind) return;
+    stored.current.delete(row.id);
     dispatch({ type: "picked", id: row.id });
-    const kind = stored.current.get(row.id) ?? "other";
-    const { refused } = await start(row.id, kindOnReupload(kindRef.current, { duplicate: true, kind }));
-    router.push(reportHref(locale, { id: row.id, refused }));
+    // The person chose this file: its report opens even among several. With no type stored, « Quel document ? » is asked here.
+    void follow(row.id, kindOnReupload(kindRef.current, { duplicate: true, kind }), true);
   };
   const asking = rows.filter((r) => r.stage === "asking");
   const pick = (row: CheckRow, chosen: DocumentKind) => {
@@ -272,7 +276,7 @@ export function CheckView({
               <KindQuestion filename={r.filename} onPick={(kind) => pick(r, kind)} />
             </div>
           ))}
-          <CheckQueue rows={rows} onPick={pick} onRecheck={(row) => void recheck(row)} questions={false} />
+          <CheckQueue rows={rows} onPick={pick} onRecheck={recheck} questions={false} />
         </div>
         {catalogue.length ? <CheckCatalogue items={catalogue} /> : null}
       </div>
