@@ -7,17 +7,21 @@ import { LICENSE_ID, LICENSE_URL } from "./site";
 /** The words of the public pages (krizaka-internal#4148): one sentence, one licence, no promise the product cannot keep. */
 const LOCALES = ["en", "fr"] as const;
 const SENTENCE = {
-  fr: "Vérifiez le dossier avant d'offrir le logement",
-  en: "Check the file before you offer the unit",
+  fr: "Faites lire le bail avant la signature",
+  en: "Have the lease read before signing",
 } as const;
 const REFUSED =
   /Apache|\bMIT\b|open[- ]source|\blibre\b|audit gratuit|free audit|coming soon|bientôt|lisez avant de signer/i;
 
 describe("the words of the public pages", () => {
-  it.each(LOCALES)("%s: the hero states the sentence and the meta description names its reader", (locale) => {
+  it.each(LOCALES)("%s: the title states the sentence and the meta description names its reader", (locale) => {
     const t = getDictionary(locale);
     expect(t.landing.title).toContain(SENTENCE[locale]);
-    expect(t.meta.description).toContain(locale === "fr" ? "Pour qui loue au Québec." : "For Québec landlords.");
+    expect(t.meta.description).toContain(
+      locale === "fr"
+        ? "Pour les gestionnaires d’immeubles résidentiels au Québec."
+        : "For residential property managers in Québec.",
+    );
   });
 
   it("names only the licence of the file, with a link to it", () => {
