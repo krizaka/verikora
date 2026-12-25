@@ -7,7 +7,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { it as test } from "vitest";
 
-const source = readFileSync(new URL("../apps/web/e2e/visual/journeys.visual.mjs", import.meta.url), "utf8");
+const read = (name) => readFileSync(new URL(`../apps/web/e2e/visual/${name}`, import.meta.url), "utf8");
+const source = read("journeys.visual.mjs");
+const seededApp = read("seeded-app.mjs");
 const pendingAt = source.indexOf('name: "app-home-pending"');
 const pending = pendingAt < 0 ? "" : source.slice(pendingAt, source.indexOf("\n    },", pendingAt));
 
@@ -26,7 +28,7 @@ test("the dates of the library come from the injected clock: the seed is stamped
     "the documents journey does not rewrite its dates: they are already fixed at the source",
   );
   assert.doesNotMatch(
-    source,
+    source + seededApp,
     /addStyleTag|replaceChildren\(/,
     "no width override and no text swap over the page's dates (clock injection, not masking)",
   );
@@ -47,9 +49,9 @@ test("the dates of the library come from the injected clock: the seed is stamped
 });
 
 test("the sign-in of the visual run waits for the hydrated form and names the refusal it got", () => {
-  const body = source.slice(
-    source.indexOf("async function signIn"),
-    source.indexOf("/** The report of the first seeded"),
+  const body = seededApp.slice(
+    seededApp.indexOf("async function signIn"),
+    seededApp.indexOf("/** The report of the seeded lease"),
   );
   assert.match(body, /waitUntil: "networkidle"/, "the form is hydrated before it is filled");
   assert.match(body, /waitForResponse/, "the sign-in answer is read, not guessed from a timeout");
@@ -57,14 +59,18 @@ test("the sign-in of the visual run waits for the hydrated form and names the re
 });
 
 test("the signed-in state survives a worker restart: one sign-in per seeded run, not one per restarted worker (429 RATE_LIMITED, 10 per address per 15 min)", () => {
-  const body = source.slice(
-    source.indexOf("async function signIn"),
-    source.indexOf("/** The report of the first seeded"),
+  const body = seededApp.slice(
+    seededApp.indexOf("async function signIn"),
+    seededApp.indexOf("/** The report of the seeded lease"),
   );
   assert.match(body, /existsSync\(SESSION_FILE\)/, "a saved state is reused before the form is used");
-  assert.match(body, /writeFileSync\(SESSION_FILE/, "the state of the first sign-in is saved for the next worker");
   assert.match(
-    source,
+    body,
+    /renameSync\(draft, SESSION_FILE\)/,
+    "the state of the first sign-in is saved whole for the next worker",
+  );
+  assert.match(
+    seededApp,
     /SESSION_FILE = [^\n]*NOW/,
     "the file belongs to the seeded run (the stamp of the seed), never a stale one",
   );
