@@ -3,6 +3,7 @@
   "plans": [
     {
       "lookupKey": "verikora_dossier_grid_cad",
+      "kind": "document",
       "name": "Verikora — one dossier verified",
       "amount": 999,
       "currency": "cad",
