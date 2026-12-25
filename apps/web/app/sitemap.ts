@@ -4,7 +4,7 @@ import { LOCALES } from "@/lib/i18n";
 import { isListed } from "@/lib/listed";
 import { pagePath, PAGES, SITE_URL } from "@/lib/site";
 
-/** The public pages, in both languages, each the other's hreflang alternate. A parked or held page is listed only once it is public (lib/listed.ts). */
+/** The public pages, in both languages, each the other's hreflang alternate. A parked page is listed only once it is public (lib/listed.ts). */
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
   return PAGES.filter(isListed).flatMap((page) => {

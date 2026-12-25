@@ -1,9 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { z } from "zod";
+
+import { PublicHome } from "@/components/home/PublicHome";
 
 import { PUBLIC_OUT_DIR, PUBLIC_ROOT_LOCALE, PUBLIC_ROUTES, rootPageFromHome } from "./routes.mjs";
 
@@ -94,7 +98,7 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
 
   it("serves `/` as the English home itself: the bytes of en/index.html, canonical to /en/, no redirect page", () => {
     const home =
-      '<!DOCTYPE html><html lang="en"><head><title>Verikora</title><link rel="canonical" href="https://www.verikora.com/en"/></head><body class="kz-pp-hero-text">Hero</body></html>';
+      '<!DOCTYPE html><html lang="en"><head><title>Verikora</title><link rel="canonical" href="https://www.verikora.com/en"/></head><body><h2 id="bail">Lease</h2></body></html>';
     const page = rootPageFromHome(home);
     expect(page).toBe(home.replace('href="https://www.verikora.com/en"/', 'href="https://www.verikora.com/en/"'));
     expect(page).toContain('<link rel="canonical" href="https://www.verikora.com/en/">');
@@ -166,23 +170,35 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
     expect(text).toMatch(/<title>/);
   });
 
-  it("checks the live root after the apply: the English home itself (English, its hero, no meta refresh), and prints the live deployment's commit (krizaka-internal#6508)", () => {
+  it("checks the live root after the apply: the English home itself (English, its lease section, no meta refresh), and prints the live deployment's commit (krizaka-internal#6508)", () => {
     const text = read(".github/workflows/deploy-spec-apply.yml");
     expect(text).toContain("https://www.verikora.com/)");
     expect(text).toContain("grep -qF '<meta http-equiv=\"refresh\"' root.html");
     expect(text).toContain("grep -qF '<html lang=\"en\"' root.html");
-    expect(text).toContain("grep -qF 'kz-pp-hero-text' root.html");
     expect(text).toContain(
-      '[ "$root" != 200 ] || [ "$rootlang" != en ] || [ "$roothero" != product-page ] || [ "$refresh" != no-refresh ]',
+      '[ "$root" != 200 ] || [ "$rootlang" != en ] || [ "$roothome" != lease-home ] || [ "$refresh" != no-refresh ]',
     );
     expect(text).toContain('doctl apps get-deployment "$APP_ID" "$deployment"');
     expect(text).toContain("source_commit_hash");
     // an update with the same source reused an old build: the apply rebuilds main from scratch, then compares the built commit with main
     expect(text).toContain('doctl apps create-deployment "$ids" --force-rebuild --wait');
     expect(text).toContain('[ "$built" != "$main" ]');
-    // the live home is main's ProductPage, not the old landing (no pricing check: that page returns when sign-ups open)
-    expect(text).toContain("kz-pp-hero-text");
+    // no pricing check: no public page shows a price (krizaka-internal#7637)
     expect(text).not.toContain("/fr/pricing/");
     expect(text).not.toMatch(/doctl apps delete/);
+  });
+
+  it("the live home is recognised by the validated page's section", () => {
+    const text = read(".github/workflows/deploy-spec-apply.yml");
+    const asked = [...text.matchAll(/grep -qF '([^']+)' (root|home)\.html; then \w+=lease-home/g)];
+    expect(asked.map(([, mark, file]) => [file, mark])).toEqual([
+      ["root", 'id="bail"'],
+      ["home", 'id="bail"'],
+    ]);
+    expect(text).toContain('[ "$frhome" != lease-home ]');
+    expect(text).not.toContain("kz-pp-hero-text");
+    for (const locale of ["en", "fr"] as const) {
+      expect(renderToStaticMarkup(createElement(PublicHome, { locale }))).toContain('id="bail"');
+    }
   });
 });

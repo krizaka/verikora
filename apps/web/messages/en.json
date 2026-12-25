@@ -3858,7 +3858,7 @@
       },
       {
         "h": "Names and marks",
-        "p": "The names and logos of Verikora and Krizaka, and their birds, are marks of Technologies Krizaka Inc. (Trademarks Act, R.S.C. 1985, c. T-13). These terms, like the code licence, grant no right to those marks; their use is governed by the policy published at https://github.com/krizaka/.github/blob/main/TRADEMARKS.md."
+        "p": "The names and logos of Verikora and Krizaka, and their birds, are marks of Technologies Krizaka Inc. (Trademarks Act, R.S.C. 1985, c. T-13). These terms, like the code licence, grant no right to those marks; their use is governed by Krizaka's trademark policy."
       },
       {
         "h": "Limitation of liability",
@@ -4503,24 +4503,21 @@
   "meta": {
     "siteName": "Verikora",
     "titleTemplate": "{title} · Verikora",
-    "description": "For Québec landlords. Verikora spots lease clauses to review, with their line and article."
+    "description": "For residential property managers in Québec. Before signing, Verikora shows the lease clause or item to review, with its article."
   },
   "chrome": {
     "brandHome": "Verikora, home",
     "navLabel": "Verikora",
     "nav": {
-      "what": "What it does",
-      "demo": "Sample lease",
-      "privacy": "Privacy",
-      "docs": "Docs",
-      "pricing": "Pricing"
+      "bail": "Sample lease",
+      "documents": "Your documents",
+      "limites": "Limits",
+      "docs": "Docs"
     },
     "signIn": "Sign in",
     "themeToggle": "Theme",
     "languageLabel": "Language",
     "footerLabel": "Site footer",
-    "sourceCode": "Source code",
-    "license": "License FSL-1.1-ALv2",
     "contact": "Contact",
     "support": "Support",
     "footerPlanned": "Planned",
@@ -4539,7 +4536,6 @@
     "signOut": "Sign out",
     "docs": "Documentation",
     "footerColumns": {
-      "code": "Public code",
       "publisher": "Krizaka",
       "publisherSite": "Who publishes Verikora"
     },
@@ -4548,89 +4544,67 @@
     }
   },
   "landing": {
-    "title": "Check the file before you offer the unit.",
+    "title": "Have the lease read before signing",
     "status": {
       "label": "Status",
-      "development": "In development: sign-up is closed while we test it on real Québec leases."
-    },
-    "review": "The Québec rules are written from the law and await a lawyer's review."
+      "development": "In development. Access is by invitation; sign-up will open when our goal is reached."
+    }
   },
   "stage": {
     "title": "Development version",
     "message": "Data can be reset at any time. This is not a commercial offer yet."
   },
-  "productPage": {
+  "publicHome": {
+    "contact": "Contact us",
     "hero": {
-      "title": "Spot lease clauses to review before sending.",
-      "lead": "For Québec landlords. Each finding cites its lease line and article.",
-      "primary": "Book a demo",
-      "sample": "Fictional sample",
-      "moment": "A lease clause, flagged with its article"
+      "title1": "Have the lease read.",
+      "title2": "See the clause to review.",
+      "lead": "For residential property managers in Québec. Before signing, each finding names its rule and its article.",
+      "figure": "A clause of a fictional lease and the finding the reading returned",
+      "caption": "Fictional lease. The finding is the one returned by the reading recorded on {date}, on the development version."
     },
-    "scenes": {
-      "web-binder": {
-        "title": "Every document, its status.",
-        "line": "Your documents filed by folder, each showing its check status.",
-        "alt": "Silent video: the library files documents by folder, each showing its check status. Fictional data."
-      },
-      "web-report": {
-        "title": "One report per lease.",
-        "line": "What was checked, and against which rules, ready to show.",
-        "alt": "Silent video: a lease's report lists what was checked and the rules applied. Fictional data."
-      },
-      "mac-library": {
-        "title": "Your folders, your Mac.",
-        "line": "Documents stay on your Mac. Only what a check needs is sent.",
-        "alt": "Silent video: the Mac app opens a folder of documents and shows each check's status. Fictional data.",
-        "frameTitle": "Verikora for Mac",
-        "note": "Mac app · in development"
-      }
+    "pair": {
+      "given": "Given",
+      "received": "Received",
+      "document": "Fictional lease, excerpt",
+      "absent": "No passage to quote: the item is not in the lease.",
+      "languageNote": "The sample lease is in French, and so is the explanation of each finding.",
+      "lawyer": "Rule written from the law, awaiting a lawyer’s review."
+    },
+    "example": {
+      "title": "It also flags what is missing.",
+      "lead": "On this fictional lease, the reading flags {failed} requirements not met: {absent} on mandatory items that are missing, {quoted} on a clause of the text.",
+      "picker": "Findings of the reading",
+      "withQuote": "Clause quoted",
+      "withoutQuote": "Item missing",
+      "caption": "Reading recorded on {date} on a fictional lease, development version. Articles are cited by number, without the dated text of the law."
+    },
+    "documents": {
+      "title": "Your leases stay on your devices.",
+      "lead": "Only what a check needs is sent. By default it is erased once the check has run: only the report stays.",
+      "web": "Web",
+      "web1": "Choose the check, drop the lease as a PDF, a Word file or a photo: the reading starts.",
+      "web2": "The rules applied are Québec’s rules in force today. A lease already checked can be checked again at another date.",
+      "report": "The report",
+      "report1": "You give access to the report to an e-mail address, for a set time or until you take it back.",
+      "mac": "macOS",
+      "mac1": "Check one document or a whole folder. The signed report is saved beside the file.",
+      "mac2": "A folder is watched only if you ask for it. What is already in it is not sent.",
+      "phone": "Phone",
+      "phone1": "Photograph or scan a document, have it checked, find its result.",
+      "note": "Mac and phone apps in development: they are not distributed yet."
     },
     "limits": {
       "title": "What it does not do.",
-      "items": {
-        "decide": "It does not decide. You do.",
-        "law": "It is not legal advice.",
-        "files": "It reads only what you give it."
-      }
-    },
-    "owl": {
-      "figure": "fig. 1",
-      "label": "the owl",
-      "promise": "reads, never rules."
+      "decide": "It does not decide. It flags a point; you rule on it.",
+      "law": "It is not legal advice.",
+      "lawyer": "Its Québec rules are written from the law and await a lawyer’s review.",
+      "special": "It does not read special clauses: pets, parking, upkeep.",
+      "signed": "It does not check that both sides signed the lease.",
+      "building": "It does not manage the building: no units, no tenant requests, no renewals. It does not replace your property management software."
     },
     "closing": {
-      "title": "See it on a lease."
-    },
-    "inner": {
-      "play": "Play",
-      "pause": "Pause"
-    },
-    "story": {
-      "label": "From file to decision",
-      "steps": {
-        "arrive": {
-          "title": "The lease arrives."
-        },
-        "read": {
-          "title": "It reads every line."
-        },
-        "light": {
-          "title": "The clause lights up."
-        },
-        "attach": {
-          "title": "The article attaches."
-        },
-        "decide": {
-          "title": "You decide."
-        }
-      },
-      "review": "Review the clause",
-      "seal": "Decision noted",
-      "keep": "Keep as is"
-    },
-    "demo": {
-      "title": "Pick a clause."
+      "title": "What do you reread by hand before every signing?"
     }
   }
 }

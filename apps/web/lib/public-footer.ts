@@ -6,14 +6,12 @@ import data from "@/content/public-footer.json";
 import { getDictionary, type Locale, type MessageKey, translator } from "@/lib/i18n";
 import { isListed } from "@/lib/listed";
 import { PUBLIC_PAGES } from "@/lib/public-build/routes.mjs";
-import { KRIZAKA_URL, LICENSE_URL, type PageId, pagePath, PAGES, REPO_URL } from "@/lib/site";
+import { KRIZAKA_URL, type PageId, pagePath, PAGES } from "@/lib/site";
 
-/** The site's own addresses a footer link may name: the code, its licence, the publisher. Never a typed URL in the data. */
-const SITE_ADDRESSES = ["repo", "license", "publisher"] as const;
+/** The site's own addresses a footer link may name: the publisher, never the code (krizaka-internal#8044). Never a typed URL in the data. */
+const SITE_ADDRESSES = ["publisher"] as const;
 type SiteAddress = (typeof SITE_ADDRESSES)[number];
 export const SITE_ADDRESS: Readonly<Record<SiteAddress, string>> = {
-  repo: REPO_URL,
-  license: LICENSE_URL,
   publisher: KRIZAKA_URL,
 };
 

@@ -11,14 +11,14 @@ import { BarActions, BarQueryRoot } from "@/components/BarSession";
 import { BRAND_ID, PRODUCT_NAME, productEndorsement } from "@/lib/brand";
 import { type Locale, translator } from "@/lib/i18n";
 import { menuHref, menuItems } from "@/lib/nav";
-import { type PageId, pagePath, REPO_URL } from "@/lib/site";
+import { type PageId, pagePath } from "@/lib/site";
 
 /**
  * The bar of a Krizaka product (products independent): the animated mark, the three places of the site (lib/nav.ts),
- * then the repository, the theme, the language and the one action: using the app (« Sign in », « Try Verikora » once sign-up is
+ * then the theme, the language and the one action: using the app (« Sign in », « Try Verikora » once sign-up is
  * open, « Open the app » and the avatar when signed in — `BarSession`, a client island: the pages stay static). No « Talk to us »:
  * Contact lives in the footer. No dropdown: the menu is short enough to
- * show. No version chip (the version is in the footer), no family switcher, no link to another product.
+ * show. No link to the code (krizaka-internal#8044), no version chip (the version is in the footer), no family switcher, no link to another product.
  */
 /** `provider`: false when the page already wraps the bar in `BarQueryRoot` (the home shares the session answer with its hero). */
 export function SiteHeader({
@@ -56,7 +56,6 @@ export function SiteHeader({
             </NavBar.Items>
 
             <NavBar.Actions className="gap-1">
-              <NavBar.Repo href={REPO_URL} label={t("chrome.sourceCode")} className="hidden lg:inline-flex" />
               <span className="hidden md:inline-flex">
                 <ThemeToggle label={t("chrome.themeToggle")} variant="ghost" />
               </span>

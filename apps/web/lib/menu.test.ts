@@ -1,11 +1,16 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+
+import { PublicHome } from "@/components/home/PublicHome";
 
 import config from "../next.config.mjs";
 import { downloadPageOpen } from "./downloads";
 import { HOME_ANCHORS, MENU, menuHref, signInPath } from "./nav";
+import { PUBLIC_FOOTER } from "./public-footer";
 import { ALIAS_RULES, OLD_AUDIENCE_SLUGS, PARKED_PAGES, redirectRules } from "./removed-urls.mjs";
 import { pagePath, PAGES } from "./site";
 
@@ -26,9 +31,8 @@ describe("every menu item resolves", () => {
   });
 
   it("each anchor is a section id of the home", () => {
-    // The anchors are the ids of the sections `homePageData` hands the template (`id: "proof"`, `id: "what"`).
-    const home = readFileSync(join(ROOT, "lib/product-page-data.ts"), "utf8").replace(/\bid: "(\w+)"/g, 'id="$1"');
-    expect(HOME_ANCHORS.length).toBeGreaterThan(0);
+    const home = renderToStaticMarkup(createElement(PublicHome, { locale: "fr" }));
+    expect(HOME_ANCHORS).toEqual(["bail", "documents", "limites"]);
     for (const anchor of HOME_ANCHORS) expect(home, anchor).toContain(`id="${anchor}"`);
   });
 
@@ -38,10 +42,13 @@ describe("every menu item resolves", () => {
     expect(MENU.length).toBeLessThanOrEqual(5);
   });
 
-  it("every public page is reachable from the bar (the terms and the downloads from the footer): the home by the mark, the others by the menu or the action", () => {
+  it("every public page is reachable from the bar (the legal pages, the contact and the downloads from the footer): the home by the mark, the others by the menu or the action", () => {
     const reachable = new Set<string>(["home", ...MENU.map((m) => m.page)]);
-    for (const page of PAGES.filter((p) => p !== "terms" && p !== "download" && p !== "contact"))
-      expect(reachable.has(page), page).toBe(true);
+    const footer = readFileSync(join(ROOT, "components/SiteFooter.tsx"), "utf8");
+    const inFooter = (page: string) => footer.includes(`pagePath(locale, "${page}")`);
+    for (const page of PAGES) expect(reachable.has(page) || inFooter(page), page).toBe(true);
+    // The privacy notice left the bar for the footer's legal line, in the export too (krizaka-internal#8082).
+    expect(PUBLIC_FOOTER.legal.links.some((l) => "page" in l && l.page === "privacy")).toBe(true);
     expect(pagePath("en", "home")).toBe("/en");
   });
 
@@ -104,6 +111,12 @@ describe("every removed address redirects (308) to its new home", () => {
     }
   });
 
+  it("the removed prices page answers 308 to the home of its language, and to the home without one (krizaka-internal#7637)", () => {
+    expect(resolve("/fr/pricing")).toBe("/fr");
+    expect(resolve("/en/pricing")).toBe("/en");
+    expect(resolve("/pricing")).toBe("/");
+  });
+
   it("leads each removed public page to the home of its language, or to the proof for the run page", () => {
     for (const rule of rules.filter((r) => !isAppRule(r))) {
       const locale = rule.source.match(/^\/(en|fr)\//)?.[1];
@@ -113,7 +126,7 @@ describe("every removed address redirects (308) to its new home", () => {
   });
 
   it("no page file is left behind a removed address", () => {
-    for (const dir of ["run", "changelog", "[side]", "tenant", "landlord", "locataire", "verify"])
+    for (const dir of ["run", "changelog", "pricing", "[side]", "tenant", "landlord", "locataire", "verify"])
       expect(existsSync(join(ROOT, "app/[locale]", dir)), dir).toBe(false);
     for (const dir of ["recherche", "verifier", "bibliotheque", "bienvenue"])
       expect(existsSync(join(ROOT, "app/[locale]/(app)/app", dir)), dir).toBe(false);

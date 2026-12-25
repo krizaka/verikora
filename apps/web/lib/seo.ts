@@ -4,8 +4,7 @@ import type { Metadata } from "next";
 
 import { ENGINE_NAME, PRODUCT_NAME } from "./brand";
 import { getDictionary, type Locale } from "./i18n";
-import { isListed } from "./listed";
-import { contactHref, KRIZAKA_URL, LICENSE_ID, LICENSE_URL, type PageId, pagePath, REPO_URL, SITE_URL } from "./site";
+import { contactHref, KRIZAKA_URL, type PageId, pagePath, SITE_URL } from "./site";
 
 export const ORG_ID = `${KRIZAKA_URL}/#organization`;
 const ORG = { "@type": "Organization", "@id": ORG_ID, name: "Krizaka", url: KRIZAKA_URL };
@@ -36,7 +35,6 @@ export function pageMetadata(locale: Locale, page: PageId): Metadata {
   const t = getDictionary(locale);
   const titles: Record<Exclude<PageId, "home">, string> = {
     docs: t.docs.title,
-    pricing: t.pricing.title,
     download: t.download.title,
     privacy: t.privacy.title,
     terms: t.terms.title,
@@ -65,7 +63,7 @@ export function pageMetadata(locale: Locale, page: PageId): Metadata {
   };
 }
 
-/** The site and the application it presents, both published by Krizaka. Nothing is offered: no `offers`, no store. */
+/** The site and the application it presents, both published by Krizaka. Nothing is offered: no `offers`, no store; no address of the code (krizaka-internal#8044). */
 export function siteJsonLd(locale: Locale) {
   const t = getDictionary(locale);
   return {
@@ -88,8 +86,6 @@ export function siteJsonLd(locale: Locale) {
         applicationCategory: "BusinessApplication",
         operatingSystem: "Web",
         isAccessibleForFree: true,
-        license: LICENSE_URL,
-        codeRepository: REPO_URL,
         publisher: ORG,
         isPartOf: { "@id": `${SITE_URL}/#website` },
       },
@@ -97,7 +93,7 @@ export function siteJsonLd(locale: Locale) {
   };
 }
 
-/** llms.txt (llmstxt.org): what the site is, its pages, its source and its publisher. */
+/** llms.txt (llmstxt.org): what the site is, its pages and its publisher. */
 export function llmsText(): string {
   const en = getDictionary("en");
   return `# ${en.meta.siteName}
@@ -108,13 +104,10 @@ export function llmsText(): string {
 ## Key pages
 - [${getDictionary("fr").meta.siteName}](${SITE_URL}/fr) · [${PRODUCT_NAME} (en)](${SITE_URL}/en): who it is for, what it checks, that the applicant agrees first, and one real report recorded as it came back
 - [${getDictionary("fr").docs.title}](${SITE_URL}/fr/docs) · [${en.docs.title} (en)](${SITE_URL}/en/docs): how a check works, the API (OpenAPI at ${SITE_URL}/api/v1/openapi.json), your data
-${isListed("pricing") ? `- [${getDictionary("fr").pricing.title}](${SITE_URL}/fr/pricing) · [${en.pricing.title} (en)](${SITE_URL}/en/pricing): the prices, read from the catalogue\n` : ""}- [${getDictionary("fr").privacy.title}](${SITE_URL}/fr/privacy) · [${en.privacy.title} (en)](${SITE_URL}/en/privacy)
+- [${getDictionary("fr").privacy.title}](${SITE_URL}/fr/privacy) · [${en.privacy.title} (en)](${SITE_URL}/en/privacy)
 - Signed reports are verified by signed-in members the report's owner gave access to; there is no public verification.
 - [${getDictionary("fr").contact.title}](${SITE_URL}/fr/contact) · [${en.contact.title} (en)](${SITE_URL}/en/contact): how to reach the team
 - [Support](${contactHref("verikora-llms", "en")}): Krizaka's contact form, the one way to reach the team
-## Source
-
-- [${PRODUCT_NAME} repository](${REPO_URL}): the app, its BFF and its contracts. Licence: [${LICENSE_ID}](${LICENSE_URL})
 
 ## Publisher
 

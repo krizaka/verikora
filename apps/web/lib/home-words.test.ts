@@ -19,7 +19,7 @@ describe.each([
   ["fr", fr],
 ])("the %s home's hero, closing and description", (_name, m) => {
   // The whole `landing` catalogue, whatever section it holds, and the page's description.
-  const owned = [m.landing, m.productPage, m.meta];
+  const owned = [m.landing, m.publicHome, m.meta];
 
   it("never use a word of the ticket's list", () => {
     expect(strings(owned).filter((s) => NEVER.test(s))).toEqual([]);
@@ -29,10 +29,12 @@ describe.each([
     expect(
       [
         m.landing.title,
-        m.productPage.hero.title,
-        m.productPage.limits.title,
-        m.productPage.closing.title,
-        ...Object.values(m.productPage.scenes).map((s) => s.title),
+        m.publicHome.hero.title1,
+        m.publicHome.hero.title2,
+        m.publicHome.example.title,
+        m.publicHome.documents.title,
+        m.publicHome.limits.title,
+        m.publicHome.closing.title,
       ].filter((s) => CODE_NAME.test(s)),
     ).toEqual([]);
   });
@@ -46,10 +48,10 @@ describe.each([
     const all = [
       ...strings(en.landing),
       ...strings(fr.landing),
-      ...strings(en.productPage),
-      ...strings(fr.productPage),
+      ...strings(en.publicHome),
+      ...strings(fr.publicHome),
     ].join("\n");
     expect(typed.filter((t) => all.includes(t))).toEqual([]);
-    expect(strings(m.productPage.hero).filter((s) => /\bart(icle|\.)\s*\d/i.test(s))).toEqual([]);
+    expect(strings(m.publicHome).filter((s) => /\bart(icle|\.)\s*\d/i.test(s))).toEqual([]);
   });
 });

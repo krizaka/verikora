@@ -11,7 +11,6 @@ import { env } from "@/lib/env";
 import { asLocale, getDictionary } from "@/lib/i18n";
 import { paymentsFrom } from "@/lib/payments/config";
 import { pricingView } from "@/lib/prices/pricing-view";
-import { PRICING_PUBLISHED } from "@/lib/prices/publication";
 import { isSoldKind, SOLD } from "@/lib/pricing";
 import { statusLine } from "@/lib/product-status";
 import { settingsFor } from "@/lib/settings/guards";
@@ -39,7 +38,7 @@ function planAction(
   );
 }
 
-/** The offers are data an administrator schedules (ADR-009): read at each request, as on the public page. */
+/** The offers are data an administrator schedules (ADR-009): read at each request. */
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -47,14 +46,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 /**
- * The plans, inside the app (krizaka-internal#1901): the very grid of /pricing (offers as data, the free monthly dossier included)
+ * The plans, inside the app (krizaka-internal#1901): the one page that shows the grid (offers as data, the free monthly dossier included),
  * under the app's shell, with « Subscribe — <plan> » / « Current plan » in place of « Sign in ». The button leads to the same
  * checkout as Plan and billing.
  */
 export default async function PlansPage({ params }: Readonly<{ params: Promise<{ locale: string }> }>) {
-  if (!PRICING_PUBLISHED) {
-    notFound();
-  }
   const locale = asLocale((await params).locale);
   const session = await pageSession();
   if (!session) {

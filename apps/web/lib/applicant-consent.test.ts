@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
 import {
+  activeConsents,
   assertAnalysisAllowed,
   assertUploadForApplication,
   CONSENT_PURPOSE,
@@ -19,7 +20,7 @@ import {
   requireConsent,
   withdrawConsent,
 } from "./applicant-consent";
-import { migrate, query } from "./db";
+import { migrate, query, transaction } from "./db";
 import { byToken, requestScreening } from "./screening";
 
 /** verikora#131: the applicant's notice, the consent per purpose and the gates. The database cases run with DATABASE_IT=1. */
@@ -165,6 +166,45 @@ describe.runIf(process.env.DATABASE_IT === "1" && !!process.env.DATABASE_URL)("c
     await grantConsent(app, CONSENT_PURPOSE.COURT_RECORDS, { noticeVersion: NOTICE_VERSION, means: "web-form" }, NOW);
     await withdrawConsent(app, CONSENT_PURPOSE.COURT_RECORDS, NOW);
     expect((await byToken(token)).status).toBe("declined");
+  });
+
+  // krizaka-internal#8145: the last thing the person asked for is what stands, in whatever order two requests meet.
+  const GIVEN = { noticeVersion: NOTICE_VERSION, means: "web-form" };
+  const waitingForALock = async () =>
+    (
+      await query<{ n: number }>(
+        "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
+      )
+    )[0]!.n;
+
+  it("the same consent sent twice at once is one consent, and one withdrawal ends it", async () => {
+    await Promise.all([
+      grantConsent(app, CONSENT_PURPOSE.DOCUMENT_KEEP, GIVEN, NOW),
+      grantConsent(app, CONSENT_PURPOSE.DOCUMENT_KEEP, GIVEN, NOW),
+    ]);
+    await withdrawConsent(app, CONSENT_PURPOSE.DOCUMENT_KEEP, NOW);
+    expect(await activeConsents(app)).not.toContain(CONSENT_PURPOSE.DOCUMENT_KEEP);
+  });
+
+  it("a consent that arrives during the erasure never stands on the erased file", async () => {
+    const made = await requestScreening(
+      landlord,
+      { tenantName: "Noa Fictif", tenantEmail: `n-${stamp}@exemple.test`, scope: ["payment-history"] },
+      NOW,
+    );
+    // The file's row is held, so the erasure stops right before it marks the file: the consent comes at that moment.
+    let erasure: Promise<unknown> = Promise.resolve();
+    let consent: Promise<unknown> = Promise.resolve();
+    await transaction(async (tx) => {
+      await tx("SELECT 1 FROM screenings WHERE id = $1 FOR NO KEY UPDATE", [made.id]);
+      erasure = eraseApplication(made.id, landlord.id, undefined, NOW);
+      await vi.waitFor(async () => expect(await waitingForALock()).toBe(1), { timeout: 5_000 });
+      consent = grantConsent(made.id, CONSENT_PURPOSE.DOCUMENT_CHECK, GIVEN, NOW);
+      await vi.waitFor(async () => expect(await waitingForALock()).toBe(2), { timeout: 1_000 }).catch(() => undefined);
+    });
+    await Promise.all([erasure, consent]);
+    expect((await byToken(made.token)).status).toBe("erased");
+    expect(await activeConsents(made.id)).toEqual([]);
   });
 
   it("erasure blanks the personal fields and audits without the e-mail", async () => {

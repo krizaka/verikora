@@ -38,18 +38,11 @@ test("a tenant opens the report of a lease with no TAL notice and sees Section G
   const visitor = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const home = await visitor.newPage();
   await home.goto(new URL("/fr", BASE).toString());
-  // The home's proof is the template's micro-demo (#demo, krizaka-internal#6526): the recorded lease line by line, the open finding quoting
-  // the passage it rests on and naming its article.
-  const demo = home.locator("#demo");
-  await demo.scrollIntoViewIfNeeded({ timeout: 30_000 });
-  await expect(
-    demo.locator("blockquote.kz-clause-quote").first(),
-    "a finding of the recorded run quotes the passage it rests on",
-  ).toBeVisible();
-  await expect(
-    demo.locator("p.kz-clause-ref").first(),
-    "the same finding names its article or its source",
-  ).toBeVisible();
+  // The home's proof is its hero's figure (#proof, krizaka-internal#8082): the recorded lease with the passage marked, then the finding and its article.
+  const proof = home.locator("#proof");
+  await proof.scrollIntoViewIfNeeded({ timeout: 30_000 });
+  await expect(proof.locator("mark"), "the recorded finding quotes the passage it rests on").toBeVisible();
+  await expect(proof, "the same finding names its article").toContainText(/art\. \d+/);
   await visitor.close();
   await context.close();
 });

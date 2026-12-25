@@ -33,6 +33,7 @@ const PUBLIC = [
   "app/[locale]/terms",
   "app/[locale]/(app)/app/verifications/report",
   "app/[locale]/verify-email",
+  "components/home",
   "components/screening",
   "components/BarSession.tsx",
   "components/ClosingNoteView.tsx",
@@ -88,25 +89,20 @@ describe("the public site, plain (P10)", () => {
 
   it("keeps the storage sentence off the home: the privacy notice says where the data lives (krizaka-internal#2562)", () => {
     for (const d of [en, fr]) {
-      expect(JSON.stringify([d.landing, d.productPage])).not.toMatch(/Toronto/);
+      expect(JSON.stringify([d.landing, d.publicHome])).not.toMatch(/Toronto/);
     }
   });
 
-  describe("the home, rendered (the product page template, krizaka-internal#4692)", async () => {
+  describe("the home, rendered (the validated page, krizaka-internal#8082)", async () => {
     const render = async (locale: "en" | "fr") =>
       renderToStaticMarkup(<ThemeProvider>{await Home({ params: Promise.resolve({ locale }) })}</ThemeProvider>);
     const pages = { en: await render("en"), fr: await render("fr") };
 
-    it("draws the template: the promise, the recorded finding with its article, the journey, the clause demo, the limits, one way in", () => {
+    it("draws the page: the promise, the recorded finding with its article, the example, the documents, the limits, one way in", () => {
       for (const html of Object.values(pages)) {
-        expect(html).toContain("kz-pp-hero");
-        expect(html).toContain("kz-story");
-        expect(html).toContain("kz-clause");
-        expect(html).toContain("kz-pp-limits");
-        expect(html).toContain("kz-pp-closing");
+        expect(html).toContain("kz-hero-title");
         expect(html).toContain("art. 1936");
-        expect(html).toContain('id="proof"');
-        expect(html).toContain('id="what"');
+        for (const id of ["proof", "bail", "documents", "limites", "contact"]) expect(html).toContain(`id="${id}"`);
       }
     });
 
@@ -119,9 +115,9 @@ describe("the public site, plain (P10)", () => {
     });
 
     it("says what it does not do, in each language, and tutoies no one", () => {
-      expect(pages.en).toContain(en.productPage.limits.items.decide);
-      expect(pages.fr).toContain(fr.productPage.limits.items.decide.replace(/'/g, "&#x27;"));
-      expect(JSON.stringify(fr.productPage)).not.toMatch(/\b(tu|ton|ta|tes|toi|ttes)\b/i);
+      expect(pages.en).toContain(en.publicHome.limits.decide);
+      expect(pages.fr).toContain(fr.publicHome.limits.decide.replace(/'/g, "&#x27;"));
+      expect(JSON.stringify(fr.publicHome)).not.toMatch(/\b(tu|ton|ta|tes|toi|ttes)\b/i);
     });
 
     it("never shows a French rule title on the /en page", () => {
