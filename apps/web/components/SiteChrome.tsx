@@ -14,6 +14,9 @@ import { type Locale, translator } from "@/lib/i18n";
 import { MENU, menuHref } from "@/lib/nav";
 import { type PageId, pagePath } from "@/lib/site";
 
+/** The order the languages are offered in, as on the validated boards. */
+const LANGUAGES = ["fr", "en"] as const;
+
 /**
  * The bar of the public pages (krizaka-internal#8083), the validated home's own: the mark and the name, the home's three sections
  * (lib/nav.ts; from another page they lead back to the home), the theme and the language, as wide as the page. Before it, the skip
@@ -28,7 +31,7 @@ export function SiteHeader({
 }: Readonly<{ locale: Locale; current: PageId; provider?: boolean }>) {
   const t = translator(locale);
   const Root = provider ? BarQueryRoot : Fragment;
-  const languages = languagesFor(pagePath(locale, current));
+  const languages = languagesFor(pagePath(locale, current), LANGUAGES);
   const items = MENU.map((m) => ({ id: m.id, href: menuHref(locale, m), label: t(`chrome.nav.${m.id}`) }));
   const theme = <ThemeToggle label={t("chrome.themeToggle")} className="size-11" />;
   const language = (
