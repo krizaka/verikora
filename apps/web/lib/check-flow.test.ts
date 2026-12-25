@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { afterUpload, groupingOffered, keepAppliesToNext, optionsShown, planCheck, rulesFor } from "./check-flow";
+import {
+  afterUpload,
+  groupingOffered,
+  keepAppliesToNext,
+  optionsShown,
+  planCheck,
+  rulesFor,
+  typeNamedByPerson,
+} from "./check-flow";
 
 const file = (name: string, type: string) => ({ name, type });
 const DAY = "2026-10-24";
@@ -174,5 +182,17 @@ describe("the date picks the ruleset version", () => {
       ruleset: "qc-residential-lease/2026-10-24",
       asOf: "2026-10-24",
     });
+  });
+});
+
+describe("the stored type is a person's answer, or Verikora's own reading (krizaka-internal#7664)", () => {
+  it("is the person's when Verikora could not place the text, or read another kind", () => {
+    expect(typeNamedByPerson("lease", insight(null, "unknown"))).toBe("lease");
+    expect(typeNamedByPerson("lease", insight("invoice", "medium"))).toBe("lease");
+  });
+  it("is not known to be when it equals the reading, whatever its confidence, or when no reading is shown", () => {
+    expect(typeNamedByPerson("lease", insight("lease", "medium"))).toBe("other");
+    expect(typeNamedByPerson("invoice", insight("invoice", "high"))).toBe("other");
+    expect(typeNamedByPerson("lease", null)).toBe("other");
   });
 });

@@ -100,6 +100,14 @@ export function afterUpload({
   });
 }
 
+/**
+ * The type a stored document holds, when a person is known to have named it; `other` otherwise. Verikora's own reading writes the type
+ * too, at any confidence: a type equal to that reading, or one whose reading is not shown, may be nobody's answer (krizaka-internal#7664).
+ */
+export function typeNamedByPerson(stored: DocumentKind, reading: Understanding | null): DocumentKind {
+  return reading && reading.check?.documentType !== stored ? stored : "other";
+}
+
 /** The checking options (keep the document, photos as pages) are asked once the files are known, never before (the review's B4). */
 export const optionsShown = (files: readonly { name: string }[]): boolean => files.length > 0;
 
