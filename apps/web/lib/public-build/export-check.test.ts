@@ -6,6 +6,7 @@ import { dirname, join, relative } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
+  checkNoCodeAddress,
   checkNoPricingLinks,
   checkVideoLanguages,
   checkRoutes,
@@ -98,6 +99,23 @@ describe("the pricing links check", () => {
   it("passes on a clean export", () => {
     cleanExport();
     expect(checkNoPricingLinks(dir)).toEqual([]);
+  });
+});
+
+/** What a page carries, drawn or not: a component's props travel in the page's own data (krizaka-internal#8083). */
+describe("the code addresses check", () => {
+  it.each([
+    ["fr/index.html", '<script>self.__next_f.push([1,"https://github.com/krizaka/verikora"])</script>'],
+    ["fr/index.txt", '{"source":"https://github.com/krizaka/verikora"}'],
+  ])("fails on %s when its data holds a repository", (file, text) => {
+    cleanExport();
+    put(file, text);
+    expect(checkNoCodeAddress(dir)).toEqual([`code address in ${file}: github.com/krizaka/verikora`]);
+  });
+
+  it("passes on a clean export", () => {
+    cleanExport();
+    expect(checkNoCodeAddress(dir)).toEqual([]);
   });
 });
 

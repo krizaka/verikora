@@ -38,7 +38,7 @@ export function overallKeyOfTone(tone: VerdictTone): string {
 
 /**
  * The run's findings as the component's: the passage and the article come from the Sovkora report (`evidenceSpan.quote`,
- * `citation`), never typed here; the order is the reading order of `numberFindings`, the id the finding's anchor.
+ * `citation`), never typed here; the order is the reading order of `numberFindings`, the id the finding's own.
  */
 export function analysisFindings(
   findings: readonly Finding[],
@@ -48,8 +48,8 @@ export function analysisFindings(
 ): { findings: AnalysisFinding[]; ruleIdOf: Map<string, string> } {
   const { attention, passed, notApplicable } = numberFindings(findings);
   const ruleIdOf = new Map<string, string>();
-  const mapped = [...attention, ...passed, ...notApplicable].map(({ n, finding: f, anchor }) => {
-    ruleIdOf.set(anchor, f.ruleId);
+  const mapped = [...attention, ...passed, ...notApplicable].map(({ n, finding: f, id }) => {
+    ruleIdOf.set(id, f.ruleId);
     const status = analysisStatusOf(f);
     const quote = f.evidenceSpan?.quote;
     const notes = [
@@ -58,7 +58,7 @@ export function analysisFindings(
       !quote && (status === "inconsistent" || status === "attention") ? `(${say("reportFace.noQuote")})` : "",
     ].filter(Boolean);
     return {
-      id: anchor,
+      id,
       status,
       title: f.title ? ruleTitle(f.ruleId, locale, f.title) : say("reportFace.rule", { n }),
       observation: notes.join(" "),

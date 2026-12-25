@@ -106,12 +106,12 @@ describe("the document's face (the UX review's Y5)", () => {
     });
   });
 
-  it("lists a rule once: a repeat is dropped, a second different finding of the rule keeps its own anchor — never the same id twice", () => {
+  it("lists a rule once: a repeat is dropped, a second different finding of the rule keeps its own id, never the same twice", () => {
     const a = { ...finding("TS-P-001", "FAIL", "MAJOR"), explanation: "x" };
     const list = [a, { ...a }, { ...a, explanation: "y" }, finding("R2", "PASS")];
     const { attention, passed } = numberFindings(list);
-    expect(attention.map((f) => f.anchor)).toEqual(["finding-TS-P-001", "finding-TS-P-001-2"]);
-    expect(passed.map((f) => `${f.n}:${f.anchor}`)).toEqual(["3:finding-R2"]);
+    expect(attention.map((f) => f.id)).toEqual(["finding-TS-P-001", "finding-TS-P-001-2"]);
+    expect(passed.map((f) => `${f.n}:${f.id}`)).toEqual(["3:finding-R2"]);
   });
 
   it("numbers the findings in the order they are read — what needs a look first, then what passed, folded, going on from there", () => {

@@ -50,6 +50,22 @@ export function checkNoPricingLinks(dir) {
     );
 }
 
+const CODE_ADDRESS = /\b(?:github|gitlab)\.com\/[\w./-]+/g;
+
+/**
+ * No page of the export holds a repository's address, drawn or not: a component's props travel in the page's data, its HTML and the
+ * `.txt` the router reads (krizaka-internal#8083). The scripts are left out: `@krizaka/ui/sites` itself lists them.
+ */
+export function checkNoCodeAddress(dir) {
+  return files(dir)
+    .filter((f) => /\.(?:html|txt)$/.test(f))
+    .flatMap((f) =>
+      [...new Set(readFileSync(f, "utf8").match(CODE_ADDRESS))].map(
+        (address) => `code address in ${relative(dir, f)}: ${address}`,
+      ),
+    );
+}
+
 const LANGUAGES = ["fr", "en"];
 const VIDEO_SRC = /\/([\w-]+)\.[0-9a-f]+\.(?:webm|mp4|jpg)\b/g;
 
@@ -94,7 +110,12 @@ export function guardArgs(dir, orgModule) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const dir = exportDirOf(process.argv[2], appDir);
-  const problems = [...checkRoutes(dir), ...checkNoPricingLinks(dir), ...checkVideoLanguages(dir)];
+  const problems = [
+    ...checkRoutes(dir),
+    ...checkNoPricingLinks(dir),
+    ...checkNoCodeAddress(dir),
+    ...checkVideoLanguages(dir),
+  ];
   if (problems.length) {
     console.error(problems.map((p) => `✗ ${p}`).join("\n"));
     process.exit(1);

@@ -67,7 +67,7 @@ Moved here from AGENTS.md when it took the org template (krizaka/.github `docs/s
   (`https://www.krizaka.com/<locale>/contact?topic=support&product=verikora&source=verikora-<page>`), so each message says its kind and product. The one exception is the privacy
   officer's contact on the privacy page (Quebec Law 25, `PRIVACY_OFFICER_EMAIL`). `lib/no-public-email.test.ts` guards it. Privacy and Terms show once, in the footer's legal line, and point to Verikora's own pages (`lib/footer.test.ts`).
 - The colour is the Verikora brand of `@krizaka/tokens` (ink indigo), the mark `VerikoraLogo`, the bird the owl ("reads
-  and knows every face"). Components use `--kz-*` roles only; dark and light are first-class (dark by default).
+  and knows every face"). Components use `--kz-*` roles only; dark and light are first-class (the first visit follows the system's).
 
 - **The mobile app lives in `apps/mobile`** (2026-10-22: the three products go on iOS, Android and the Mac). The Dev preview of Verikora stays **web only**, phone-first (decision 2026-10-17: mobile later, and then with the
   family's mobile standards). `mobile.build` and `mobile.ux-review` of the Dev preview checklist are `na` for that reason.

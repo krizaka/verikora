@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   };
 }
 
-/** The root of every page, in the language of the address, dark by default (the visitor's `kz-theme` wins). */
+/** The root of every page, in the language of the address and the theme of the visitor's system (their stored `kz-theme` wins). */
 export default async function LocaleLayout({
   children,
   params,
@@ -41,10 +41,10 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} data-surface="product" suppressHydrationWarning>
       <head>
-        <ThemeScript defaultMode="dark" />
+        <ThemeScript />
       </head>
       <body className="min-h-screen bg-surface-0 text-fg antialiased selection:bg-accent selection:text-on-accent">
-        <ThemeProvider defaultMode="dark">
+        <ThemeProvider>
           <StageNotice locale={locale as Locale} />
           <PageTransition>{children}</PageTransition>
           <MotionObserver />

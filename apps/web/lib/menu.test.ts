@@ -1,16 +1,18 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { createElement } from "react";
+import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { PublicHome } from "@/components/home/PublicHome";
+import { ProductFooter, PublicFooter } from "@/components/SiteFooter";
 
 import config from "../next.config.mjs";
 import { downloadPageOpen } from "./downloads";
+import { isListed } from "./listed";
 import { HOME_ANCHORS, MENU, menuHref, signInPath } from "./nav";
-import { PUBLIC_FOOTER } from "./public-footer";
+import { PUBLIC_ROUTES } from "./public-build/routes.mjs";
 import { ALIAS_RULES, OLD_AUDIENCE_SLUGS, PARKED_PAGES, redirectRules } from "./removed-urls.mjs";
 import { pagePath, PAGES } from "./site";
 
@@ -39,17 +41,24 @@ describe("every menu item resolves", () => {
   it("sign-in exists and is the bar's action; the menu stays short", () => {
     expect(existsSync(join(ROOT, "app/[locale]/(app)/sign-in/page.tsx"))).toBe(true);
     expect(signInPath("fr")).toBe("/fr/sign-in");
-    expect(MENU.length).toBeLessThanOrEqual(5);
+    expect(MENU.map((m) => m.id)).toEqual(["bail", "documents", "limites"]);
   });
 
-  it("every public page is reachable from the bar (the legal pages, the contact and the downloads from the footer): the home by the mark, the others by the menu or the action", () => {
-    const reachable = new Set<string>(["home", ...MENU.map((m) => m.page)]);
-    const footer = readFileSync(join(ROOT, "components/SiteFooter.tsx"), "utf8");
-    const inFooter = (page: string) => footer.includes(`pagePath(locale, "${page}")`);
-    for (const page of PAGES) expect(reachable.has(page) || inFooter(page), page).toBe(true);
-    // The privacy notice left the bar for the footer's legal line, in the export too (krizaka-internal#8082).
-    expect(PUBLIC_FOOTER.legal.links.some((l) => "page" in l && l.page === "privacy")).toBe(true);
-    expect(pagePath("en", "home")).toBe("/en");
+  it("every public page is reachable from the bar or the footer", () => {
+    const linked = (footer: ReactElement) =>
+      new Set([...renderToStaticMarkup(footer).matchAll(/href="([^"#?]*)/g)].map((m) => m[1]));
+    for (const locale of ["en", "fr"] as const) {
+      // The mark leads home and the three anchors to its sections: every other page is the footer's.
+      const bar = [pagePath(locale, "home"), ...MENU.map((m) => pagePath(locale, m.page))];
+      const www = linked(PublicFooter({ locale }));
+      for (const route of PUBLIC_ROUTES.filter((r) => r.startsWith(`/${locale}`)))
+        expect(bar.includes(route) || www.has(route), route).toBe(true);
+      const app = linked(ProductFooter({ locale }));
+      for (const page of PAGES.filter(isListed)) {
+        const path = pagePath(locale, page);
+        expect(bar.includes(path) || app.has(path), path).toBe(true);
+      }
+    }
   });
 
   it("the labels exist in both languages", async () => {

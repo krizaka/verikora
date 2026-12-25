@@ -1,12 +1,9 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import sitemap from "@/app/sitemap";
 import { DocsContent } from "@/components/docs/DocsContent";
-import { ProductFooter } from "@/components/SiteFooter";
+import { ProductFooter, PublicFooter } from "@/components/SiteFooter";
 
 import { openApiDocument } from "./api-v1/openapi";
 import { DOCS_SECTIONS } from "./docs";
@@ -76,11 +73,10 @@ describe("/docs", () => {
     }
   });
 
-  it("is in the menu, the footer, the sitemap and llms.txt", () => {
-    const nav = readFileSync(join(import.meta.dirname, "nav.ts"), "utf8");
-    expect(nav).toContain('page: "docs"');
+  it("is in both footers, the sitemap and llms.txt", () => {
     for (const locale of LOCALES)
-      expect(renderToStaticMarkup(ProductFooter({ locale }))).toContain(`href="/${locale}/docs"`);
+      for (const Footer of [ProductFooter, PublicFooter])
+        expect(renderToStaticMarkup(Footer({ locale }))).toContain(`href="/${locale}/docs"`);
     const urls = sitemap().map((e) => e.url);
     for (const locale of LOCALES) expect(urls).toContain(`${SITE_URL}/${locale}/docs`);
     expect(llmsText()).toContain(`${SITE_URL}/en/docs`);

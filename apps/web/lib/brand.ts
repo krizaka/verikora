@@ -17,9 +17,3 @@ export const PRODUCT_NAME = productName();
 
 /** The analysis engine's commercial name. */
 export const ENGINE_NAME = brandOf("sovkora").commercialName;
-
-/** « by Krizaka » / « par Krizaka », for the lockup's second line. */
-export const productEndorsement = (locale: string): string => {
-  const endorsement: Record<string, string | undefined> = { ...brandOf(BRAND_ID).endorsement };
-  return endorsement[locale] ?? endorsement.en ?? "";
-};

@@ -4507,17 +4507,19 @@
   },
   "chrome": {
     "brandHome": "Verikora, home",
-    "navLabel": "Verikora",
+    "skip": "Skip to content",
+    "navLabel": "Main",
     "nav": {
       "bail": "Sample lease",
       "documents": "Your documents",
-      "limites": "Limits",
-      "docs": "Docs"
+      "limites": "Limits"
     },
     "signIn": "Sign in",
-    "themeToggle": "Theme",
+    "themeToggle": "Change the theme",
     "languageLabel": "Language",
     "footerLabel": "Site footer",
+    "footerNav": "Footer links",
+    "home": "Home",
     "contact": "Contact",
     "support": "Support",
     "footerPlanned": "Planned",
@@ -4536,8 +4538,8 @@
     "signOut": "Sign out",
     "docs": "Documentation",
     "footerColumns": {
-      "publisher": "Krizaka",
-      "publisherSite": "Who publishes Verikora"
+      "publisher": "Publisher",
+      "publisherSite": "Krizaka"
     },
     "media": {
       "recorded": "Recorded by our automated tests, on fictitious demo data, in the development build. No sound."
