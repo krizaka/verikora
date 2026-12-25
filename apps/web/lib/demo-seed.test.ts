@@ -38,6 +38,11 @@ describe("the demo seed", () => {
     expect(isSeededCheck({ inputs: { ...SEED_MARKER } })).toBe(true);
   });
 
+  it("seeds every failed compliance check with the law it ran under, so it can be tried again (#8163)", () => {
+    const failed = PERSONA_ERIC.failed.filter((f) => f.studio === "compliance-check");
+    expect(failed.map((f) => ("jurisdiction" in f ? f.jurisdiction : null))).toEqual(["QC", "QC"]);
+  });
+
   it("gives the persona a display name the header can show instead of the address (A4), within the column's limit", () => {
     expect(PERSONAS.eric.name).toBe(CAST_MEMBER.displayName);
     expect(PERSONAS.eric.name.length).toBeLessThanOrEqual(80);

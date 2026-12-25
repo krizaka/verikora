@@ -3568,6 +3568,7 @@
       "title": "This check did not finish",
       "retry": "Try again",
       "chooseFile": "Choose another file",
+      "lawNotKept": "No report was produced. The law this check used was not kept, so it cannot be tried again. Start a new check and choose the law.",
       "creditRestored": "Your credit has been given back.",
       "retrying": "Checking again…",
       "unreadable": {
