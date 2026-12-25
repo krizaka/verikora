@@ -23,12 +23,9 @@ export function CheckFailure({ doc, failed }: Readonly<{ doc: DocumentView; fail
   const client = useQueryClient();
   const [problem, setProblem] = useState<string | null>(null);
   const { key } = failureOf(failed.error, doc);
+  const request = retryRequest(failed, localDay(new Date(), LAW_TIME_ZONE));
   const retry = useMutation({
-    mutationFn: () =>
-      krizakaFetch(`/api/documents/${doc.id}`, {
-        method: "POST",
-        json: retryRequest(failed, localDay(new Date(), LAW_TIME_ZONE)),
-      }),
+    mutationFn: () => krizakaFetch(`/api/documents/${doc.id}`, { method: "POST", json: request }),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.document(doc.id) }),
     onError: (error) => setProblem(say(`errors.${errorKey(error)}`)),
   });
@@ -38,19 +35,22 @@ export function CheckFailure({ doc, failed }: Readonly<{ doc: DocumentView; fail
         {say(key)}
         {failed.creditRestored ? ` ${say("checkFailure.creditRestored")}` : null}
       </Alert>
+      {request ? null : <Alert tone="info">{say("checkFailure.lawNotKept")}</Alert>}
       {problem ? <Alert tone="danger">{problem}</Alert> : null}
       <div className="flex flex-wrap gap-2">
-        <Button
-          variant="primary"
-          className="min-h-11"
-          disabled={retry.isPending}
-          onClick={() => {
-            setProblem(null);
-            retry.mutate();
-          }}
-        >
-          {say(retry.isPending ? "checkFailure.retrying" : "checkFailure.retry")}
-        </Button>
+        {request ? (
+          <Button
+            variant="primary"
+            className="min-h-11"
+            disabled={retry.isPending}
+            onClick={() => {
+              setProblem(null);
+              retry.mutate();
+            }}
+          >
+            {say(retry.isPending ? "checkFailure.retrying" : "checkFailure.retry")}
+          </Button>
+        ) : null}
         <ButtonLink href={`/${locale}${CONSOLE_ROUTES.check}`} variant="secondary" className="min-h-11">
           {say("checkFailure.chooseFile")}
         </ButtonLink>

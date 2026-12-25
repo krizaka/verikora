@@ -1,4 +1,4 @@
-import { FILE_FAMILY, FILE_FORMATS, formatOfMime, type StartAnalysis } from "@verikora/core";
+import { FILE_FAMILY, FILE_FORMATS, formatOfMime, jurisdiction, type StartAnalysis } from "@verikora/core";
 
 import { isReportCode } from "./report-contract";
 
@@ -118,17 +118,24 @@ export function failureOf(
   return { cause, family, key, actions: RECOVERY[cause] };
 }
 
-/** The request that runs a failed check again: the same Studio and the same ruleset it was started with, on the day of the retry. */
+/**
+ * The request that runs a failed check again: the same Studio, law and ruleset it was started with, on the day of the retry.
+ * Null when a compliance check kept no law we know: a check is paid work, never started under a guessed one (krizaka-internal#8163).
+ */
 export function retryRequest(
   failed: Readonly<{ studio: string; inputs: Readonly<Record<string, string>> }>,
   asOf: string,
-): StartAnalysis {
+): StartAnalysis | null {
   if (failed.studio === "document-authenticity") {
     return { studio: "document-authenticity" };
   }
+  const law = jurisdiction.safeParse(failed.inputs.jurisdiction);
+  if (!law.success) {
+    return null;
+  }
   return {
     studio: "compliance-check",
-    jurisdiction: "QC",
+    jurisdiction: law.data,
     asOf,
     ...(failed.inputs.ruleset ? { ruleset: failed.inputs.ruleset } : {}),
   };

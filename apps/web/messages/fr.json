@@ -3568,6 +3568,7 @@
       "title": "Cette vérification n'a pas abouti",
       "retry": "Réessayer",
       "chooseFile": "Choisir un autre fichier",
+      "lawNotKept": "La loi appliquée à cette vérification n'a pas été conservée : impossible de la relancer. Lancez une nouvelle vérification et choisissez la loi.",
       "creditRestored": "Votre crédit vous a été rendu.",
       "retrying": "Nouvelle vérification…",
       "unreadable": {
