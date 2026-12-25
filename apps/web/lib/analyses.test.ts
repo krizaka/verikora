@@ -322,15 +322,14 @@ describe("the key of a start", () => {
       }
       return Response.json({ id: RUN_ID, studioKey: "compliance-check", status: "RUNNING" }, { status: 202 });
     };
-    useSovkoraClient(
-      createAnalysisEngine({ baseUrl: "https://x/edge", apiKey: "oz_t", fetch: fetch as typeof globalThis.fetch }),
-    );
-    return keys;
+    const options = { baseUrl: "https://x/edge", apiKey: "oz_t", fetch: fetch as typeof globalThis.fetch };
+    return { keys, engine: createAnalysisEngine(options) };
   }
 
   it("a retried start reuses its key and a new run gets a new one", async () => {
     holdLease(LEASE);
-    const keys = edge(1);
+    const { keys, engine } = edge(1);
+    useSovkoraClient(engine);
     await expect(startAnalysis("owner", DOC, request)).rejects.toMatchObject({ body: { code: "SOVKORA_UNAVAILABLE" } });
     expect(held.rows).toEqual([]);
     await startAnalysis("owner", DOC, request);
@@ -345,7 +344,8 @@ describe("the key of a start", () => {
 
   it("two clicks at once send one key, so Sovkora starts one run", async () => {
     holdLease(LEASE);
-    const keys = edge(0);
+    const { keys, engine } = edge(0);
+    useSovkoraClient(engine);
     await Promise.all([startAnalysis("owner", DOC, request), startAnalysis("owner", DOC, request)]);
     expect(keys).toEqual([expect.stringMatching(/^[0-9a-f]{64}$/), keys[0]]);
   });
