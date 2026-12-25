@@ -1,6 +1,5 @@
 "use client";
 
-import { krizakaFetch } from "@krizaka/query";
 import { Alert } from "@krizaka/ui/alert";
 import { Button } from "@krizaka/ui/button";
 import { Card } from "@krizaka/ui/card";
@@ -18,6 +17,7 @@ import { sayFrom } from "@/lib/signal-cards";
 
 import { SignalAnswers } from "./SignalAnswers";
 import { sendApplicantDocument } from "./upload";
+import { useApplicantActions } from "./use-applicant-actions";
 
 /** The words the page reads: the slices of the dictionary it needs, passed whole by the server page. */
 export interface ApplicantFileWords {
@@ -56,48 +56,21 @@ export function ApplicantFile({
   locale: "en" | "fr";
   expires: string;
 }>) {
-  const [file, setFile] = useState(initial);
-  const [consents, setConsents] = useState<Consents>(initialConsents);
   const [erased, setErased] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const page = applicantPageOf(file, consents);
+  const [recording, setRecording] = useState<Purpose | null>(null);
   const errors: Record<string, string> = { ...words.applicant.error, ...words.file.error };
-  const fail = (error: unknown) => setProblem(say(errors, errorKey(error), words.unknown));
-  const post = async (body: Record<string, unknown>) =>
-    krizakaFetch("/api/applicant", { method: "POST", json: { token, ...body } }) as Promise<{
-      purposes?: { purpose: Consents[number]; granted: boolean }[];
-      file?: ApplicantFileState;
-      submitted?: boolean;
-      erased?: boolean;
-    }>;
-  const adopt = (view: Awaited<ReturnType<typeof post>>) => {
-    if (view.purposes) {
-      setConsents(view.purposes.filter((p) => p.granted).map((p) => p.purpose));
-    }
-    if (view.file) {
-      setFile(view.file);
-    }
+  const { file, consents, busy, act, refresh, readAgain } = useApplicantActions({
+    token,
+    initial: { file: initial, consents: initialConsents },
+    onError: (error) => setProblem(error === null ? null : say(errors, errorKey(error), words.unknown)),
+  });
+  const page = applicantPageOf(file, consents);
+  const toggle = async (purpose: Purpose, on: boolean) => {
+    setRecording(purpose);
+    await act(on ? { action: "grant", purpose, noticeVersion } : { action: "withdraw", purpose });
+    setRecording(null);
   };
-  const act = async (body: Record<string, unknown>, then?: (view: Awaited<ReturnType<typeof post>>) => void) => {
-    setProblem(null);
-    setBusy(true);
-    try {
-      const view = await post(body);
-      if (then) {
-        then(view);
-      } else {
-        adopt(view);
-      }
-    } catch (error) {
-      fail(error);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const refresh = () => act({ action: "view" });
-  const toggle = (purpose: Purpose, on: boolean) =>
-    act(on ? { action: "grant", purpose, noticeVersion } : { action: "withdraw", purpose }, () => refresh());
 
   if (erased) {
     return (
@@ -165,6 +138,7 @@ export function ApplicantFile({
                 id={`consent-${purpose}`}
                 checked={on}
                 disabled={disabled}
+                aria-busy={recording === purpose}
                 onCheckedChange={(v) => toggle(purpose, v === true)}
               />
               <label htmlFor={`consent-${purpose}`} className="flex cursor-pointer flex-col text-sm">
@@ -174,6 +148,9 @@ export function ApplicantFile({
             </div>
           );
         })}
+        <output className="sr-only" data-testid="consent-recording">
+          {recording ? words.file.page.sending : null}
+        </output>
       </Card.Root>
 
       <section className="flex flex-col gap-3" aria-labelledby="asked-title">
@@ -202,9 +179,7 @@ export function ApplicantFile({
         documents={file.documents}
         busy={busy}
         canAnswer={page.canAnswer}
-        onAnswer={(documentId, signalId, text) =>
-          act({ action: "answer", documentId, signalId, text }, () => refresh())
-        }
+        onAnswer={(documentId, signalId, text) => act({ action: "answer", documentId, signalId, text })}
         words={{
           answer: words.file.answer,
           say: sayFrom(words.traces),
@@ -220,7 +195,7 @@ export function ApplicantFile({
             shape="cut"
             disabled={!page.canSubmit || busy}
             loading={busy}
-            onClick={() => act({ action: "submit" }, () => refresh())}
+            onClick={() => act({ action: "submit" }, readAgain)}
             data-testid="submit-file"
           >
             {words.file.submit}
