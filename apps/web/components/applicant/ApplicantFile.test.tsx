@@ -177,8 +177,12 @@ function applicantRoute(given: Purpose[], file = state()) {
   const sent: string[] = [];
   let status: string = file.status;
   const answerTo = ({ action, purpose }: { action: string; purpose?: Purpose }) => {
-    if (action === "grant") active.add(purpose!);
-    if (action === "withdraw") active.delete(purpose!);
+    if (action === "grant") {
+      active.add(purpose!);
+    }
+    if (action === "withdraw") {
+      active.delete(purpose!);
+    }
     if (action === "submit") {
       status = LINK.used;
       return { submitted: true };
