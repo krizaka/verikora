@@ -1,11 +1,18 @@
 import { DOCX_MIME } from "@verikora/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { keptInputs, runInputs, searchText, startKey } from "./analyses";
+import { keptInputs, runInputs, searchText, startAnalysis, startKey } from "./analyses";
 import { checkUpload, documentStatus, needsAttention, safeFilename, titleOf } from "./documents";
 import { normaliseText } from "./pdf-text";
 import { cleanPdf } from "./preflight/fixtures";
 import { normaliseQuery, passageHtml } from "./search";
+import { createAnalysisEngine, useSovkoraClient } from "./sovkora";
+import { DOCUMENT_ID, held, holdLease, RUN_ID } from "./test-start";
+
+vi.mock("./db", async (original) => {
+  const { query, transaction } = await import("./test-start");
+  return { ...(await original<typeof import("./db")>()), query, transaction };
+});
 
 const LEASE = "CONTRAT DE LOCATION\nDépôt de garantie : 2 550 €.";
 const pdf = (n: number) => Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.alloc(n)]);
@@ -299,15 +306,56 @@ describe("search", () => {
 });
 
 describe("the key of a start", () => {
-  const DOC = "8f6b1c2e-1d2c-4b8a-9a55-0d1e2f3a4b5c";
-  it("a retried start reuses its key and a new run gets a new one", () => {
+  const DOC = DOCUMENT_ID;
+  const request = { studio: "compliance-check", jurisdiction: "QC", asOf: "2026-11-13" } as const;
+
+  /** Sovkora's edge as `IdempotentRunStartService` answers: one run per key; the answers to the first `lost` starts never arrive. */
+  function edge(lost: number) {
+    const keys: string[] = [];
+    const fetch = async (_url: string, init: RequestInit = {}) => {
+      if (init.method !== "POST") {
+        return Response.json([{ studioKey: "compliance-check" }]);
+      }
+      keys.push(new Headers(init.headers).get("idempotency-key") ?? "");
+      if (keys.length <= lost) {
+        throw new Error("the answer was lost");
+      }
+      return Response.json({ id: RUN_ID, studioKey: "compliance-check", status: "RUNNING" }, { status: 202 });
+    };
+    useSovkoraClient(
+      createAnalysisEngine({ baseUrl: "https://x/edge", apiKey: "oz_t", fetch: fetch as typeof globalThis.fetch }),
+    );
+    return keys;
+  }
+
+  it("a retried start reuses its key and a new run gets a new one", async () => {
+    holdLease(LEASE);
+    const keys = edge(1);
+    await expect(startAnalysis("owner", DOC, request)).rejects.toMatchObject({ body: { code: "SOVKORA_UNAVAILABLE" } });
+    expect(held.rows).toEqual([]);
+    await startAnalysis("owner", DOC, request);
+    expect(held.rows.map((r) => r.run_id)).toEqual([RUN_ID]);
+    held.rows[0]!.status = "failed";
+    await startAnalysis("owner", DOC, request);
+    const [first, retried, next] = keys;
+    expect(first).toMatch(/^[0-9a-f]{64}$/);
+    expect(retried).toBe(first);
+    expect(next).not.toBe(first);
+  });
+
+  it("two clicks at once send one key, so Sovkora starts one run", async () => {
+    holdLease(LEASE);
+    const keys = edge(0);
+    await Promise.all([startAnalysis("owner", DOC, request), startAnalysis("owner", DOC, request)]);
+    expect(keys).toEqual([expect.stringMatching(/^[0-9a-f]{64}$/), keys[0]]);
+  });
+
+  it("another document, Studio or input never shares a key", () => {
     const inputs = { document: "Bail", jurisdiction: "QC" };
     const first = startKey(DOC, "compliance-check", 0, inputs);
-    expect(startKey(DOC, "compliance-check", 0, { jurisdiction: "QC", document: "Bail" })).toBe(first);
-    expect(startKey(DOC, "compliance-check", 1, inputs)).not.toBe(first);
-    expect(startKey(DOC, "compliance-check", 0, { ...inputs, document: "Bail 2" })).not.toBe(first);
+    expect(startKey(RUN_ID, "compliance-check", 0, inputs)).not.toBe(first);
     expect(startKey(DOC, "document-authenticity", 0, inputs)).not.toBe(first);
-    expect(first).toMatch(/^[0-9a-f]{64}$/);
+    expect(startKey(DOC, "compliance-check", 0, { ...inputs, document: "Bail 2" })).not.toBe(first);
   });
 
   it("the same inputs in any order give one key, even when a name or a value holds a comma", () => {

@@ -3,18 +3,24 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { JURISDICTIONS, reportOf, sovkoraRun } from "@verikora/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { LEASE_REFS, leaseRefOn } from "../../../scripts/smoke-lease-check.mjs";
 import landlordRecording from "../content/recorded-runs/landlord.json";
 import tenantRecording from "../content/recorded-runs/tenant.json";
-import { runInputs } from "./analyses";
+import { runInputs, startAnalysis } from "./analyses";
 import { rulesFor } from "./check-flow";
 import { CHECK_KINDS, rulesetFor } from "./rulesets";
-import { createAnalysisEngine } from "./sovkora";
+import { createAnalysisEngine, useSovkoraClient } from "./sovkora";
 import contract from "./sovkora-contract/compliance-check-inputs.json";
 import runSchema from "./sovkora-contract/compliance-check-run.schema.json";
 import { type SchemaNode, schemaViolations } from "./sovkora-contract/schema-check";
+import { DOCUMENT_ID, held, holdLease } from "./test-start";
+
+vi.mock("./db", async (original) => {
+  const { query, transaction } = await import("./test-start");
+  return { ...(await original<typeof import("./db")>()), query, transaction };
+});
 
 /* The contract test of the Verikora -> Sovkora call (the 10-29 refusal « Sovkora refused the document as sent »): every run the UI can
  * start is turned into the Studio's inputs and checked against the Studio's own input schema, the one the engine enforces. */
@@ -140,20 +146,18 @@ describe.each([
 
 describe("an idempotency key the edge refuses", () => {
   it("a reused key is refused", async () => {
-    const answers = async (_url: string, init: RequestInit = {}) => {
-      const post = (init.method ?? "GET") === "POST";
-      if (!post) {
-        return new Response(JSON.stringify([{ studioKey: "compliance-check" }]), { status: 200 });
-      }
-      return new Response(JSON.stringify({ code: "idempotency_key_reused" }), { status: 422 });
-    };
-    const engine = createAnalysisEngine({
-      baseUrl: "https://x/edge",
-      apiKey: "oz_t",
-      fetch: answers as unknown as typeof fetch,
-    });
-    await expect(engine.startRun("compliance-check", { document: "Bail" }, "k".repeat(64))).rejects.toMatchObject({
-      status: 422,
-    });
+    // The body as Sovkora's studio service writes it (`RestErrorResolver.handleIdempotencyKeyReused`).
+    const answers = async (_url: string, init: RequestInit = {}) =>
+      init.method === "POST"
+        ? Response.json({ status: "idempotency_key_reused", message: "…" }, { status: 422 })
+        : Response.json([{ studioKey: "compliance-check" }]);
+    useSovkoraClient(
+      createAnalysisEngine({ baseUrl: "https://x/edge", apiKey: "oz_t", fetch: answers as typeof globalThis.fetch }),
+    );
+    holdLease(doc.text);
+    await expect(
+      startAnalysis("owner", DOCUMENT_ID, { studio: "compliance-check", jurisdiction: "QC", asOf: "2026-10-29" }),
+    ).rejects.toMatchObject({ status: 422, body: { code: "SOVKORA_INPUT" } });
+    expect(held.rows).toEqual([]);
   });
 });
