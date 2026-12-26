@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { PublicHome } from "@/components/home/PublicHome";
-import { ProductFooter, PublicFooter } from "@/components/SiteFooter";
+import { ExportFooter, ProductFooter } from "@/components/SiteFooter";
 
 import config from "../next.config.mjs";
 import { downloadPageOpen } from "./downloads";
@@ -50,7 +50,7 @@ describe("every menu item resolves", () => {
     for (const locale of ["en", "fr"] as const) {
       // The mark leads home and the two anchors to its sections: every other page is the footer's.
       const bar = [pagePath(locale, "home"), ...MENU.map((m) => pagePath(locale, m.page))];
-      const www = linked(PublicFooter({ locale }));
+      const www = linked(ExportFooter({ locale }));
       for (const route of PUBLIC_ROUTES.filter((r) => r.startsWith(`/${locale}`)))
         expect(bar.includes(route) || www.has(route), route).toBe(true);
       const app = linked(ProductFooter({ locale }));

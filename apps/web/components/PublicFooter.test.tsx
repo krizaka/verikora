@@ -5,13 +5,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { SiteHeader } from "@/components/SiteChrome";
-import { PublicFooter } from "@/components/SiteFooter";
+import { ExportFooter } from "@/components/SiteFooter";
 import { type Locale, LOCALES } from "@/lib/i18n";
 import { PUBLIC_ROUTES } from "@/lib/public-build/routes.mjs";
 import { PUBLIC_FOOTER, publicFooter, type PublicFooterData } from "@/lib/public-footer";
 
 const internal = (href: string) => href.startsWith("/");
-const footerHtml = (locale: Locale) => renderToStaticMarkup(<PublicFooter locale={locale} />);
+const footerHtml = (locale: Locale) => renderToStaticMarkup(<ExportFooter locale={locale} />);
 const navNames = (html: string) => [...html.matchAll(/<nav\b[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]);
 
 describe("the public export's footer (krizaka-internal#4634)", () => {
@@ -97,7 +97,7 @@ describe("the public export's footer (krizaka-internal#4634)", () => {
 
   it("the browser receives only what the footer draws, never the organisation's whole record", () => {
     for (const locale of LOCALES) {
-      const { props } = PublicFooter({ locale });
+      const { props } = ExportFooter({ locale });
       expect(new Set(Object.keys(props))).toEqual(new Set(["current", "family", "config", "aria-label"]));
       const html = footerHtml(locale).replaceAll("&#x27;", "'");
       const { columns, legal, social } = publicFooter(locale);
