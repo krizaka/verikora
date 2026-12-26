@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { PublicHome } from "@/components/home/PublicHome";
-import { ExportFooter,ProductFooter } from "@/components/SiteFooter";
+import { ExportFooter, ProductFooter } from "@/components/SiteFooter";
 
 import config from "../next.config.mjs";
 import { downloadPageOpen } from "./downloads";

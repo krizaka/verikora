@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import sitemap from "@/app/sitemap";
 import { DocsContent } from "@/components/docs/DocsContent";
-import { ExportFooter,ProductFooter } from "@/components/SiteFooter";
+import { ExportFooter, ProductFooter } from "@/components/SiteFooter";
 
 import { openApiDocument } from "./api-v1/openapi";
 import { DOCS_SECTIONS } from "./docs";

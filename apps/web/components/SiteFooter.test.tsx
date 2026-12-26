@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { SiteHeader } from "@/components/SiteChrome";
-import { ExportFooter,ProductFooter } from "@/components/SiteFooter";
+import { ExportFooter, ProductFooter } from "@/components/SiteFooter";
 import { LOCALES } from "@/lib/i18n";
 
 const CODE = /github\.com|gitlab\.com|Source code|Code source|FSL-/i;
