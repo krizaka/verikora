@@ -36,9 +36,23 @@ const followedOf = (running: Studio | null, ended: Studio | null): ReportArrival
 };
 
 /**
+ * Whether the check shown has just ended on this page: it was seen running here, and now it is the one on screen. A check already
+ * there when the page opens, or shown by another address, has not; it stops being so when another check starts or ends.
+ */
+export function useJustEnded(checks: readonly Check[], shown: Check | undefined): boolean {
+  const shownId = shown?.id ?? null;
+  const runningIds = checks.filter((c) => c.status === ANALYSIS_STATUS.running).map((c) => c.id);
+  const [seen, setSeen] = useState({ runningIds, shownId, ended: false });
+  if (seen.shownId !== shownId || seen.runningIds.join() !== runningIds.join()) {
+    const ended = shownId !== null && shownId !== seen.shownId && seen.runningIds.includes(shownId);
+    setSeen({ runningIds, shownId, ended });
+  }
+  return seen.ended;
+}
+
+/**
  * A report that arrives while the person watches its check (krizaka-internal#8351): the last step is ticked, then the report enters.
- * Only the report of a check seen running here arrives: not one already there when the page opens or shown by another address, nor
- * the one that stays when a check fails. Under reduced motion no step is held: the report is there at once.
+ * When a check fails, the report before it stays as it is. Under reduced motion no step is held: the report is there at once.
  */
 export function useReportArrival({
   checks,
@@ -46,24 +60,20 @@ export function useReportArrival({
   shown,
 }: Readonly<{ checks: readonly Check[]; running: Studio | null; shown: Check | undefined }>): ReportArrival {
   const lessMotion = useLessMotion();
-  const shownId = shown?.id ?? null;
-  const runningIds = checks.filter((c) => c.status === ANALYSIS_STATUS.running).map((c) => c.id);
-  const [seen, setSeen] = useState({ runningIds, shownId, ended: null as Studio | null, ticked: false });
-  if (seen.shownId !== shownId || seen.runningIds.join() !== runningIds.join()) {
-    const arrives = shown && shownId !== seen.shownId && seen.runningIds.includes(shown.id);
-    setSeen({ runningIds, shownId, ended: arrives ? shown.studio : null, ticked: false });
-  }
-  const held = seen.ended !== null && running === null && !seen.ticked && !lessMotion;
+  const ended = useJustEnded(checks, shown) && shown ? shown : null;
+  const endedId = ended?.id ?? null;
+  const [tickedId, setTickedId] = useState<string | null>(null);
+  const held = endedId !== null && running === null && tickedId !== endedId && !lessMotion;
   useEffect(() => {
     if (!held) {
       return;
     }
-    const timer = setTimeout(() => setSeen((s) => ({ ...s, ticked: true })), TICK_MS);
+    const timer = setTimeout(() => setTickedId(endedId), TICK_MS);
     return () => clearTimeout(timer);
-  }, [held]);
+  }, [held, endedId]);
   return {
-    followed: followedOf(running, held ? seen.ended : null),
+    followed: followedOf(running, held && ended ? ended.studio : null),
     held,
-    arrived: seen.ended !== null && !held,
+    arrived: ended !== null && !held,
   };
 }

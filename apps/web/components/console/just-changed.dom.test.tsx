@@ -146,6 +146,12 @@ const REPORT = {
     evidenceSpan: { quote },
   })),
 };
+/** An authenticity check of the same file: it examines the file, never the lease. */
+const examined = (id: string, status: "running" | "succeeded") => ({
+  ...run(id, status),
+  studio: "document-authenticity",
+  report: status === "succeeded" ? { signals: [] } : null,
+});
 const run = (id: string, status: "running" | "succeeded" | "failed") => ({
   id,
   studio: "compliance-check",
@@ -158,7 +164,7 @@ const run = (id: string, status: "running" | "succeeded" | "failed") => ({
   createdAt: "2026-10-23T12:00:00.000Z",
   finishedAt: status === "running" ? null : "2026-10-23T12:00:04.000Z",
 });
-const leaseWith = (...analyses: ReturnType<typeof run>[]) =>
+const leaseWith = (...analyses: (ReturnType<typeof run> | ReturnType<typeof examined>)[]) =>
   documentView.parse({
     id: "d1",
     title: "bail-rosemont-5",
@@ -225,11 +231,11 @@ describe("the report tab: the last step is ticked, then the report arrives, once
     answer = leaseWith(run("a1", "succeeded"));
     await nextLook();
     expect(steps()).toEqual(["done", "done", "done", "done"]);
-    expect(report()!.closest(".invisible")).not.toBeNull();
+    expect(report()!.closest(".opacity-0")).not.toBeNull();
     expect(marked()).toEqual([]);
     await wait(TICK_MS);
     expect(steps()).toEqual([]);
-    expect(report()!.closest(".invisible")).toBeNull();
+    expect(report()!.closest(".opacity-0")).toBeNull();
     const [mark] = marked();
     expect(mark!.contains(report())).toBe(true);
     expect(mark!.closest("[data-kz-arrival]")?.getAttribute("data-kz-arrival")).toBe("fade");
@@ -259,7 +265,7 @@ describe("the report tab: the last step is ticked, then the report arrives, once
     answer = leaseWith(run("a2", "failed"), run("a1", "succeeded"));
     await nextLook();
     expect(steps()).toEqual([]);
-    expect(report()!.closest(".invisible")).toBeNull();
+    expect(report()!.closest(".opacity-0")).toBeNull();
     expect(marked()).toEqual([]);
   });
 
@@ -280,7 +286,48 @@ describe("the report tab: the last step is ticked, then the report arrives, once
     answer = leaseWith(run("a1", "succeeded"));
     await nextLook();
     expect(steps()).toEqual([]);
-    expect(report()!.closest(".invisible")).toBeNull();
+    expect(report()!.closest(".opacity-0")).toBeNull();
+  });
+});
+
+describe("a check that ends beside a report on screen", () => {
+  it("keeps the focus where the person is while a new report of the lease takes the place of the last one", async () => {
+    vi.useFakeTimers();
+    await open(leaseWith(run("a2", "running"), run("a1", "succeeded")), "rapport");
+    const button = [...report()!.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Voir dans le fichier"),
+    );
+    button!.focus();
+    answer = leaseWith(run("a2", "succeeded"), run("a1", "succeeded"));
+    await nextLook();
+    // Held: unseen, never `visibility: hidden`, which takes the focus away for good.
+    expect(report()!.closest(".opacity-0")).not.toBeNull();
+    expect(button!.closest(".invisible")).toBeNull();
+    expect(document.activeElement).toBe(button);
+    await wait(TICK_MS);
+    expect(button!.closest(".opacity-0")).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  const peer = () => host.querySelector('[data-testid="peer-authenticity"]');
+
+  it("marks the authenticity row, as a wash, and leaves the lease's report still", async () => {
+    vi.useFakeTimers();
+    await open(leaseWith(examined("x1", "running"), run("a1", "succeeded")), "rapport");
+    expect(marked()).toEqual([]);
+    answer = leaseWith(examined("x1", "succeeded"), run("a1", "succeeded"));
+    await nextLook();
+    expect(marked()).toEqual([peer()]);
+    expect(peer()!.closest("[data-kz-arrival]")?.getAttribute("data-kz-arrival")).toBe("flash");
+    expect(report()!.closest(".opacity-0")).toBeNull();
+    await wait(POLL * 3);
+    expect(marked()).toEqual([peer()]);
+  });
+
+  it("marks no row on a reload: the examination was already there", async () => {
+    await open(leaseWith(examined("x1", "succeeded"), run("a1", "succeeded")), "rapport");
+    expect(peer()).not.toBeNull();
+    expect(marked()).toEqual([]);
   });
 });
 
@@ -300,6 +347,12 @@ describe("« Voir dans le fichier »: the quoted passage is marked, once", () =>
     await open(leaseWith(run("a1", "succeeded")), "document");
     const scrolled = vi.mocked(Element.prototype.scrollIntoView).mock.contexts as Element[];
     expect(scrolled.map((el) => el.closest("mark")?.id)).toEqual(["passage-QC-LEASE-002"]);
+  });
+
+  it("washes the passage of a PDF too: the viewer is drawn under the rule that holds its wash", async () => {
+    nav.search = "finding=QC-LEASE-002";
+    await open({ ...leaseWith(run("a1", "succeeded")), mimeType: "application/pdf" }, "document");
+    expect(host.querySelector(`.ym-passages [aria-label="${fr.console.document.viewerRegion}"]`)).not.toBeNull();
   });
 
   it("marks nothing when no finding was opened", async () => {

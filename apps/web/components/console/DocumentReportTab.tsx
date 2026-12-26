@@ -20,7 +20,7 @@ import type { DocumentFacts } from "./document-view-model";
 import { LeaseBundleSection } from "./LeaseBundleSection";
 import { OtherChecks } from "./OtherChecks";
 import { RegistryChecks } from "./RegistryChecks";
-import { useReportArrival } from "./report-arrival";
+import { useJustEnded, useReportArrival } from "./report-arrival";
 import { ComplianceReportView, type FindingSelection, TechnicalDetails } from "./ReportFace";
 
 /**
@@ -53,6 +53,7 @@ export function DocumentReportTab({
   // The notes at the foot (design § 3.5): the review note first (the verdict points to it, REVIEW_NOTE), then a demo check's note — never a box above the report.
   const shown = latestCompliance && latestReport ? latestCompliance : latestAuthenticity;
   const { followed, held, arrived } = useReportArrival({ checks: doc.analyses, running: runningStudio, shown });
+  const examined = useJustEnded(doc.analyses, latestAuthenticity);
   const notes = [
     ...(latestReport?.reviewStatus ? [say("analysis.toReview")] : []),
     ...(shown && isSeededCheck(shown) ? [say("analysis.seededNote")] : []),
@@ -66,6 +67,7 @@ export function DocumentReportTab({
           <OtherChecks
             authenticity={latestAuthenticity}
             authenticityRunning={runningStudio === "document-authenticity"}
+            authenticityJustEnded={examined}
             authenticityFailed={failures.some((a) => a.studio === "document-authenticity")}
             registry={registry}
             answers={answers}
@@ -115,9 +117,9 @@ export function DocumentReportTab({
       {/* A report that has come was read from the text, even when the file is erased with its check. */}
       {followed ? <CheckSteps steps={checkSteps({ hasText: held || doc.hasText, analysis: followed })} /> : null}
       {failure ? <CheckFailure doc={doc} failed={failure} /> : null}
-      {/* A report that arrives keeps its room while the last step is ticked, then fades in, once (krizaka-internal#8351). */}
+      {/* A report that arrives keeps its room while the last step is ticked, then fades in, once (krizaka-internal#8351). Transparent, not `invisible`: hidden, it would drop the focus of a person who is on it. */}
       <div
-        className={cn("flex min-w-0 flex-col gap-4 empty:hidden", held && "invisible")}
+        className={cn("flex min-w-0 flex-col gap-4 empty:hidden", held && "opacity-0")}
         data-kz-arrive={arrived ? "" : undefined}
       >
         {body()}
