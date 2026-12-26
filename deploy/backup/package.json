@@ -9,7 +9,7 @@
     "backup": "node bin/backup.mjs"
   },
   "dependencies": {
-    "@krizaka/storage": "0.14.1",
+    "@krizaka/storage": "2.0.0",
     "date-fns": "^4.4.0",
     "pg": "^8.16.3"
   },
