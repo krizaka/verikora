@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@krizaka/ui/cn";
 import { Footnotes } from "@krizaka/ui/footnote";
 import { type Audience, checkSteps, type DocumentView, isSeededCheck, TEXT_SOURCE } from "@verikora/core";
 import type { ReactNode } from "react";
@@ -19,6 +20,7 @@ import type { DocumentFacts } from "./document-view-model";
 import { LeaseBundleSection } from "./LeaseBundleSection";
 import { OtherChecks } from "./OtherChecks";
 import { RegistryChecks } from "./RegistryChecks";
+import { useReportArrival } from "./report-arrival";
 import { ComplianceReportView, type FindingSelection, TechnicalDetails } from "./ReportFace";
 
 /**
@@ -50,6 +52,7 @@ export function DocumentReportTab({
   const { latestCompliance, latestReport, latestAuthenticity, runningStudio, failures, failure } = facts;
   // The notes at the foot (design § 3.5): the review note first (the verdict points to it, REVIEW_NOTE), then a demo check's note — never a box above the report.
   const shown = latestCompliance && latestReport ? latestCompliance : latestAuthenticity;
+  const { followed, held, arrived } = useReportArrival(runningStudio, shown?.id ?? null);
   const notes = [
     ...(latestReport?.reviewStatus ? [say("analysis.toReview")] : []),
     ...(shown && isSeededCheck(shown) ? [say("analysis.seededNote")] : []),
@@ -102,19 +105,22 @@ export function DocumentReportTab({
       aria-label={say("document.tabs.rapport")}
       className="flex min-w-0 flex-col gap-4"
       data-testid="tab-rapport"
+      data-kz-arrival="fade"
     >
       {doc.textSource ? (
         <p className="text-sm font-medium text-fg-secondary" data-testid="read-from-photo">
           {say(doc.textSource.kind === TEXT_SOURCE.vision ? "document.readFromPhotoModel" : "document.readFromPhoto")}
         </p>
       ) : null}
-      {runningStudio ? (
-        <CheckSteps
-          steps={checkSteps({ hasText: doc.hasText, analysis: { studio: runningStudio, status: "running" } })}
-        />
-      ) : null}
+      {followed ? <CheckSteps steps={checkSteps({ hasText: doc.hasText, analysis: followed })} /> : null}
       {failure ? <CheckFailure doc={doc} failed={failure} /> : null}
-      {body()}
+      {/* A report that arrives keeps its room while the last step is ticked, then fades in, once (krizaka-internal#8351). */}
+      <div
+        className={cn("flex min-w-0 flex-col gap-4 empty:hidden", held && "invisible")}
+        data-kz-arrive={arrived ? "" : undefined}
+      >
+        {body()}
+      </div>
       {bundle && bundle.documents.length > 1 ? <LeaseBundleSection bundle={bundle} /> : null}
       <p className="m-0 text-xs text-fg-muted">{say("library.informative")}</p>
       {notes.length ? (

@@ -35,6 +35,7 @@ import { readingRefusalLine } from "@/lib/reading-line";
 import type { RegistryReport } from "@/lib/registries/report";
 import type { Answer } from "@/lib/signal-answers";
 
+import { documentNameStyle } from "./document-name";
 import { documentFacts, highlightsOf } from "./document-view-model";
 import { DocumentActions } from "./DocumentActions";
 import { DocumentFileTab } from "./DocumentFileTab";
@@ -246,7 +247,11 @@ export function DocumentView({
         )
       }
       eyebrow={`${kindName} · ${doc.filename}`}
-      title={title}
+      title={
+        <span className="inline-block" style={documentNameStyle(doc.id)}>
+          {title}
+        </span>
+      }
       status={<Badge tone={STATUS_TONE[doc.status]}>{say(`statuses.${doc.status}`)}</Badge>}
       meta={[
         doc.pages ? say("library.pages", { count: doc.pages }) : null,

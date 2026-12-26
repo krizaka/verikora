@@ -21,8 +21,12 @@ const loadPdfjs = () =>
   import("pdfjs-dist") as unknown as ReturnType<ComponentProps<typeof DocumentViewer>["loadPdfjs"]>;
 const WORKER_SRC = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
 
-/** The document's text, the passages a compliance report quotes marked where they sit. */
-function DocumentText({ text, report }: Readonly<{ text: string; report: ComplianceReport | null }>) {
+/** The document's text, the passages a compliance report quotes marked where they sit; the one a finding opened washes once (krizaka-internal#8351). */
+function DocumentText({
+  text,
+  report,
+  activeId,
+}: Readonly<{ text: string; report: ComplianceReport | null; activeId: string | null }>) {
   const { say } = useSay();
   const parts = useMemo(
     () =>
@@ -38,6 +42,7 @@ function DocumentText({ text, report }: Readonly<{ text: string; report: Complia
     <div
       className="max-h-[70vh] overflow-auto whitespace-pre-wrap rounded-lg border border-border-default bg-surface-1 p-4 text-sm leading-relaxed text-fg-secondary"
       data-testid="document-text"
+      data-kz-arrival="flash"
     >
       {atOffsets(parts).map((p) =>
         p.mark ? (
@@ -47,7 +52,7 @@ function DocumentText({ text, report }: Readonly<{ text: string; report: Complia
             className="ym-passage text-fg"
             title={say("document.passageOf", { rule: p.mark })}
           >
-            {p.text}
+            {p.mark === activeId ? <span data-kz-arrive="">{p.text}</span> : p.text}
           </mark>
         ) : (
           <span key={p.at}>{p.text}</span>
@@ -77,7 +82,7 @@ const PdfViewer = memo(function PdfViewer({ fileUrl, highlights, activeId, onAct
       activeId={activeId}
       onActiveChange={onActiveChange}
       onLocate={onLocate}
-      className="[--kz-document-viewer-height:72vh]"
+      className="ym-passages [--kz-document-viewer-height:72vh]"
       labels={{
         region: say("document.viewerRegion"),
         loading: say("document.loadingPdf"),
@@ -153,7 +158,7 @@ function FileContent({
       </div>
     );
   }
-  if (doc.hasText) return <DocumentText text={doc.text} report={report} />;
+  if (doc.hasText) return <DocumentText text={doc.text} report={report} activeId={viewer.activeId} />;
   return <Alert tone="info">{say(noTextKeyOf(doc.mimeType))}</Alert>;
 }
 
@@ -192,7 +197,9 @@ export function DocumentFileTab({
       ) : null}
       <FileContent doc={doc} isPdf={isPdf} report={report} viewer={viewer} viewerRef={viewerRef} />
       {/* A photo becomes an image-only PDF: its text (OCR or vision) is shown under the viewer, where a finding can be found. */}
-      {isPdf && !doc.purged && doc.textSource && doc.hasText ? <DocumentText text={doc.text} report={report} /> : null}
+      {isPdf && !doc.purged && doc.textSource && doc.hasText ? (
+        <DocumentText text={doc.text} report={report} activeId={viewer.activeId} />
+      ) : null}
       {doc.insight ? <DocumentInsight insight={doc.insight} documentId={doc.id} source={doc.textSource} /> : null}
       <StorageNotice
         storage={doc.storage}

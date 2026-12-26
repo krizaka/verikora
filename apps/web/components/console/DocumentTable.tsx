@@ -21,6 +21,7 @@ import { PAGE_SIZES, pageOf, pageSizeOf, parseList, sortOf, sortParam, TABLE_DEF
 import { KIND } from "@/lib/workspace/decl";
 
 import { BulkActions } from "../organise/BulkActions";
+import { documentNameStyle } from "./document-name";
 import { formatBytes, formatDate } from "./format";
 import { ItemMenu, type Option, type TagOption } from "./OrganisationActions";
 import { EXPAND_BUTTON_TARGET } from "./phone-targets";
@@ -30,6 +31,22 @@ import { TagChips } from "./TagChips";
 
 type Say = ReturnType<typeof useSay>["say"];
 type Lang = ReturnType<typeof useSay>["locale"];
+
+/** A row's title, the link to its document. Once opened it takes the transition name of the page's title: that row alone, never the whole list. */
+function DocumentLink({ document, href, label }: Readonly<{ document: DocumentSummary; href: string; label: string }>) {
+  const [opened, setOpened] = useState(false);
+  return (
+    <Link
+      href={href}
+      onClick={() => setOpened(true)}
+      style={opened ? documentNameStyle(document.id) : undefined}
+      className="font-semibold text-fg hover:text-fg-accent hover:underline"
+      aria-label={label}
+    >
+      {document.title}
+    </Link>
+  );
+}
 
 function documentColumns(
   say: Say,
@@ -49,13 +66,11 @@ function documentColumns(
       value: (d) => d.title,
       cell: (d) => (
         <span className="flex flex-col">
-          <Link
+          <DocumentLink
+            document={d}
             href={`/${locale}/app/documents/${d.id}`}
-            className="font-semibold text-fg hover:text-fg-accent hover:underline"
-            aria-label={say("library.open", { title: d.title })}
-          >
-            {d.title}
-          </Link>
+            label={say("library.open", { title: d.title })}
+          />
           <span className="text-xs text-fg-muted">
             {d.filename}
             {d.pages ? ` · ${say("library.pages", { count: d.pages })}` : ""}

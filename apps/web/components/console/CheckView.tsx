@@ -9,13 +9,14 @@ import { Stepper, type StepStatus } from "@krizaka/ui/stepper";
 import { DOCUMENT_KINDS, type DocumentKind, type DocumentSummary, type Jurisdiction } from "@verikora/core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useReducer, useRef } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 
 import { useAppConfig } from "@/lib/app-config-client";
 import { type CatalogueItem, checkHref, jurisdictionsFor } from "@/lib/check-catalogue";
 import {
   type CheckRow,
   checkRows,
+  type CheckStage,
   eventForUpload,
   FLOW_STEPS,
   flowStep,
@@ -72,6 +73,17 @@ export function KindQuestion({
   );
 }
 
+/** The wash over a row whose stage has just changed, once per change (krizaka-internal#8351); nothing for the stage the row came with. */
+function StageWash({ stage }: Readonly<{ stage: CheckStage }>) {
+  const [seen, setSeen] = useState({ stage, changes: 0 });
+  if (seen.stage !== stage) {
+    setSeen({ stage, changes: seen.changes + 1 });
+  }
+  return seen.changes ? (
+    <span key={seen.changes} aria-hidden data-kz-arrive="" className="pointer-events-none absolute inset-0" />
+  ) : null;
+}
+
 /** One row per file that landed, its stage in words (verikora#326): « Quel document ? » under each uncertain one; a row under way links to its report. */
 export function CheckQueue({
   rows,
@@ -96,7 +108,7 @@ export function CheckQueue({
   };
   const linked = (r: CheckRow) => r.stage === "started" || r.stage === "refused";
   return (
-    <div className="flex flex-col gap-4" data-testid="check-queue">
+    <div className="flex flex-col gap-4" data-testid="check-queue" data-kz-arrival="flash">
       <List
         aria-label={say("check.queueLabel")}
         items={rows}
@@ -104,7 +116,12 @@ export function CheckQueue({
         chevrons
         row={(r) => ({
           title: r.filename,
-          description: describe(r),
+          description: (
+            <>
+              {describe(r)}
+              <StageWash stage={r.stage} />
+            </>
+          ),
           ...(linked(r) ? { href: reportHref(locale, r) } : {}),
         })}
       />
