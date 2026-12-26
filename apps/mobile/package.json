@@ -10,7 +10,7 @@
     "android": "expo run:android",
     "lint": "eslint . --max-warnings 0 && krizaka-server-client-boundary && krizaka-known-violations check app src plugins",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
+    "test": "jest ${VITEST_MAX_WORKERS:+--maxWorkers=$VITEST_MAX_WORKERS}",
     "export": "expo export --platform ios --platform android"
   },
   "dependencies": {
