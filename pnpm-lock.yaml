@@ -35,8 +35,8 @@ importers:
         specifier: ^0.4.1
         version: 0.4.1
       '@krizaka/org':
-        specifier: ^1.14.1
-        version: 1.14.1
+        specifier: ^1.15.0
+        version: 1.15.0
       '@krizaka/page-audit':
         specifier: ^0.8.3
         version: 0.8.3(@krizaka/a11y-audit@0.3.0)(playwright-core@1.64.0)
@@ -310,8 +310,8 @@ importers:
         specifier: ^0.4.1
         version: 0.4.1
       '@krizaka/org':
-        specifier: ^1.14.1
-        version: 1.14.1
+        specifier: ^1.15.0
+        version: 1.15.0
       '@krizaka/organize':
         specifier: 0.6.1
         version: 0.6.1(vitest@4.1.12)
@@ -478,7 +478,7 @@ importers:
     dependencies:
       '@krizaka/query':
         specifier: ^0.4.0
-        version: 0.4.0(@types/react@19.3.0)(csstype@3.2.3)(next@16.4.6(@playwright/test@1.64.0)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react@19.3.1)
+        version: 0.4.0(@types/react@19.3.0)(csstype@3.2.3)(next@16.4.6(@babel/core@7.29.13)(@playwright/test@1.64.0)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react@19.3.1)
       '@verikora/core':
         specifier: workspace:*
         version: link:../core
@@ -2180,8 +2180,8 @@ packages:
     resolution: {integrity: sha512-mxk3T8OBwdHYC2nJMUDqNzts3mu2gcvdcqZ7qBFRq64D8cfxqR1d3hTy6lYpMjyCnxmsuBBZ6ACrc1+tlnjB8g==}
     engines: {node: '>=22'}
 
-  '@krizaka/org@1.14.1':
-    resolution: {integrity: sha512-x/1UQsTTixoeMW+Z1ofiWxUJfIcjK1cAm3JXTbBZ3CUG75ufJwXFY22o0y2nfLD3+nqa7QhFBZ+fxK5Fcxykrg==}
+  '@krizaka/org@1.15.0':
+    resolution: {integrity: sha512-jzXMzg6FUORI7M69wkV8eKRWjihB7WYjxhddySls7Ftv3EbO+dkbznFeK3XvjsGPdlI+xTOWUEZugy4yqgtomA==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -11076,7 +11076,7 @@ snapshots:
 
   '@krizaka/intl@0.4.1': {}
 
-  '@krizaka/org@1.14.1': {}
+  '@krizaka/org@1.15.0': {}
 
   '@krizaka/organize@0.6.0(vitest@4.1.12)':
     dependencies:
@@ -11163,27 +11163,6 @@ snapshots:
       - react-router
       - react-router-dom
 
-  '@krizaka/query@0.4.0(@types/react@19.3.0)(csstype@3.2.3)(next@16.4.6(@playwright/test@1.64.0)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react@19.3.1)':
-    dependencies:
-      '@krizaka/realtime': 0.2.2(pg@8.23.1)
-      '@tanstack/query-async-storage-persister': 5.104.5
-      '@tanstack/react-query': 5.104.5(@types/react@19.3.0)(react@19.3.1)
-      '@tanstack/react-query-devtools': 5.104.5(@tanstack/react-query@5.104.5(@types/react@19.3.0)(react@19.3.1))(@types/react@19.3.0)(csstype@3.2.3)(react@19.3.1)
-      '@tanstack/react-query-persist-client': 5.104.5(@tanstack/react-query@5.104.5(@types/react@19.3.0)(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)
-      nuqs: 2.10.2(next@16.4.6(@playwright/test@1.64.0)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      react: 19.3.1
-    optionalDependencies:
-      next: 16.4.6(@babel/core@7.29.13)(@playwright/test@1.64.0)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-    transitivePeerDependencies:
-      - '@remix-run/react'
-      - '@tanstack/react-router'
-      - '@types/react'
-      - csstype
-      - ioredis
-      - pg
-      - react-router
-      - react-router-dom
-
   '@krizaka/rate-limit@0.3.2(vitest@4.1.12)(zod@4.6.7)':
     dependencies:
       '@krizaka/db': 0.4.0
@@ -11204,7 +11183,7 @@ snapshots:
   '@krizaka/settings@0.7.2(zod@4.6.7)':
     dependencies:
       '@krizaka/db': 0.4.0
-      '@krizaka/org': 1.14.1
+      '@krizaka/org': 1.15.0
       zod: 4.6.7
 
   '@krizaka/sovkora-client@1.2.0':
@@ -17130,13 +17109,6 @@ snapshots:
       next: 16.4.6(@babel/core@7.29.13)(@playwright/test@1.64.0)(@types/node@24.19.2)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
   nuqs@2.10.2(next@16.4.6(@babel/core@7.29.13)(@playwright/test@1.64.0)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
-    dependencies:
-      '@standard-schema/spec': 1.1.0
-      react: 19.3.1
-    optionalDependencies:
-      next: 16.4.6(@babel/core@7.29.13)(@playwright/test@1.64.0)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-
-  nuqs@2.10.2(next@16.4.6(@playwright/test@1.64.0)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
     dependencies:
       '@standard-schema/spec': 1.1.0
       react: 19.3.1
