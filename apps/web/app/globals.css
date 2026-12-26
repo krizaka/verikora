@@ -8,11 +8,10 @@
 @import "@krizaka/ui/tailwind.css";
 @import "@krizaka/tokens/brands/verikora.css";
 
-html {
-  overflow-x: hidden;
-}
-
+/* Nothing scrolls sideways. On `body` alone, and `clip`: with an overflow on `html` too, a menu that locks the scroll makes `body` a
+   second scroll box, and the bar leaves the screen of a scrolled page. */
 body {
+  overflow-x: clip;
   background: var(--kz-surface-0);
 }
 
