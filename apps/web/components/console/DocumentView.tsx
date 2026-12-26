@@ -35,7 +35,7 @@ import { readingRefusalLine } from "@/lib/reading-line";
 import type { RegistryReport } from "@/lib/registries/report";
 import type { Answer } from "@/lib/signal-answers";
 
-import { documentNameStyle, keepDocumentName } from "./document-name";
+import { DocumentTitle, keepDocumentName } from "./document-name";
 import { documentFacts, highlightsOf } from "./document-view-model";
 import { DocumentActions } from "./DocumentActions";
 import { DocumentFileTab } from "./DocumentFileTab";
@@ -194,11 +194,12 @@ export function DocumentView({
   const { latestCompliance, latestReport, certifiable, reportHref, isPdf } = facts;
   const lang = locale;
   // The title says what was filed and when (« Bail déposé le … »); a document of no known kind keeps what the insight reads in it.
-  const title =
+  const name =
     doc.kind === "lease" || doc.kind === "contract" || doc.kind === "invoice"
       ? say(`document.uploadedTitle.${doc.kind}`, { date: formatDate(doc.createdAt, locale) })
       : displayTitle(doc, lang);
-  useEffect(() => keepDocumentName(doc.id, title), [doc.id, title]);
+  useEffect(() => keepDocumentName(doc.id, name), [doc.id, name]);
+  const title = <DocumentTitle id={doc.id} name={name} />;
   const highlights = highlightsOf(latestReport);
   const selection: FindingSelection = {
     activeId,
@@ -233,11 +234,7 @@ export function DocumentView({
         )
       }
       eyebrow={`${kindName} · ${doc.filename}`}
-      title={
-        <span className="inline-block" style={documentNameStyle(doc.id)}>
-          {title}
-        </span>
-      }
+      title={title}
       status={<Badge tone={STATUS_TONE[doc.status]}>{say(`statuses.${doc.status}`)}</Badge>}
       meta={[
         doc.pages ? say("library.pages", { count: doc.pages }) : null,

@@ -4,7 +4,7 @@ import { DetailLayout } from "@krizaka/ui/detail-layout";
 import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { documentNameStyle, keptDocumentName } from "./document-name";
+import { DocumentTitle, keptDocumentName } from "./document-name";
 import { SegmentLoading } from "./SegmentStates";
 
 /**
@@ -18,15 +18,7 @@ export function DocumentLoading({ children }: Readonly<{ children: ReactNode }>)
     return children;
   }
   return (
-    <DetailLayout
-      back={<span className="min-h-11" />}
-      eyebrow={"\u00a0"}
-      title={
-        <span className="inline-block" style={documentNameStyle(id)}>
-          {name}
-        </span>
-      }
-    >
+    <DetailLayout back={<span className="min-h-11" />} eyebrow={"\u00a0"} title={<DocumentTitle id={id} name={name} />}>
       <SegmentLoading shape="detail" titled />
     </DetailLayout>
   );
