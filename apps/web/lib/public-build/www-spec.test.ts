@@ -62,8 +62,10 @@ describe("the spec of www.verikora.com (krizaka-internal#4624)", () => {
     expect((site?.envs ?? []).filter((e) => e.type === "SECRET")).toEqual([]);
   });
 
-  it("updates the coming-soon app in place, so its spec in krizaka-coming-soon stays the rollback", () => {
+  it("updates the coming-soon app in place, so the app's previous deployment is the rollback", () => {
     expect(spec.name).toBe("verikora-coming-soon");
+    expect(read("deploy/digitalocean/www.app.yaml")).toContain("ROLLBACK: the app's previous deployment");
+    expect(read(".github/workflows/deploy-spec-apply.yml")).toContain("Rollback: the previous deployment of the app");
   });
 
   it("builds this repository's main with the export build and its check", () => {

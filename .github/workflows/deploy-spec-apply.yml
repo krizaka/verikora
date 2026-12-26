@@ -8,7 +8,7 @@
 # the only job that holds the production token (environment `prod`). Same rule as krizaka-infra's tofu-approve.yml: his account
 # id is written in the `if:` (an `if:` cannot read `env`), the comment is compared there and never reaches a `run:`. The job applies
 # the last merged version of the file, whatever the issue says, to the app `verikora-coming-soon` (an update in place; the rollback is
-# krizaka-coming-soon/.do/app-verikora.yaml), then checks the live site and writes the result on the issue.
+# the app's previous deployment), then checks the live site and writes the result on the issue.
 name: Apply the merged App Platform spec
 
 on:
@@ -69,7 +69,7 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           gh label create prod-approval --color B60205 --description "A production change waits for the founder's approve" 2>/dev/null || true
-          body=$(printf 'Comment approve to apply deploy/digitalocean/www.app.yaml to the DigitalOcean app verikora-coming-soon (www.verikora.com), or deny to close.\n\nspec-sha: %s\n\nRollback: apply .do/app-verikora.yaml of krizaka-coming-soon to the same app.\n' "$SHA")
+          body=$(printf 'Comment approve to apply deploy/digitalocean/www.app.yaml to the DigitalOcean app verikora-coming-soon (www.verikora.com), or deny to close.\n\nspec-sha: %s\n\nRollback: the previous deployment of the app (DigitalOcean, Activity, Rollback).\n' "$SHA")
           url=$(gh issue create --title "Approve the www.verikora.com spec of ${SHA:0:7}" --label prod-approval --body "$body")
           new=${url##*/}
           # An older approval names a spec that is no longer the last merged one: close it, naming the new issue.
