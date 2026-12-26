@@ -19,7 +19,7 @@ import {
 } from "@verikora/core";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 
 import { canRetry } from "@/lib/check-failure";
@@ -35,6 +35,7 @@ import { readingRefusalLine } from "@/lib/reading-line";
 import type { RegistryReport } from "@/lib/registries/report";
 import type { Answer } from "@/lib/signal-answers";
 
+import { DocumentTitle, keepDocumentName } from "./document-name";
 import { documentFacts, highlightsOf } from "./document-view-model";
 import { DocumentActions } from "./DocumentActions";
 import { DocumentFileTab } from "./DocumentFileTab";
@@ -75,19 +76,6 @@ function retentionText(doc: DocumentViewData, say: Say, locale: Parameters<typeo
     return say("document.where.retentionUntil", { date: formatDate(doc.retainUntil, locale) });
   }
   return say("document.where.retentionNone");
-}
-
-/** « Voir dans le fichier »: on a narrow screen the file sits above the findings, bring it into view; the viewer scrolls to the passage itself. */
-function bringIntoView(id: string, viewer: HTMLElement | null, textShown: boolean) {
-  if (globalThis.matchMedia?.("(max-width: 1279px)").matches) {
-    viewer?.scrollIntoView({
-      block: "start",
-      behavior: globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-    });
-  }
-  if (textShown) {
-    document.getElementById(`passage-${id}`)?.scrollIntoView({ block: "center" });
-  }
 }
 
 /** The reading of the document failed: the code's message, and for a reading the check refused, the failed check named (which amount, which rule). */
@@ -200,17 +188,18 @@ export function DocumentView({
   // The lit finding is in the address (`?finding=`): « Voir dans le fichier » opens the document tab on it; back returns to the report.
   const [activeId, setActiveId] = useState<string | null>(params.get("finding"));
   const [found, setFound] = useState<Record<string, Located | null>>({});
-  const viewerRef = useRef<HTMLDivElement>(null);
   const fileUrl = `/api/documents/${doc.id}/file`;
   // The history can open an earlier run's report (`?run=`): its findings, its download and its sharing follow it.
   const facts = documentFacts(doc, { run: params.get("run"), locale });
   const { latestCompliance, latestReport, certifiable, reportHref, isPdf } = facts;
   const lang = locale;
   // The title says what was filed and when (« Bail déposé le … »); a document of no known kind keeps what the insight reads in it.
-  const title =
+  const name =
     doc.kind === "lease" || doc.kind === "contract" || doc.kind === "invoice"
       ? say(`document.uploadedTitle.${doc.kind}`, { date: formatDate(doc.createdAt, locale) })
       : displayTitle(doc, lang);
+  useEffect(() => keepDocumentName(doc.id, name), [doc.id, name]);
+  const title = <DocumentTitle id={doc.id} name={name} />;
   const highlights = highlightsOf(latestReport);
   const selection: FindingSelection = {
     activeId,
@@ -220,7 +209,6 @@ export function DocumentView({
         return;
       }
       go("document", `?finding=${encodeURIComponent(id)}`);
-      bringIntoView(id, viewerRef.current, !isPdf || Boolean(doc.textSource));
     },
   };
   const startProps = { doc, perspective, offer, examinable: facts.examinable, running: facts.running };
@@ -307,7 +295,6 @@ export function DocumentView({
           isPdf={isPdf}
           report={latestReport}
           viewer={{ fileUrl, highlights, activeId, onActiveChange: setActiveId, onLocate: setFound }}
-          viewerRef={viewerRef}
           found={found}
           onDelete={() => remove.mutate()}
           deleting={remove.isPending}

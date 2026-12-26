@@ -40,8 +40,8 @@ describe("« Documents » (B2, P14)", () => {
     const html = wrap(<AllDocuments documents={[doc(1), doc(2)]} />);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(html).toContain(fr.console.documentsPage.title);
-    expect(html).toContain('href="/fr/app/documents/d1"');
-    expect(html).toContain('href="/fr/app/documents/d2"');
+    expect(html).toContain('href="/fr/app/documents/d1/rapport"');
+    expect(html).toContain('href="/fr/app/documents/d2/rapport"');
   });
   it("says so with the owl and one action when there is none yet", () => {
     const html = wrap(<AllDocuments documents={[]} />, "en");

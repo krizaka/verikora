@@ -80,7 +80,7 @@ describe("phone lists as list rows (P12, #329)", () => {
       expect(row.match(/data-facts=/g)).toHaveLength(1);
       expect(factsIn(row)).toEqual(["Bail · 20 oct. 2026"]);
     }
-    expect(rows[0]).toContain('href="/fr/app/documents/d1"');
+    expect(rows[0]).toContain('href="/fr/app/documents/d1/rapport"');
   });
 
   it("Dossiers: the applicant is the title and the row's link, the link's state waits whole in the row's detail (a one-line fact was cut off at 360 and 390 px, #496), the decision ends the row", () => {

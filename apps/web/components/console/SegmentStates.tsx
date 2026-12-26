@@ -113,8 +113,8 @@ function Body({ shape }: Readonly<{ shape: SegmentShape }>) {
   }
 }
 
-/** A page of the app on its way: its shape in skeletons, announced once (`role="status"`, `aria-busy`). */
-export function SegmentLoading({ shape }: Readonly<{ shape: SegmentShape }>) {
+/** A page of the app on its way: its shape in skeletons, announced once (`role="status"`, `aria-busy`); `titled` when its title is already drawn above. */
+export function SegmentLoading({ shape, titled = false }: Readonly<{ shape: SegmentShape; titled?: boolean }>) {
   const { say } = useSay();
   return (
     <div
@@ -126,7 +126,7 @@ export function SegmentLoading({ shape }: Readonly<{ shape: SegmentShape }>) {
       data-testid="segment-loading"
     >
       <span className="sr-only">{say("states.loading")}</span>
-      <Header />
+      {titled ? null : <Header />}
       <Body shape={shape} />
     </div>
   );

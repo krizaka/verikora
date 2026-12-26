@@ -9,13 +9,14 @@ import { Stepper, type StepStatus } from "@krizaka/ui/stepper";
 import { DOCUMENT_KINDS, type DocumentKind, type DocumentSummary, type Jurisdiction } from "@verikora/core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useReducer, useRef } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 
 import { useAppConfig } from "@/lib/app-config-client";
 import { type CatalogueItem, checkHref, jurisdictionsFor } from "@/lib/check-catalogue";
 import {
   type CheckRow,
   checkRows,
+  type CheckStage,
   eventForUpload,
   FLOW_STEPS,
   flowStep,
@@ -72,6 +73,32 @@ export function KindQuestion({
   );
 }
 
+/**
+ * How many times each row's stage has changed since the row landed (krizaka-internal#8351): none for the stage it came with. Kept
+ * above the list, which draws a row anew when it becomes a link, just when its check starts. Not the library's `useChangedRows`:
+ * it counts a row that lands as a change.
+ */
+function useStageChanges(rows: readonly CheckRow[]): ReadonlyMap<string, number> {
+  const [seen, setSeen] = useState<ReadonlyMap<string, { stage: CheckStage; changes: number }>>(new Map());
+  const now = new Map(
+    rows.map(({ id, stage }) => {
+      const before = seen.get(id) ?? { stage, changes: 0 };
+      return [id, before.stage === stage ? before : { stage, changes: before.changes + 1 }] as const;
+    }),
+  );
+  if (now.size !== seen.size || [...now].some(([id, row]) => seen.get(id)?.stage !== row.stage)) {
+    setSeen(now);
+  }
+  return new Map([...now].map(([id, row]) => [id, row.changes]));
+}
+
+/** The wash over a row whose stage has just changed, played once per change. */
+function StageWash({ changes = 0 }: Readonly<{ changes?: number }>) {
+  return changes ? (
+    <span key={changes} aria-hidden data-kz-arrive="" className="pointer-events-none absolute inset-0" />
+  ) : null;
+}
+
 /** One row per file that landed, its stage in words (verikora#326): « Quel document ? » under each uncertain one; a row under way links to its report. */
 export function CheckQueue({
   rows,
@@ -87,6 +114,7 @@ export function CheckQueue({
   questions?: boolean;
 }>) {
   const { say, locale } = useSay();
+  const changes = useStageChanges(rows);
   if (!rows.length) return null;
   const describe = (r: CheckRow) => {
     if (r.stage === "duplicate") {
@@ -96,7 +124,7 @@ export function CheckQueue({
   };
   const linked = (r: CheckRow) => r.stage === "started" || r.stage === "refused";
   return (
-    <div className="flex flex-col gap-4" data-testid="check-queue">
+    <div className="flex flex-col gap-4" data-testid="check-queue" data-kz-arrival="flash">
       <List
         aria-label={say("check.queueLabel")}
         items={rows}
@@ -104,7 +132,12 @@ export function CheckQueue({
         chevrons
         row={(r) => ({
           title: r.filename,
-          description: describe(r),
+          description: (
+            <>
+              {describe(r)}
+              <StageWash changes={changes.get(r.id)} />
+            </>
+          ),
           ...(linked(r) ? { href: reportHref(locale, r) } : {}),
         })}
       />
