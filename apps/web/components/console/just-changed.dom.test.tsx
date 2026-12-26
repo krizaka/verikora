@@ -16,15 +16,18 @@ import { I18nProvider } from "@/lib/i18n-client";
 import fr from "@/messages/fr.json";
 
 import { CheckQueue } from "./CheckView";
+import { DocumentLoading } from "./DocumentLoading";
 import { DocumentTable } from "./DocumentTable";
 import { DocumentView } from "./DocumentView";
 import { TICK_MS } from "./report-arrival";
+import { SegmentLoading } from "./SegmentStates";
 
-const nav = vi.hoisted(() => ({ search: "" }));
+const nav = vi.hoisted(() => ({ search: "", id: "d1" }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh() {}, push() {}, replace() {} }),
   usePathname: () => "/fr/app",
   useSearchParams: () => new URLSearchParams(nav.search),
+  useParams: () => ({ locale: "fr", id: nav.id }),
 }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -58,6 +61,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   nav.search = "";
+  nav.id = "d1";
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -209,6 +213,14 @@ describe("the report tab: the last step is ticked, then the report arrives, once
     expect(marked()).toEqual([mark]);
   });
 
+  it("ticks every step for a file erased with its check too: its text is gone, it was read", async () => {
+    vi.useFakeTimers();
+    await open(leaseWith(run("a1", "running")), "rapport");
+    answer = { ...leaseWith(run("a1", "succeeded")), hasText: false, text: "", purged: true };
+    await nextLook();
+    expect(steps()).toEqual(["done", "done", "done", "done"]);
+  });
+
   it("marks nothing on a reload: the report is simply there", async () => {
     await open(leaseWith(run("a1", "succeeded")), "rapport");
     expect(report()).not.toBeNull();
@@ -248,6 +260,13 @@ describe("« Voir dans le fichier »: the quoted passage is marked, once", () =>
     expect(marked()[0]!.closest("[data-kz-arrival]")?.getAttribute("data-kz-arrival")).toBe("flash");
   });
 
+  it("brings that passage on screen, where its wash is seen", async () => {
+    nav.search = "finding=QC-LEASE-002";
+    await open(leaseWith(run("a1", "succeeded")), "document");
+    const scrolled = vi.mocked(Element.prototype.scrollIntoView).mock.contexts as Element[];
+    expect(scrolled.map((el) => el.closest("mark")?.id)).toEqual(["passage-QC-LEASE-002"]);
+  });
+
   it("marks nothing when no finding was opened", async () => {
     await open(leaseWith(run("a1", "succeeded")), "document");
     expect(host.querySelectorAll("mark")).toHaveLength(2);
@@ -255,11 +274,17 @@ describe("« Voir dans le fichier »: the quoted passage is marked, once", () =>
   });
 });
 
+const waiting = (
+  <DocumentLoading>
+    <SegmentLoading shape="detail" />
+  </DocumentLoading>
+);
+
 describe("from the list to the document: the name goes from the row to the title", () => {
   const summary = (id: string) =>
     ({ ...leaseWith(), id, title: `Bail ${id}`, hasText: true, pages: 1 }) as unknown as DocumentSummary;
   const nameOf = (el: Element | null | undefined) => (el as HTMLElement | null)?.style.viewTransitionName ?? "";
-  const link = (id: string) => host.querySelector(`a[href$="/documents/${id}"]`);
+  const link = (id: string) => host.querySelector(`a[href*="/documents/${id}"]`);
 
   it("gives the opened row, and it alone, the transition name the document's title carries", async () => {
     await show(<DocumentTable rows={[summary("d1"), summary("d2")]} />);
@@ -269,8 +294,39 @@ describe("from the list to the document: the name goes from the row to the title
     const inRow = nameOf(link("d1"));
     expect(inRow).not.toBe("");
     expect(nameOf(link("d2"))).toBe("");
+    // While the document loads, the name already stands as the title: the row's name has somewhere to go.
+    await show(waiting);
+    const kept = host.querySelector("h1 > span");
+    expect([kept?.textContent, nameOf(kept)]).toEqual(["Bail d1", inRow]);
     await open(leaseWith(run("a1", "succeeded")), "rapport");
-    expect(nameOf(host.querySelector("h1 > span"))).toBe(inRow);
+    const title = host.querySelector("h1 > span");
+    expect(nameOf(title)).toBe(inRow);
+    // From one tab to the next the title in place stays, not the row's name.
+    const shown = title!.textContent;
+    await show(waiting);
+    expect(host.querySelector("h1 > span")?.textContent).toBe(shown);
+  });
+
+  it("leads straight to the report: the address without a tab only redirects, an empty page the name would be lost on", async () => {
+    await show(<DocumentTable rows={[summary("d1")]} />);
+    expect(link("d1")!.getAttribute("href")).toBe("/fr/app/documents/d1/rapport");
+  });
+
+  it.each(["d2", ""])(
+    "another document, a reload or the list itself loads with the skeleton alone (%j)",
+    async (id) => {
+      nav.id = id;
+      await show(waiting);
+      expect(host.querySelector("h1")).toBeNull();
+      expect(host.querySelector('[data-testid="segment-loading"]')).not.toBeNull();
+    },
+  );
+
+  it("every wait on the way to a document keeps its name: the list's own skeleton is the first one drawn", () => {
+    const documents = join(__dirname, "../../app/[locale]/(app)/app/documents");
+    for (const wait of ["loading.tsx", "[id]/loading.tsx", "[id]/[tab]/loading.tsx"]) {
+      expect(readFileSync(join(documents, wait), "utf8"), wait).toContain("<DocumentLoading>");
+    }
   });
 });
 

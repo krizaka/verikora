@@ -112,7 +112,8 @@ export function DocumentReportTab({
           {say(doc.textSource.kind === TEXT_SOURCE.vision ? "document.readFromPhotoModel" : "document.readFromPhoto")}
         </p>
       ) : null}
-      {followed ? <CheckSteps steps={checkSteps({ hasText: doc.hasText, analysis: followed })} /> : null}
+      {/* A report that has come was read from the text, even when the file is erased with its check. */}
+      {followed ? <CheckSteps steps={checkSteps({ hasText: held || doc.hasText, analysis: followed })} /> : null}
       {failure ? <CheckFailure doc={doc} failed={failure} /> : null}
       {/* A report that arrives keeps its room while the last step is ticked, then fades in, once (krizaka-internal#8351). */}
       <div

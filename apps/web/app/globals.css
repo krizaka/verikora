@@ -23,13 +23,14 @@ body {
   border-radius: 2px;
   scroll-margin-top: 6rem;
 }
-/* The same passage in the PDF, whose boxes Krizaka UI draws: the one a finding opened takes the arrival's wash, once (krizaka-internal#8351). */
+/* The same passage in the PDF, whose boxes Krizaka UI draws: the one a finding opened takes the arrival's wash, once
+   (krizaka-internal#8351). The viewer glides to it, so the wash holds its colour until the passage is there, then fades. */
 @media (prefers-reduced-motion: no-preference) {
   .ym-passages [data-active="true"]::after {
     content: "";
     position: absolute;
     inset: 0;
-    animation: kz-arrive-flash calc(var(--kz-arrive-duration, 520ms) * 2) var(--kz-ease) both;
+    animation: kz-arrive-flash calc(var(--kz-arrive-duration, 520ms) * 2) var(--kz-ease) 600ms both;
   }
 }
 

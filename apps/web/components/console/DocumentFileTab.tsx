@@ -5,7 +5,7 @@ import { DescriptionList } from "@krizaka/ui/description-list";
 import { DocumentViewer, type Located } from "@krizaka/ui/document-viewer";
 import { type ComplianceReport, type DocumentView, passages } from "@verikora/core";
 import Link from "next/link";
-import { type ComponentProps, memo, type RefObject, useMemo } from "react";
+import { type ComponentProps, memo, useMemo } from "react";
 
 import { DocumentInsight } from "@/components/console/DocumentInsight";
 import { noTextKeyOf } from "@/lib/check-failure";
@@ -20,6 +20,11 @@ import { StorageNotice } from "./StorageNotice";
 const loadPdfjs = () =>
   import("pdfjs-dist") as unknown as ReturnType<ComponentProps<typeof DocumentViewer>["loadPdfjs"]>;
 const WORKER_SRC = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+
+/** The passage a finding opened is brought on screen as it is drawn: the tab it sits in opens after the click. */
+function showPassage(el: HTMLSpanElement | null) {
+  el?.scrollIntoView({ block: "center" });
+}
 
 /** The document's text, the passages a compliance report quotes marked where they sit; the one a finding opened washes once (krizaka-internal#8351). */
 function DocumentText({
@@ -52,7 +57,13 @@ function DocumentText({
             className="ym-passage text-fg"
             title={say("document.passageOf", { rule: p.mark })}
           >
-            {p.mark === activeId ? <span data-kz-arrive="">{p.text}</span> : p.text}
+            {p.mark === activeId ? (
+              <span data-kz-arrive="" ref={showPassage}>
+                {p.text}
+              </span>
+            ) : (
+              p.text
+            )}
           </mark>
         ) : (
           <span key={p.at}>{p.text}</span>
@@ -141,19 +152,17 @@ function FileContent({
   isPdf,
   report,
   viewer,
-  viewerRef,
 }: Readonly<{
   doc: DocumentView;
   isPdf: boolean;
   report: ComplianceReport | null;
   viewer: ViewerProps;
-  viewerRef: RefObject<HTMLDivElement | null>;
 }>) {
   const { say } = useSay();
   if (doc.purged) return <Alert tone="info">{say("document.where.notKeptText")}</Alert>;
   if (isPdf) {
     return (
-      <div ref={viewerRef} className="min-w-0">
+      <div className="min-w-0">
         <PdfViewer {...viewer} />
       </div>
     );
@@ -168,7 +177,6 @@ export function DocumentFileTab({
   isPdf,
   report,
   viewer,
-  viewerRef,
   found,
   onDelete,
   deleting,
@@ -178,7 +186,6 @@ export function DocumentFileTab({
   isPdf: boolean;
   report: ComplianceReport | null;
   viewer: ViewerProps;
-  viewerRef: RefObject<HTMLDivElement | null>;
   found: Record<string, Located | null>;
   onDelete: () => void;
   deleting: boolean;
@@ -195,7 +202,7 @@ export function DocumentFileTab({
       {activeFinding ? (
         <FindingPlace title={activeFinding.title ?? activeFinding.ruleId} place={place} path={path} />
       ) : null}
-      <FileContent doc={doc} isPdf={isPdf} report={report} viewer={viewer} viewerRef={viewerRef} />
+      <FileContent doc={doc} isPdf={isPdf} report={report} viewer={viewer} />
       {/* A photo becomes an image-only PDF: its text (OCR or vision) is shown under the viewer, where a finding can be found. */}
       {isPdf && !doc.purged && doc.textSource && doc.hasText ? (
         <DocumentText text={doc.text} report={report} activeId={viewer.activeId} />
