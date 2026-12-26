@@ -268,17 +268,17 @@ importers:
   apps/web:
     dependencies:
       '@krizaka/api-keys':
-        specifier: 0.3.2
-        version: 0.3.2(vitest@4.1.12)
+        specifier: 0.3.3
+        version: 0.3.3(vitest@4.1.12)
       '@krizaka/app-config':
         specifier: ^0.2.3
         version: 0.2.3(react@19.3.1)
       '@krizaka/audit':
-        specifier: 0.1.8
-        version: 0.1.8(vitest@4.1.12)(zod@4.6.7)
+        specifier: 0.1.9
+        version: 0.1.9(vitest@4.1.12)(zod@4.6.7)
       '@krizaka/auth':
-        specifier: ^0.15.0
-        version: 0.15.0(vitest@4.1.12)(zod@4.6.7)
+        specifier: ^0.15.1
+        version: 0.15.1(vitest@4.1.12)(zod@4.6.7)
       '@krizaka/brief':
         specifier: ^0.1.2
         version: 0.1.2
@@ -286,11 +286,11 @@ importers:
         specifier: 1.1.0
         version: 1.1.0(@krizaka/ui@5.13.0)(react-dom@19.3.1(react@19.3.1))(react-native-svg@15.16.0(react-native@0.88.0(@babel/core@7.29.13)(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1))(react-native@0.88.0(@babel/core@7.29.13)(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
       '@krizaka/coupons':
-        specifier: 0.1.6
-        version: 0.1.6(vitest@4.1.12)(zod@4.6.7)
+        specifier: 0.1.7
+        version: 0.1.7(vitest@4.1.12)(zod@4.6.7)
       '@krizaka/credits':
-        specifier: 0.1.6
-        version: 0.1.6(vitest@4.1.12)(zod@4.6.7)
+        specifier: 0.1.7
+        version: 0.1.7(vitest@4.1.12)(zod@4.6.7)
       '@krizaka/db':
         specifier: 0.3.1
         version: 0.3.1
@@ -313,29 +313,29 @@ importers:
         specifier: ^1.14.1
         version: 1.14.1
       '@krizaka/organize':
-        specifier: 0.6.0
-        version: 0.6.0(vitest@4.1.12)
+        specifier: 0.6.1
+        version: 0.6.1(vitest@4.1.12)
       '@krizaka/payments':
         specifier: 0.8.0
         version: 0.8.0(vitest@4.1.12)(zod@4.6.7)
       '@krizaka/privacy':
-        specifier: 0.2.5
-        version: 0.2.5(vitest@4.1.12)(zod@4.6.7)
+        specifier: 0.2.6
+        version: 0.2.6(vitest@4.1.12)(zod@4.6.7)
       '@krizaka/query':
         specifier: ^0.4.0
         version: 0.4.0(@types/react@19.3.0)(csstype@3.2.3)(next@16.4.6(@babel/core@7.29.13)(@playwright/test@1.64.0)(@types/node@24.19.2)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react@19.3.1)
       '@krizaka/rate-limit':
-        specifier: 0.3.1
-        version: 0.3.1(vitest@4.1.12)(zod@4.6.7)
+        specifier: 0.3.2
+        version: 0.3.2(vitest@4.1.12)(zod@4.6.7)
       '@krizaka/settings':
-        specifier: 0.7.1
-        version: 0.7.1(zod@4.6.7)
+        specifier: 0.7.2
+        version: 0.7.2(zod@4.6.7)
       '@krizaka/sovkora-client':
         specifier: ^1.2.0
         version: 1.2.0
       '@krizaka/storage':
-        specifier: 0.14.0
-        version: 0.14.0(opendal@0.49.13)(vitest@4.1.12)(zod@4.6.7)
+        specifier: 0.14.1
+        version: 0.14.1(opendal@0.49.13)(vitest@4.1.12)(zod@4.6.7)
       '@krizaka/tailwind':
         specifier: ^5.13.0
         version: 5.13.0(@krizaka/tokens@5.13.0)(@krizaka/ui@5.13.0)(tailwindcss@4.3.3)
@@ -349,8 +349,8 @@ importers:
         specifier: ^5.13.0
         version: 5.13.0(@krizaka/query@0.4.0(@types/react@19.3.0)(csstype@3.2.3)(next@16.4.6(@babel/core@7.29.13)(@playwright/test@1.64.0)(@types/node@24.19.2)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react@19.3.1))(@krizaka/tailwind@5.13.0)(@shopify/flash-list@2.3.2(@babel/runtime@7.29.14)(react-native@0.88.0(@babel/core@7.29.13)(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(expo-image-picker@58.0.10(expo@58.0.17))(pdfjs-dist@6.4.299)(react-dom@19.3.1(react@19.3.1))(react-native-svg@15.16.0(react-native@0.88.0(@babel/core@7.29.13)(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1))(react-native@0.88.0(@babel/core@7.29.13)(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.3)(vitest@4.1.12)
       '@krizaka/webhooks':
-        specifier: 0.3.6
-        version: 0.3.6(vitest@4.1.12)(zod@4.6.7)
+        specifier: 0.3.7
+        version: 0.3.7(vitest@4.1.12)(zod@4.6.7)
       '@tesseract.js-data/eng':
         specifier: ^1.0.0
         version: 1.0.0
@@ -461,8 +461,8 @@ importers:
   deploy/backup:
     dependencies:
       '@krizaka/storage':
-        specifier: 0.14.0
-        version: 0.14.0(opendal@0.49.13)(vitest@4.1.12)(zod@4.6.7)
+        specifier: 0.14.1
+        version: 0.14.1(opendal@0.49.13)(vitest@4.1.12)(zod@4.6.7)
       date-fns:
         specifier: ^4.4.0
         version: 4.4.0
@@ -499,11 +499,11 @@ importers:
   packages/core:
     dependencies:
       '@krizaka/organize':
-        specifier: 0.6.0
-        version: 0.6.0(vitest@4.1.12)
+        specifier: 0.6.1
+        version: 0.6.1(vitest@4.1.12)
       '@krizaka/storage':
-        specifier: 0.14.0
-        version: 0.14.0(opendal@0.49.13)(vitest@4.1.12)(zod@4.6.7)
+        specifier: 0.14.1
+        version: 0.14.1(opendal@0.49.13)(vitest@4.1.12)(zod@4.6.7)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -2006,8 +2006,8 @@ packages:
     resolution: {integrity: sha512-GzwXMti1MDml7LpV7E9bxXst/kXapPf9yiOPbO1CaxpZrIzzz7JWFttCXgX6CEgz6mbuk2v2No+O56vMHloj8g==}
     engines: {node: '>=22'}
 
-  '@krizaka/api-keys@0.3.2':
-    resolution: {integrity: sha512-YP+E2aBoxi6pdST1H9cU7U4LHuK5Z1gt6BrW9AbSnJzum4Lrlu0/iz4OK9fYb3w3SQkKRFbu3XYUvlskKqjjcA==}
+  '@krizaka/api-keys@0.3.3':
+    resolution: {integrity: sha512-IjztobV2Yn3uWSuZN6dJj6YPq0iyunm+z388F5eT0S7KOVNUUWXP04A58K0gQHcqzg64hEO75s1WmxdQl5sBIA==}
     engines: {node: '>=22'}
     peerDependencies:
       vitest: '>=4'
@@ -2037,8 +2037,8 @@ packages:
     resolution: {integrity: sha512-0q6hqS+G7xdFrYXKvRC8LLlHa8kKwua985HA+/tr34yI860G4RrBuLDMpKue5lneGt7OV+JWnYNqo6mLBvDT/Q==}
     engines: {node: '>=22'}
 
-  '@krizaka/audit@0.1.8':
-    resolution: {integrity: sha512-T4Hi8Iynv4Z0wOdLEaVddj+WFBmMIvlJiuWeYAg0MDIlWkbLmjWDWOWvq1pnNIZyel1Tm/5dNVlBaZEFSWNfnA==}
+  '@krizaka/audit@0.1.9':
+    resolution: {integrity: sha512-MLIdy2jiAharFLMCVCDOVcHQbfGVAInDd3lvIvCQmdjI5FJAudWvxv3N5ewNupG89hffHcwpjBcucPh2OxZ4fg==}
     engines: {node: '>=22'}
     peerDependencies:
       vitest: '>=4'
@@ -2047,8 +2047,8 @@ packages:
       vitest:
         optional: true
 
-  '@krizaka/auth@0.15.0':
-    resolution: {integrity: sha512-YEauaXdvoWsUKlCyLBDurf5sLKajd4I8PHDYuRzQeigCgNCdlgMdNDos1II09/p2yCWXu3mkUfRGSHklClLyeA==}
+  '@krizaka/auth@0.15.1':
+    resolution: {integrity: sha512-r6tpBV46IhWZ7rpRn72RvEAhhuTuJ9kyMXGExhasgSWfbeBSEF7lRbOF8ugoa/cOYdJvi+Hh3SMb26Ph21gCrw==}
     engines: {node: '>=22'}
     peerDependencies:
       vitest: '>=4'
@@ -2101,8 +2101,8 @@ packages:
     peerDependencies:
       zod: 4.6.7
 
-  '@krizaka/coupons@0.1.6':
-    resolution: {integrity: sha512-q1nfeLBZX+Ekx8cleR8r22q7dFxRrRhkiOWP6dYYa6I76qq9JqCXcWSQOu1m4ovl50Hrhpbao1KyLHdcatVn5w==}
+  '@krizaka/coupons@0.1.7':
+    resolution: {integrity: sha512-EvMFRtrliz5Wfb+8bCseHCi8lgOL9UXbLpRs+bLbHmaeMYvwozYKS99Sd/AvMkcgfmnr2Qrx/2J9b9dyvRbolg==}
     engines: {node: '>=22'}
     peerDependencies:
       vitest: '>=4'
@@ -2113,8 +2113,8 @@ packages:
       zod:
         optional: true
 
-  '@krizaka/credits@0.1.6':
-    resolution: {integrity: sha512-LJbNGCmg/UOHemaIEnNJKaoPDz7ozI6ZrqzXAmUUtxn5iI+JIyb0CL5PKUFU/T0sm3pR/wexr+I9SrYiqb2zQQ==}
+  '@krizaka/credits@0.1.7':
+    resolution: {integrity: sha512-EfXAhpovbKqyHkQ58BYRi0CJzqycKDEXT7fnyvu0YlhvL2ALpuKxQ/Vdee8JgYgK+RvjHzAWwZNGoyb9TdBuzQ==}
     engines: {node: '>=22'}
     peerDependencies:
       vitest: '>=4'
@@ -2128,6 +2128,11 @@ packages:
   '@krizaka/db@0.3.1':
     resolution: {integrity: sha512-51ouJYSak2hJE8Rb6Ui5p+ZL2Yc2IlvY+qLGo99c6TiyOUKfb6ak4GMXEunTAng173ID7JZaqEPjlNPBXcn1nw==}
     engines: {node: '>=22'}
+
+  '@krizaka/db@0.4.0':
+    resolution: {integrity: sha512-5tSg4gzvkjhQE/soXo7c1QcJ4LnZNKnZ1Xtf5BciW4rlQy1xqbxWksrRcoFnVjoqno9YvYT4b9s7Q/89IEUIJA==}
+    engines: {node: '>=22'}
+    hasBin: true
 
   '@krizaka/discovery@0.1.4':
     resolution: {integrity: sha512-dcxz4aTjf57LithAgO5i62VSz0wibp0rzC9yH31UGIZl/zJ/zjpeihL21rP47COgErDEHgEFKCXedWoZcvbkYw==}
@@ -2189,6 +2194,15 @@ packages:
       vitest:
         optional: true
 
+  '@krizaka/organize@0.6.1':
+    resolution: {integrity: sha512-O0FA4Iz/H4WURLqg9ZT9KVdnEqwGnvBDYFs9BlnIPceKZJzSq89KkzMWhX0VYnjqJ8iKJagUxLjtZtDykrmMnQ==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      vitest: '>=4'
+    peerDependenciesMeta:
+      vitest:
+        optional: true
+
   '@krizaka/pacer@0.2.2':
     resolution: {integrity: sha512-C5LtsqEWktnDB6EeUPiUuSnxX0jBFpBKOo1FTvbwETxeSpRe+6pUEWtO1z04p0VGHbRInoKL/CiWtTpQObvwrg==}
     engines: {node: '>=22'}
@@ -2222,8 +2236,21 @@ packages:
       zod:
         optional: true
 
-  '@krizaka/privacy@0.2.5':
-    resolution: {integrity: sha512-2tzcTP3x3fQqrGbttYCLxig3AwvjwcGkEOD6T1TRqPNXe7Ww76BdgiY+eYcjDcpAzQVZ40PDOpgiFunfajB8aw==}
+  '@krizaka/payments@0.9.0':
+    resolution: {integrity: sha512-iP4yarAyLyoUTYXuFfkfNw2SAZlHHXUA9cS1n+4sHtSJeReZqLUtHWSi3i9pp+1rTzWgTGGb8MD9DfAwKb4UmQ==}
+    engines: {node: '>=22'}
+    hasBin: true
+    peerDependencies:
+      vitest: '>=4'
+      zod: 4.6.7
+    peerDependenciesMeta:
+      vitest:
+        optional: true
+      zod:
+        optional: true
+
+  '@krizaka/privacy@0.2.6':
+    resolution: {integrity: sha512-jv5pmNnz7AImkkHv4irXwFqRQq2/TPd7PLzFk6zxGIdb+b5swELHBKJEvmtdfFZ43lan1rREkuXWS25wOcjErQ==}
     engines: {node: '>=22'}
     peerDependencies:
       vitest: '>=4'
@@ -2244,8 +2271,8 @@ packages:
       next:
         optional: true
 
-  '@krizaka/rate-limit@0.3.1':
-    resolution: {integrity: sha512-3hGn4vXQ3G/Bk2BLQNUURZDIRBAgKyygL0f3U3JudEVaNWA6AQohHMSc4JL9ZLM3s0dkEhwFgJkmpiOyOf2IjQ==}
+  '@krizaka/rate-limit@0.3.2':
+    resolution: {integrity: sha512-OVVwvGQqHu/tm5U3kqa2PqG33/2WnVZSWqrGb+O3zHQ2CWnviCQGBn3Ka8ipjbZdFMbcepj/oRSGWNpBJJb14g==}
     engines: {node: '>=22'}
     peerDependencies:
       vitest: '>=4'
@@ -2272,8 +2299,8 @@ packages:
     resolution: {integrity: sha512-sZgq/0qfrVzEjWS18OFHp0hB99skMTK9heUOfNqeKUvthqK860HI6VgRPXD8eTHiQwlCFW6Dx+TWcaMDVR8lfw==}
     engines: {node: '>=22'}
 
-  '@krizaka/settings@0.7.1':
-    resolution: {integrity: sha512-gtjTzInohdwmjgnbeE6UPCoiYuwS6l2hYgBjKFXFHA+tQPOZBDkn+TSrydbGUSG1iipVJOt0M4gxF1fKuxVTJA==}
+  '@krizaka/settings@0.7.2':
+    resolution: {integrity: sha512-2vtmKryyk+y9WJPiEtXmf5JsujYWodHWl4CiC8y8A4OaV81t82SESEEye6q+TPCjXWA4mNFECD1DXBg6PicQVA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: 4.6.7
@@ -2282,8 +2309,8 @@ packages:
     resolution: {integrity: sha512-aigweQ135r/3T7XRCGXNv8phwL55/LCiRyyM1flvTrNZGmFxT8RfsnzspxE/1YktIBMkXZ33VH4cGZbHm1grcA==}
     engines: {node: '>=22'}
 
-  '@krizaka/storage@0.14.0':
-    resolution: {integrity: sha512-rREIUZJr7E6M9Mpkdr0Bf6CBTluYBnc1asNmG95OE2MLoXSbyq3/uruPLONPPMm6pDv5kfGy5Pni/1d0ExjmnA==}
+  '@krizaka/storage@0.14.1':
+    resolution: {integrity: sha512-64C2Zv8ooNhZmJaYyF/jy9zsuOTbTE8S8/8olW/mAde8zcTKyRhmO/OeuMF+F1VBTw2PY0YvTOgxc3LI0NcZtA==}
     engines: {node: '>=22'}
     peerDependencies:
       opendal: '>=0.49.13 <0.50'
@@ -2307,6 +2334,10 @@ packages:
 
   '@krizaka/time@0.2.0':
     resolution: {integrity: sha512-yxkMVK2LiTLAybVbTjDin+rvDiCcZdTzYf0fdjpUfrclFYpW90nYa6MSEhffDImVHuAkBL55f6+wcDWWF4JH2w==}
+    engines: {node: '>=22'}
+
+  '@krizaka/time@0.3.0':
+    resolution: {integrity: sha512-x9bGMfs8MI/F7SaSEU/068TF0Ya3/p2T+qKUTaWHeGk9Ew1XvjgyWsAyVI4Gqt+RlRZivU/SpP91G+k5AT3qxQ==}
     engines: {node: '>=22'}
 
   '@krizaka/tokens@5.13.0':
@@ -2366,8 +2397,8 @@ packages:
       tailwindcss:
         optional: true
 
-  '@krizaka/webhooks@0.3.6':
-    resolution: {integrity: sha512-tKBZsMogq+upCCzvygCwYw12pIQoprWo3FytofpOk66on0Qb+1biC8oqbxK9vfUFZEMotrij9FLv5vTQ5HDFFg==}
+  '@krizaka/webhooks@0.3.7':
+    resolution: {integrity: sha512-SLA+L0vSzo7tTxLGLKg1wQJkxa8njTjyGLhnSayWZBxmIfJXdoRwLNSzfyG9D470ofJtemjFz0/lV3R21GwNww==}
     engines: {node: '>=22'}
 
   '@napi-rs/canvas-android-arm64@1.0.11':
@@ -10860,9 +10891,9 @@ snapshots:
     dependencies:
       axe-core: 4.11.0
 
-  '@krizaka/api-keys@0.3.2(vitest@4.1.12)':
+  '@krizaka/api-keys@0.3.3(vitest@4.1.12)':
     dependencies:
-      '@krizaka/db': 0.3.1
+      '@krizaka/db': 0.4.0
       date-fns: 4.4.0
     optionalDependencies:
       vitest: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
@@ -10883,20 +10914,20 @@ snapshots:
     transitivePeerDependencies:
       - react
 
-  '@krizaka/audit@0.1.8(vitest@4.1.12)(zod@4.6.7)':
+  '@krizaka/audit@0.1.9(vitest@4.1.12)(zod@4.6.7)':
     dependencies:
-      '@krizaka/db': 0.3.1
-      '@krizaka/settings': 0.7.1(zod@4.6.7)
+      '@krizaka/db': 0.4.0
+      '@krizaka/settings': 0.7.2(zod@4.6.7)
       date-fns: 4.4.0
       zod: 4.6.7
     optionalDependencies:
       vitest: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
-  '@krizaka/auth@0.15.0(vitest@4.1.12)(zod@4.6.7)':
+  '@krizaka/auth@0.15.1(vitest@4.1.12)(zod@4.6.7)':
     dependencies:
-      '@krizaka/db': 0.3.1
-      '@krizaka/settings': 0.7.1(zod@4.6.7)
-      '@krizaka/time': 0.2.0
+      '@krizaka/db': 0.4.0
+      '@krizaka/settings': 0.7.2(zod@4.6.7)
+      '@krizaka/time': 0.3.0
       date-fns: 4.4.0
     optionalDependencies:
       vitest: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
@@ -10981,26 +11012,28 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  '@krizaka/coupons@0.1.6(vitest@4.1.12)(zod@4.6.7)':
+  '@krizaka/coupons@0.1.7(vitest@4.1.12)(zod@4.6.7)':
     dependencies:
-      '@krizaka/db': 0.3.1
-      '@krizaka/settings': 0.7.1(zod@4.6.7)
-      '@krizaka/time': 0.2.0
+      '@krizaka/db': 0.4.0
+      '@krizaka/settings': 0.7.2(zod@4.6.7)
+      '@krizaka/time': 0.3.0
     optionalDependencies:
       vitest: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
       zod: 4.6.7
 
-  '@krizaka/credits@0.1.6(vitest@4.1.12)(zod@4.6.7)':
+  '@krizaka/credits@0.1.7(vitest@4.1.12)(zod@4.6.7)':
     dependencies:
-      '@krizaka/db': 0.3.1
+      '@krizaka/db': 0.4.0
       '@krizaka/intl': 0.4.1
-      '@krizaka/settings': 0.7.1(zod@4.6.7)
-      '@krizaka/time': 0.2.0
+      '@krizaka/settings': 0.7.2(zod@4.6.7)
+      '@krizaka/time': 0.3.0
     optionalDependencies:
       vitest: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
       zod: 4.6.7
 
   '@krizaka/db@0.3.1': {}
+
+  '@krizaka/db@0.4.0': {}
 
   '@krizaka/discovery@0.1.4(react@19.3.1)':
     dependencies:
@@ -11064,6 +11097,12 @@ snapshots:
     optionalDependencies:
       vitest: 4.1.12(@types/node@26.6.6)(@vitest/coverage-v8@4.1.12)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
+  '@krizaka/organize@0.6.1(vitest@4.1.12)':
+    dependencies:
+      '@krizaka/db': 0.4.0
+    optionalDependencies:
+      vitest: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
   '@krizaka/pacer@0.2.2(react@19.3.1)':
     dependencies:
       '@tanstack/pacer': 0.23.1
@@ -11080,17 +11119,27 @@ snapshots:
     dependencies:
       '@krizaka/db': 0.3.1
       '@krizaka/intl': 0.4.1
-      '@krizaka/settings': 0.7.1(zod@4.6.7)
+      '@krizaka/settings': 0.7.2(zod@4.6.7)
       '@krizaka/time': 0.2.0
     optionalDependencies:
       vitest: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
       zod: 4.6.7
 
-  '@krizaka/privacy@0.2.5(vitest@4.1.12)(zod@4.6.7)':
+  '@krizaka/payments@0.9.0(vitest@4.1.12)(zod@4.6.7)':
     dependencies:
-      '@krizaka/db': 0.3.1
-      '@krizaka/settings': 0.7.1(zod@4.6.7)
-      '@krizaka/time': 0.2.0
+      '@krizaka/db': 0.4.0
+      '@krizaka/intl': 0.4.1
+      '@krizaka/settings': 0.7.2(zod@4.6.7)
+      '@krizaka/time': 0.3.0
+    optionalDependencies:
+      vitest: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+      zod: 4.6.7
+
+  '@krizaka/privacy@0.2.6(vitest@4.1.12)(zod@4.6.7)':
+    dependencies:
+      '@krizaka/db': 0.4.0
+      '@krizaka/settings': 0.7.2(zod@4.6.7)
+      '@krizaka/time': 0.3.0
     optionalDependencies:
       vitest: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
       zod: 4.6.7
@@ -11137,11 +11186,11 @@ snapshots:
       - react-router
       - react-router-dom
 
-  '@krizaka/rate-limit@0.3.1(vitest@4.1.12)(zod@4.6.7)':
+  '@krizaka/rate-limit@0.3.2(vitest@4.1.12)(zod@4.6.7)':
     dependencies:
-      '@krizaka/db': 0.3.1
-      '@krizaka/settings': 0.7.1(zod@4.6.7)
-      '@krizaka/time': 0.2.0
+      '@krizaka/db': 0.4.0
+      '@krizaka/settings': 0.7.2(zod@4.6.7)
+      '@krizaka/time': 0.3.0
     optionalDependencies:
       vitest: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
       zod: 4.6.7
@@ -11154,9 +11203,9 @@ snapshots:
     dependencies:
       '@krizaka/time': 0.2.0
 
-  '@krizaka/settings@0.7.1(zod@4.6.7)':
+  '@krizaka/settings@0.7.2(zod@4.6.7)':
     dependencies:
-      '@krizaka/db': 0.3.1
+      '@krizaka/db': 0.4.0
       '@krizaka/org': 1.14.1
       zod: 4.6.7
 
@@ -11165,10 +11214,10 @@ snapshots:
       '@krizaka/resilience': 0.1.0
       date-fns: 4.4.0
 
-  '@krizaka/storage@0.14.0(opendal@0.49.13)(vitest@4.1.12)(zod@4.6.7)':
+  '@krizaka/storage@0.14.1(opendal@0.49.13)(vitest@4.1.12)(zod@4.6.7)':
     dependencies:
-      '@krizaka/db': 0.3.1
-      '@krizaka/settings': 0.7.1(zod@4.6.7)
+      '@krizaka/db': 0.4.0
+      '@krizaka/settings': 0.7.2(zod@4.6.7)
       arctic: 3.7.0
     optionalDependencies:
       opendal: 0.49.13
@@ -11182,6 +11231,10 @@ snapshots:
       tailwindcss: 4.3.3
 
   '@krizaka/time@0.2.0':
+    dependencies:
+      date-fns: 4.4.0
+
+  '@krizaka/time@0.3.0':
     dependencies:
       date-fns: 4.4.0
 
@@ -11267,10 +11320,10 @@ snapshots:
       - tailwind-merge
       - vitest
 
-  '@krizaka/webhooks@0.3.6(vitest@4.1.12)(zod@4.6.7)':
+  '@krizaka/webhooks@0.3.7(vitest@4.1.12)(zod@4.6.7)':
     dependencies:
-      '@krizaka/db': 0.3.1
-      '@krizaka/payments': 0.8.0(vitest@4.1.12)(zod@4.6.7)
+      '@krizaka/db': 0.4.0
+      '@krizaka/payments': 0.9.0(vitest@4.1.12)(zod@4.6.7)
       date-fns: 4.4.0
     transitivePeerDependencies:
       - vitest
