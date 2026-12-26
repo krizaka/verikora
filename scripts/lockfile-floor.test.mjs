@@ -6,6 +6,7 @@
 //   domutils     GHSA-42h4-gpjh-8xhf et al. (CVE-2026-145164, patched 4.1.0, pinned 4.1.2); css-select 5 needs domutils 3's isTag, so css-select moves to 7 with it
 //   minimatch    GHSA-cf2h-pxjq-68xw: affected 11.0.0 to 11.0.6, patched 11.0.7 (source: osv.dev/vulnerability/GHSA-cf2h-pxjq-68xw);
 //                the 3.x line is outside that range, and the override starts at 7, so 3.x is not held to it.
+//   parse5       GHSA-wp8c-jm64-5g84 (patched 8.1.1); only jsdom, the test runners' browser, pulls it
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -20,7 +21,7 @@ const entry = (name, version) => `  ${name}@${version}:\n    resolution: {integr
 const fixture = (...copies) => `packages:\n\n${copies.map(([n, v]) => entry(n, v)).join("\n")}`;
 
 describe("the lockfile holds no package below its patched version", () => {
-  for (const name of ["ws", "cross-spawn", "minimatch", "domutils", "css-select"]) {
+  for (const name of ["ws", "cross-spawn", "minimatch", "domutils", "css-select", "parse5"]) {
     it(`${name}: every copy the overrides cover is at or above its first patched version`, () => {
       expect(versionsOf(lock, name).length).toBeGreaterThan(0);
       expect(
@@ -41,6 +42,7 @@ describe("the lockfile holds no package below its patched version", () => {
       { name: "minimatch", from: "7.0.0", floor: "11.0.7" },
       { name: "domutils", from: "0.0.0", floor: "4.1.2" },
       { name: "css-select", from: "0.0.0", floor: "7.0.0" },
+      { name: "parse5", from: "7.0.0", floor: "8.1.1" },
     ];
     const advisoryNames = new Set(advisoryFloors.map((f) => f.name));
     expect(floors.filter((f) => advisoryNames.has(f.name))).toEqual(expect.arrayContaining(advisoryFloors));
