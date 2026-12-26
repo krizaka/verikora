@@ -14,4 +14,4 @@ jobs:
       pull-requests: read
       statuses: read
     steps:
-      - uses: krizaka/.github/actions/review-gate@f6f386ccf5ee4f4213c22ffde2331080d17480f9 # main
+      - uses: krizaka/.github/actions/review-gate@4b949ddf19ec74552ad86c4d583e1ee8fc36589c # main
