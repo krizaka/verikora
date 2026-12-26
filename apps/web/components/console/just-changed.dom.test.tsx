@@ -103,6 +103,31 @@ describe("the check queue: the row whose stage changed is marked, once", () => {
     expect(marked()).toHaveLength(1);
     expect(marked()[0]).not.toBe(first);
   });
+
+  // The row becomes a link at these stages, so the list draws it anew: the change is known all the same.
+  it.each<[CheckStage, CheckStage]>([
+    ["reading", "started"],
+    ["starting", "started"],
+    ["asking", "started"],
+    ["reading", "refused"],
+    ["starting", "refused"],
+    ["refused", "starting"],
+  ])("marks the row that goes from %s to %s, once", async (from, to) => {
+    await queue(row("a", from), row("b", "reading"));
+    await queue(row("a", to), row("b", "reading"));
+    expect(rowsMarked()).toEqual([expect.stringContaining("a.pdf")]);
+    const [mark] = marked();
+    await queue(row("a", to), row("b", "reading"));
+    expect(marked()).toEqual([mark]);
+  });
+
+  it("knows a change from the first file on: a queue that was empty marks none of the files that land", async () => {
+    await queue();
+    await queue(row("a", "reading"));
+    expect(rowsMarked()).toEqual([]);
+    await queue(row("a", "started"));
+    expect(rowsMarked()).toEqual([expect.stringContaining("a.pdf")]);
+  });
 });
 
 const REPORT = {
@@ -238,6 +263,16 @@ describe("the report tab: the last step is ticked, then the report arrives, once
     expect(marked()).toEqual([]);
   });
 
+  it("marks nothing when only the address changed while a check runs: the newer report was already there", async () => {
+    const doc = leaseWith(run("a3", "running"), run("a2", "succeeded"), run("a1", "succeeded"));
+    nav.search = "run=a1";
+    await open(doc, "rapport");
+    nav.search = "";
+    await open(doc, "rapport");
+    expect(report()).not.toBeNull();
+    expect(marked()).toEqual([]);
+  });
+
   it("shows the report at once under reduced motion, with no step held for the eye", async () => {
     reducedMotion(true);
     vi.useFakeTimers();
@@ -301,6 +336,8 @@ describe("from the list to the document: the name goes from the row to the title
     await open(leaseWith(run("a1", "succeeded")), "rapport");
     const title = host.querySelector("h1 > span");
     expect(nameOf(title)).toBe(inRow);
+    // As wide as the page at most, so a name of one long word still wraps on a phone.
+    expect(title!.className.split(" ")).toEqual(expect.arrayContaining(["max-w-full", "min-w-0"]));
     // From one tab to the next the title in place stays, not the row's name.
     const shown = title!.textContent;
     await show(waiting);

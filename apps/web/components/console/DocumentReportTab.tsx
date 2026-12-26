@@ -52,7 +52,7 @@ export function DocumentReportTab({
   const { latestCompliance, latestReport, latestAuthenticity, runningStudio, failures, failure } = facts;
   // The notes at the foot (design § 3.5): the review note first (the verdict points to it, REVIEW_NOTE), then a demo check's note — never a box above the report.
   const shown = latestCompliance && latestReport ? latestCompliance : latestAuthenticity;
-  const { followed, held, arrived } = useReportArrival(runningStudio, shown?.id ?? null);
+  const { followed, held, arrived } = useReportArrival({ checks: doc.analyses, running: runningStudio, shown });
   const notes = [
     ...(latestReport?.reviewStatus ? [say("analysis.toReview")] : []),
     ...(shown && isSeededCheck(shown) ? [say("analysis.seededNote")] : []),

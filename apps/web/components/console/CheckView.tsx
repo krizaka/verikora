@@ -73,14 +73,29 @@ export function KindQuestion({
   );
 }
 
-/** The wash over a row whose stage has just changed, once per change (krizaka-internal#8351); nothing for the stage the row came with. */
-function StageWash({ stage }: Readonly<{ stage: CheckStage }>) {
-  const [seen, setSeen] = useState({ stage, changes: 0 });
-  if (seen.stage !== stage) {
-    setSeen({ stage, changes: seen.changes + 1 });
+/**
+ * How many times each row's stage has changed since the row landed (krizaka-internal#8351): none for the stage it came with. Kept
+ * above the list, which draws a row anew when it becomes a link, just when its check starts. Not the library's `useChangedRows`:
+ * it counts a row that lands as a change.
+ */
+function useStageChanges(rows: readonly CheckRow[]): ReadonlyMap<string, number> {
+  const [seen, setSeen] = useState<ReadonlyMap<string, { stage: CheckStage; changes: number }>>(new Map());
+  const now = new Map(
+    rows.map(({ id, stage }) => {
+      const before = seen.get(id) ?? { stage, changes: 0 };
+      return [id, before.stage === stage ? before : { stage, changes: before.changes + 1 }] as const;
+    }),
+  );
+  if (now.size !== seen.size || [...now].some(([id, row]) => seen.get(id)?.stage !== row.stage)) {
+    setSeen(now);
   }
-  return seen.changes ? (
-    <span key={seen.changes} aria-hidden data-kz-arrive="" className="pointer-events-none absolute inset-0" />
+  return new Map([...now].map(([id, row]) => [id, row.changes]));
+}
+
+/** The wash over a row whose stage has just changed, played once per change. */
+function StageWash({ changes = 0 }: Readonly<{ changes?: number }>) {
+  return changes ? (
+    <span key={changes} aria-hidden data-kz-arrive="" className="pointer-events-none absolute inset-0" />
   ) : null;
 }
 
@@ -99,6 +114,7 @@ export function CheckQueue({
   questions?: boolean;
 }>) {
   const { say, locale } = useSay();
+  const changes = useStageChanges(rows);
   if (!rows.length) return null;
   const describe = (r: CheckRow) => {
     if (r.stage === "duplicate") {
@@ -119,7 +135,7 @@ export function CheckQueue({
           description: (
             <>
               {describe(r)}
-              <StageWash stage={r.stage} />
+              <StageWash changes={changes.get(r.id)} />
             </>
           ),
           ...(linked(r) ? { href: reportHref(locale, r) } : {}),

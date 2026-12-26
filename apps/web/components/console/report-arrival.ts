@@ -1,7 +1,5 @@
-import { ANALYSIS_STATUS, type CheckProgress } from "@verikora/core";
+import { type Analysis, ANALYSIS_STATUS, type CheckProgress, type Studio } from "@verikora/core";
 import { useEffect, useState, useSyncExternalStore } from "react";
-
-import type { DocumentFacts } from "./document-view-model";
 
 // @fixed: the time the eye needs to see the last step ticked (the Stepper fills its connector in 700 ms); a motion, not a business value
 export const TICK_MS = 700;
@@ -19,7 +17,7 @@ const useLessMotion = () =>
     () => false,
   );
 
-type Running = DocumentFacts["runningStudio"];
+type Check = Pick<Analysis, "id" | "studio" | "status">;
 
 export interface ReportArrival {
   /** The check whose steps are shown: the one that runs, then, for a moment, the one that has just brought its report. */
@@ -30,7 +28,7 @@ export interface ReportArrival {
   arrived: boolean;
 }
 
-const followedOf = (running: Running, ended: Running): ReportArrival["followed"] => {
+const followedOf = (running: Studio | null, ended: Studio | null): ReportArrival["followed"] => {
   if (running) {
     return { studio: running, status: ANALYSIS_STATUS.running };
   }
@@ -39,15 +37,21 @@ const followedOf = (running: Running, ended: Running): ReportArrival["followed"]
 
 /**
  * A report that arrives while the person watches its check (krizaka-internal#8351): the last step is ticked, then the report enters.
- * A report already there when the page opens, a check that failed and a check that left the shown report unchanged are no arrival.
- * Under reduced motion no step is held: the report is there at once.
+ * Only the report of a check seen running here arrives: not one already there when the page opens or shown by another address, nor
+ * the one that stays when a check fails. Under reduced motion no step is held: the report is there at once.
  */
-export function useReportArrival(running: Running, reportId: string | null): ReportArrival {
+export function useReportArrival({
+  checks,
+  running,
+  shown,
+}: Readonly<{ checks: readonly Check[]; running: Studio | null; shown: Check | undefined }>): ReportArrival {
   const lessMotion = useLessMotion();
-  const [seen, setSeen] = useState({ running, reportId, ended: null as Running, ticked: false });
-  if (seen.running !== running || seen.reportId !== reportId) {
-    const isNew = reportId !== null && reportId !== seen.reportId;
-    setSeen({ running, reportId, ended: isNew ? seen.running : null, ticked: false });
+  const shownId = shown?.id ?? null;
+  const runningIds = checks.filter((c) => c.status === ANALYSIS_STATUS.running).map((c) => c.id);
+  const [seen, setSeen] = useState({ runningIds, shownId, ended: null as Studio | null, ticked: false });
+  if (seen.shownId !== shownId || seen.runningIds.join() !== runningIds.join()) {
+    const arrives = shown && shownId !== seen.shownId && seen.runningIds.includes(shown.id);
+    setSeen({ runningIds, shownId, ended: arrives ? shown.studio : null, ticked: false });
   }
   const held = seen.ended !== null && running === null && !seen.ticked && !lessMotion;
   useEffect(() => {

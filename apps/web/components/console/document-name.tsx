@@ -6,7 +6,7 @@ export const documentNameStyle = (id: string) => sharedElementStyle(`document-${
 /** The document's name as the title of its page: while it loads (`DocumentLoading`) and once it is there (`DocumentView`). */
 export function DocumentTitle({ id, name }: Readonly<{ id: string; name: string }>) {
   return (
-    <span className="inline-block" style={documentNameStyle(id)}>
+    <span className="inline-block max-w-full min-w-0" style={documentNameStyle(id)}>
       {name}
     </span>
   );
