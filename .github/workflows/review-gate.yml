@@ -1,0 +1,17 @@
+name: Review gate in the merge queue
+
+on:
+  merge_group:
+
+permissions: {}
+
+jobs:
+  review-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: read
+    steps:
+      - uses: krizaka/.github/actions/review-gate@f6f386ccf5ee4f4213c22ffde2331080d17480f9 # main
