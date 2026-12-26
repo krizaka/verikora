@@ -308,6 +308,8 @@ export async function uploadApplicantDocument(
       file.bytes,
       "other",
       policyOf(ctx, keep, now),
+      undefined,
+      { restoreErased: false },
     );
     if (duplicate) {
       throw refuse(409, "DUPLICATE_DOCUMENT", "This file was already sent");

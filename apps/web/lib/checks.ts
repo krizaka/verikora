@@ -9,18 +9,19 @@ import type {
   Studio,
 } from "@verikora/core";
 
-import { storeForDocument } from "@/app/active-store";
+import { holderOf as documentHolder, storeForDocument } from "@/app/active-store";
 
 import { overageBiller } from "../app/overage-biller";
-import { getAnalysis, startAnalysis } from "./analyses";
+import { assertNotRunning, getAnalysis, startAnalysis } from "./analyses";
 import { type AuditVia, releaseAudit, reserveAudit } from "./billing";
-import { query } from "./db";
+import { query, withBlockingLock } from "./db";
 import { blockingSql, documentStatus, isPhotoDocument, rememberDeclaredKind } from "./documents";
 import { resolveStart } from "./flows";
 import { refuse } from "./http";
 import type { Query } from "./organisation/store";
 import { findReusableAnalysis, recordPreflight } from "./preflight-events";
 import { capsFor } from "./prices/caps";
+import { purgeIfDone } from "./retention";
 import { declaredKindOfRuleset } from "./rulesets";
 import { settingsFor } from "./settings/guards";
 
@@ -31,12 +32,28 @@ import { settingsFor } from "./settings/guards";
  */
 export type StartedCheck = { analysis: Analysis; reused: true } | { analysis: Analysis; reused: false; via: AuditVia };
 
-export async function startCheck(
+type StartArgs = [
   account: { id: string; perspective: Audience | null },
   documentId: string,
   request: StartAnalysis,
   now: Date,
   environment: FlowEnvironment,
+];
+
+/** Two clicks, or two tabs, at the same moment: the second waits for the first, then finds its run (409 ALREADY_RUNNING): one check, one credit (krizaka-internal#8476). */
+export function startCheck(...args: StartArgs): Promise<StartedCheck> {
+  const [, documentId, request] = args;
+  return withBlockingLock(`start-check:${documentId.toLowerCase()}:${request.studio}`, () =>
+    startCheckUnlocked(...args),
+  );
+}
+
+/**
+ * The same start for a caller that already holds a lock (a batch being advanced). Locks share a few connections and a holder keeps
+ * its own: a second one asked for inside the first could wait for ever, every connection being held by another waiting batch.
+ */
+export async function startCheckUnlocked(
+  ...[account, documentId, request, now, environment]: StartArgs
 ): Promise<StartedCheck> {
   if (request.studio === "document-authenticity" && (await isPhotoDocument(account.id, documentId))) {
     throw refuse(422, "PHOTO_AUTHENTICITY", "A document made from photos has no file of its own to examine");
@@ -65,8 +82,13 @@ export async function startCheck(
   });
   if (reusable) {
     await recordPreflight(query, account.id, "reused");
-    return { analysis: await getAnalysis(account.id, documentId, reusable), reused: true };
+    const analysis = await getAnalysis(account.id, documentId, reusable);
+    // The check gave its report: a file dropped again and not kept goes now, as after a run.
+    await purgeIfDone(query, documentId, documentHolder);
+    return { analysis, reused: true };
   }
+  // Before anything is reserved: a check already running is said so, never a payment to make.
+  await assertNotRunning(documentId, request.studio);
   const via = await reserveAudit(query, account.id, now, capsFor(settings, now), documentId, overageBiller());
   try {
     return {

@@ -151,6 +151,17 @@ export function startKey(documentId: string, studio: string, rows: number, input
   return createHash("sha256").update(`${documentId}:${studio}:${rows}:${digest}`).digest("hex");
 }
 
+/** One check of a document per Studio at a time: 409 while one runs. */
+export async function assertNotRunning(documentId: string, studio: StartAnalysis["studio"]): Promise<void> {
+  const [running] = await query(
+    "SELECT id FROM analyses WHERE document_id = $1 AND studio = $2 AND status = 'running'",
+    [documentId, studio],
+  );
+  if (running) {
+    throw refuse(409, "ALREADY_RUNNING", "This check is already running");
+  }
+}
+
 export async function startAnalysis(
   ownerId: string,
   documentId: string,
@@ -201,13 +212,7 @@ export async function startAnalysis(
   ) {
     throw refuse(409, "NOT_KEPT", "This document is not kept: only its report stays");
   }
-  const [running] = await query(
-    "SELECT id FROM analyses WHERE document_id = $1 AND studio = $2 AND status = 'running'",
-    [documentId, request.studio],
-  );
-  if (running) {
-    throw refuse(409, "ALREADY_RUNNING", "This check is already running");
-  }
+  await assertNotRunning(documentId, request.studio);
   // The text is validated first (NO_TEXT, TEXT_TOO_LONG); only then the kind: a kind with no ruleset in force is said so, and the
   // lease's rules are never the fallback for it (ADR-089).
   const inputs = runInputs(request, {
