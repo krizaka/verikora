@@ -15,7 +15,7 @@
     },
     "test": {
       "dependsOn": ["^build"],
-      "passThroughEnv": ["DATABASE_URL", "DATABASE_CA_CERT", "DATABASE_IT"]
+      "passThroughEnv": ["DATABASE_URL", "DATABASE_CA_CERT", "DATABASE_IT", "VITEST_MAX_WORKERS"]
     },
     "dev": {
       "cache": false,
