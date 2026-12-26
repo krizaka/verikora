@@ -18,15 +18,16 @@ import { APP_VERSION, contactHref, pagePath } from "@/lib/site";
  * (`@krizaka/org`), never typed here. « Support » is Krizaka's contact form (kind + product in the link), never an address.
  */
 export function ProductFooter({ locale }: Readonly<{ locale: Locale }>) {
-  return publicBuild ? <PublicFooter locale={locale} /> : <AppFooter locale={locale} />;
+  return publicBuild ? <ExportFooter locale={locale} /> : <AppFooter locale={locale} />;
 }
 
 /**
- * The public export's footer (krizaka-internal#4634): the same SiteFooter, drawn from its data (`content/public-footer.json`):
- * grouped columns of the pages the export holds, then one legal line (the publisher's legal identity), no version. What it is given
+ * The public export's footer (krizaka-internal#4634): the same SiteFooter as every page, drawn from its data
+ * (`content/public-footer.json`): grouped columns of the pages the export holds, then one legal line (the publisher's legal
+ * identity), no version. Not the `PublicFooter` of @krizaka/ui: its links are styled by a sheet only the home loads. What it is given
  * travels in the page to the browser, so it gets the fields it draws and never `org`, which holds every repository (krizaka-internal#8083).
  */
-export function PublicFooter({ locale }: Readonly<{ locale: Locale }>) {
+export function ExportFooter({ locale }: Readonly<{ locale: Locale }>) {
   return (
     <FamilyFooter
       current={BRAND_ID}

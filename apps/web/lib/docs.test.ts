@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import sitemap from "@/app/sitemap";
 import { DocsContent } from "@/components/docs/DocsContent";
-import { ProductFooter, PublicFooter } from "@/components/SiteFooter";
+import { ExportFooter,ProductFooter } from "@/components/SiteFooter";
 
 import { openApiDocument } from "./api-v1/openapi";
 import { DOCS_SECTIONS } from "./docs";
@@ -75,7 +75,7 @@ describe("/docs", () => {
 
   it("is in both footers, the sitemap and llms.txt", () => {
     for (const locale of LOCALES)
-      for (const Footer of [ProductFooter, PublicFooter])
+      for (const Footer of [ProductFooter, ExportFooter])
         expect(renderToStaticMarkup(Footer({ locale }))).toContain(`href="/${locale}/docs"`);
     const urls = sitemap().map((e) => e.url);
     for (const locale of LOCALES) expect(urls).toContain(`${SITE_URL}/${locale}/docs`);
