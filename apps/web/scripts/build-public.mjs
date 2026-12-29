@@ -9,11 +9,13 @@ import { fileURLToPath } from "node:url";
 import {
   PUBLIC_OUT_DIR,
   PUBLIC_ROOT_LOCALE,
+  PUBLIC_ROUTES,
   PUBLIC_SHARED_ENTRIES,
   rootPageFromHome,
   stagedAppFiles,
 } from "../lib/public-build/routes.mjs";
-import { checkNoPricingLinks, checkRoutes } from "./check-public-export.mjs";
+import { checkNoPricingLinks, checkRoutes, checkSharedFiles, checkSharedPicture } from "./check-public-export.mjs";
+import { robotsTxt, sitemapXml } from "../lib/public-build/shared-files.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const STAGE = join(WEB, ".public-build");
@@ -70,7 +72,15 @@ writeFileSync(
   join(OUT, "index.html"),
   rootPageFromHome(readFileSync(join(OUT, PUBLIC_ROOT_LOCALE, "index.html"), "utf8")),
 );
-const problems = [...checkRoutes(OUT), ...checkNoPricingLinks(OUT)];
+// What a crawler reads, from the same list of routes the export holds.
+writeFileSync(join(OUT, "robots.txt"), robotsTxt());
+writeFileSync(join(OUT, "sitemap.xml"), sitemapXml(PUBLIC_ROUTES));
+const problems = [
+  ...checkRoutes(OUT),
+  ...checkNoPricingLinks(OUT),
+  ...checkSharedFiles(OUT),
+  ...checkSharedPicture(OUT),
+];
 if (problems.length) {
   console.error(problems.map((p) => `✗ ${p}`).join("\n"));
   process.exit(1);

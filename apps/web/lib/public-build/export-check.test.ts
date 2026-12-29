@@ -9,6 +9,8 @@ import {
   checkNoCodeAddress,
   checkNoOrgRecord,
   checkNoPricingLinks,
+  checkSharedFiles,
+  checkSharedPicture,
   checkVideoLanguages,
   checkRoutes,
   exportDirOf,
@@ -17,6 +19,7 @@ import {
   routeOf,
 } from "../../scripts/check-public-export.mjs";
 import { PUBLIC_ROUTES, rootPageFromHome } from "./routes.mjs";
+import { robotsTxt, sitemapXml } from "./shared-files.mjs";
 
 /** The export check of the public build (krizaka-internal#4148): a clean export passes; each way out of the list fails. */
 let dir: string;
@@ -26,10 +29,15 @@ const put = (file: string, text = "<html></html>") => {
 };
 const HOME =
   '<html lang="en"><head><link rel="canonical" href="https://www.verikora.com/en"></head><body></body></html>';
+const PICTURE = '<html><head><meta property="og:image" content="https://www.verikora.com/og.png"/></head></html>';
 const cleanExport = () => {
   for (const route of PUBLIC_ROUTES) {
-    put(`${route.slice(1)}/index.html`);
+    put(`${route.slice(1)}/index.html`, PICTURE);
   }
+  put("robots.txt", robotsTxt());
+  put("sitemap.xml", sitemapXml(PUBLIC_ROUTES));
+  put("og.png", "png");
+  put("llms.txt", "# Verikora");
   put("index.html", rootPageFromHome(HOME));
   put("404.html");
   put("_not-found/index.html");
@@ -222,5 +230,31 @@ describe("the root page of the export", () => {
     cleanExport();
     rmSync(join(dir, "index.html"));
     expect(checkRoutes(dir)).toEqual(["missing public route: /"]);
+  });
+});
+
+describe("the files a search engine and a shared link read", () => {
+  it("the export keeps its robots, sitemap, picture and llms.txt", () => {
+    cleanExport();
+    expect(checkSharedFiles(dir)).toEqual([]);
+    for (const file of ["robots.txt", "sitemap.xml", "og.png", "llms.txt"]) {
+      rmSync(join(dir, file));
+      expect(checkSharedFiles(dir)).toContain(`missing file of the export: ${file}`);
+      cleanExport();
+    }
+  });
+
+  it("the sitemap lists every public route in both languages", () => {
+    cleanExport();
+    put("sitemap.xml", sitemapXml(PUBLIC_ROUTES.filter((route) => route !== "/fr/docs")));
+    expect(checkSharedFiles(dir)).toEqual(["sitemap.xml does not list /fr/docs"]);
+    expect(sitemapXml(PUBLIC_ROUTES)).toContain("<loc>https://www.verikora.com/en/privacy</loc>");
+  });
+
+  it("a shared picture must exist", () => {
+    cleanExport();
+    expect(checkSharedPicture(dir)).toEqual([]);
+    rmSync(join(dir, "og.png"));
+    expect(checkSharedPicture(dir)).toContain("og:image is not a file of the export in en/index.html: /og.png");
   });
 });
