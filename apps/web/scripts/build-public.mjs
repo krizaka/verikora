@@ -14,8 +14,8 @@ import {
   rootPageFromHome,
   stagedAppFiles,
 } from "../lib/public-build/routes.mjs";
-import { checkNoPricingLinks, checkRoutes, checkSharedFiles, checkSharedPicture } from "./check-public-export.mjs";
 import { robotsTxt, sitemapXml } from "../lib/public-build/shared-files.mjs";
+import { checkNoPricingLinks, checkRoutes, checkSharedFiles, checkSharedPicture } from "./check-public-export.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const STAGE = join(WEB, ".public-build");
