@@ -28,6 +28,8 @@ export interface CheckRow {
   stage: CheckStage;
   /** The engine's refusal (a code the report tab says), when it refused. */
   refused: string | null;
+  /** The lease was recognised and several territories are offered: the row asks the territory. */
+  askTerritory?: boolean;
   /** When the same file was first stored (a `duplicate` row): the report is never opened before the person chooses. */
   storedAt?: string;
 }
@@ -37,7 +39,7 @@ export type CheckEvent =
   | {
       type: "outcome";
       id: string;
-      outcome: { started: boolean; refused: string | null };
+      outcome: { started: boolean; refused: string | null; askTerritory?: boolean };
       requested: DocumentKind | "auto";
     }
   | { type: "duplicate"; document: { id: string; filename: string; createdAt: string } }
@@ -75,7 +77,12 @@ export function checkRows(rows: readonly CheckRow[], event: CheckEvent): CheckRo
     case "outcome":
       return rows.map((r) =>
         r.id === event.id
-          ? { ...r, stage: stageOf(event.outcome, event.requested), refused: event.outcome.refused }
+          ? {
+              ...r,
+              stage: stageOf(event.outcome, event.requested),
+              refused: event.outcome.refused,
+              ...(event.outcome.askTerritory ? { askTerritory: true } : {}),
+            }
           : r,
       );
     case "picked":

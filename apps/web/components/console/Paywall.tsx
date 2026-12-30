@@ -51,7 +51,7 @@ export function Paywall({ reason }: Readonly<{ reason: "PAYWALL" | "FAIR_USE" }>
   const figures = info.data ? paywallFigures(info.data.prices as SoldPrice[], locale) : null;
   return (
     <Alert tone="info" title={say("paywall.title")}>
-      <p>{say("paywall.text")}</p>
+      <p>{say("errors.PAYWALL")}</p>
       {info.data?.paymentsOn && info.data.couponsOn ? (
         <div className="mt-3">
           <PromoCode kind="document" onCode={setCode} onRedeemed={() => globalThis.location.reload()} />

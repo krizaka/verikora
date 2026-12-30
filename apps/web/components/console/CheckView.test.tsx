@@ -17,6 +17,7 @@ import fr from "@/messages/fr.json";
 
 import { CheckQueue, CheckView, FlowSteps, KindQuestion } from "./CheckView";
 import { formatDate } from "./format";
+import { ACCEPTED_FORMATS } from "./upload";
 
 const pushed = vi.hoisted(() => vi.fn());
 const sent = vi.hoisted(() => vi.fn());
@@ -380,11 +381,12 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
       disconnect() {}
     } as never;
   });
+  /** Names the kind; a lease Verikora recognised already asks its territory instead (krizaka-internal#8477): Québec is answered. */
   const answer = async (kind: "lease" | "invoice") => {
     await shown("check-kind-question");
-    const card = [...at("check-kind-question")!.querySelectorAll<HTMLElement>('[role="radio"]')].find((radio) =>
-      radio.closest("label, div")?.textContent?.includes(fr.console.kinds[kind]),
-    );
+    const cards = [...at("check-kind-question")!.querySelectorAll<HTMLElement>('[role="radio"]')];
+    const wanted = at("territory-choice") ? fr.console.settings.profile.territories.QC : fr.console.kinds[kind];
+    const card = cards.find((radio) => radio.closest("label, div")?.textContent?.includes(wanted));
     await act(async () => card!.click());
   };
 
@@ -636,4 +638,61 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
     await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[`${REPORT}?refused=PAYWALL`]]));
     expect(starts).toHaveLength(1);
   });
+});
+
+describe("the check screens say what the product does (krizaka-internal#8477)", () => {
+  const LOCALES = ["fr", "en"] as const;
+  const subscription = /abonnement|subscription|\bPro\b/i;
+
+  for (const locale of LOCALES) {
+    const m = MESSAGES[locale].console;
+
+    it(`the free dossiers used: the row and the payment panel say the same, and no subscription is offered (${locale})`, () => {
+      expect(m.errors.PAYWALL).not.toMatch(subscription);
+      expect(m.paywall.notice).not.toMatch(subscription);
+      expect(m.paywall).not.toHaveProperty("text");
+      const row = { id: "b", filename: "b.pdf", stage: "refused", refused: "PAYWALL" } as never;
+      expect(readable(wrap(<CheckQueue rows={[row]} onPick={() => {}} />, locale))).toContain(
+        m.check.stages.refused.replace("{reason}", m.errors.PAYWALL),
+      );
+    });
+
+    it(`a recognised lease with several territories asks the territory, and never says it was not recognised (${locale})`, () => {
+      const html = wrap(
+        <KindQuestion filename="bail.pdf" onPick={() => {}} territories={["QC", "FR"]} onPickTerritory={() => {}} />,
+        locale,
+      );
+      const text = readable(html);
+      expect(text).toContain(m.library.territoryAsk.replace("{name}", "bail.pdf"));
+      expect(text).toContain(m.settings.profile.territories.QC);
+      expect(text).toContain(m.settings.profile.territories.FR);
+      expect(text).not.toContain(m.library.kindUnsure.split("{name}")[0]!.trim());
+      expect(html).not.toContain('data-testid="kind-choice"');
+    });
+
+    it(`a row asking the territory of a recognised lease shows that question, not « Quel document ? » (${locale})`, () => {
+      const row = { id: "a", filename: "bail.pdf", stage: "asking", refused: null, askTerritory: true } as never;
+      const text = readable(wrap(<CheckQueue rows={[row]} onPick={() => {}} territories={["QC", "FR"]} />, locale));
+      expect(text).toContain(m.library.territoryAsk.replace("{name}", "bail.pdf"));
+      expect(text).not.toContain(m.library.kindPick);
+    });
+
+    it(`a sent file's mark does not say it is kept (${locale})`, () => {
+      expect(m.upload.done).toBe(locale === "fr" ? "Envoyé" : "Sent");
+    });
+
+    it(`the refusals name every format the drop zone accepts, from its one list (${locale})`, () => {
+      for (const format of ACCEPTED_FORMATS) {
+        expect(m.library.refusedType.toLowerCase()).toContain(format.name.toLowerCase());
+        expect(m.errors.UNSUPPORTED_TYPE.toLowerCase()).toContain(format.name.toLowerCase());
+      }
+    });
+
+    it(`the check page says several files are possible, and its way back is the menu's entry (${locale})`, () => {
+      const html = render(locale);
+      expect(m.library.checkLead).not.toMatch(/one file at a time|un fichier à la fois/i);
+      expect(readable(html)).toContain(m.library.checkLead);
+      expect(readable(html)).toContain(`← ${m.sections.library}`);
+    });
+  }
 });
