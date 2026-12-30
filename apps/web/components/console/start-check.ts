@@ -18,6 +18,8 @@ import { refusalCode } from "./upload";
 export interface StartOutcome {
   started: boolean;
   refused: string | null;
+  /** A lease was recognised and several territories are offered: the page asks the territory (its law is not guessed). */
+  askTerritory?: boolean;
 }
 
 type Fetcher = typeof krizakaFetch;
@@ -59,14 +61,17 @@ export async function startIfSure(
   offered: readonly string[] | null = null,
 ): Promise<StartOutcome> {
   let start = null;
+  let askTerritory = false;
   try {
     const document = await readDocument(id, fetcher);
-    start = afterUpload({
+    const plan = afterUpload({
       requested,
       insight: document.insight?.understanding ?? null,
       jurisdictions,
       asOf: localDay(now, LAW_TIME_ZONE),
-    }).start;
+    });
+    start = plan.start;
+    askTerritory = plan.askTerritory === true;
   } catch (error) {
     // A text that could not be read says why; otherwise nothing is sure: the report tab asks for the kind itself.
     if (error instanceof ExtractionNotReady && error.reason) return { started: false, refused: error.reason };
@@ -74,7 +79,7 @@ export async function startIfSure(
     if (requested !== "auto")
       start = afterUpload({ requested, insight: null, jurisdictions, asOf: localDay(now, LAW_TIME_ZONE) }).start;
   }
-  if (!start) return { started: false, refused: null };
+  if (!start) return { started: false, refused: null, ...(askTerritory ? { askTerritory } : {}) };
   // A check the account is not offered is never launched (it can only fail): the report tab says which roles offer it.
   const ruleset = "ruleset" in start ? start.ruleset : undefined;
   if (offered && ruleset && !offered.map(rulesetId).includes(rulesetId(ruleset))) {

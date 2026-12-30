@@ -1,8 +1,29 @@
 import type { DocumentKind, DocumentSummary } from "@verikora/core";
 
-/** What the drop zones offer: PDF, office text and photos. A HEIC is named by extension too (a browser often gives it no type). */
-export const ACCEPT =
-  "application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,image/png,image/jpeg,image/heic,image/heif,image/webp,.pdf,.txt,.docx,.odt,.png,.jpg,.jpeg,.heic,.heif,.webp";
+/**
+ * The one list of what the drop zones accept: PDF, office text and photos. `name` is how the refusal sentences say it
+ * (`library.refusedType`, `errors.UNSUPPORTED_TYPE`; a test holds them to this list). A HEIC is named by extension too
+ * (a browser often gives it no type).
+ */
+export const ACCEPTED_FORMATS = [
+  { name: "PDF", mimes: ["application/pdf"], extensions: [".pdf"] },
+  { name: "TXT", mimes: ["text/plain"], extensions: [".txt"] },
+  {
+    name: "DOCX",
+    mimes: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+    extensions: [".docx"],
+  },
+  { name: "ODT", mimes: ["application/vnd.oasis.opendocument.text"], extensions: [".odt"] },
+  { name: "PNG", mimes: ["image/png"], extensions: [".png"] },
+  { name: "JPEG", mimes: ["image/jpeg"], extensions: [".jpg", ".jpeg"] },
+  { name: "HEIC", mimes: ["image/heic", "image/heif"], extensions: [".heic", ".heif"] },
+  { name: "WebP", mimes: ["image/webp"], extensions: [".webp"] },
+] as const;
+
+export const ACCEPT = [
+  ...ACCEPTED_FORMATS.flatMap((format) => format.mimes),
+  ...ACCEPTED_FORMATS.flatMap((format) => format.extensions),
+].join(",");
 /** The same, as the rules `DropOverlay` takes. */
 export const ACCEPT_RULES: readonly string[] = ACCEPT.split(",");
 
