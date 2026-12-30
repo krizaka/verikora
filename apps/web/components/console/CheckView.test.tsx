@@ -7,7 +7,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CheckPage from "@/app/[locale]/(app)/app/check/page";
-
 import { catalogueOf } from "@/lib/check-catalogue";
 import { storedDocument } from "@/lib/fixtures/stored-document";
 import { SEED_FLOWS } from "@/lib/flows-seed";
