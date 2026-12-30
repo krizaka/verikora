@@ -26,7 +26,7 @@ const summary = z.object({
 });
 const redirect = z.object({ url: z.string().url() });
 
-/** The second audit: pay for this document or subscribe — at the catalogue's prices. Without payment configured it says so — no button that leads nowhere. */
+/** The second audit: pay for this document — at the catalogue's prices. Without payment configured it says so — no button that leads nowhere. */
 export function Paywall({ reason }: Readonly<{ reason: "PAYWALL" | "FAIR_USE" }>) {
   const { say, locale } = useSay();
   const [problem, setProblem] = useState<string | null>(null);
@@ -51,7 +51,7 @@ export function Paywall({ reason }: Readonly<{ reason: "PAYWALL" | "FAIR_USE" }>
   const figures = info.data ? paywallFigures(info.data.prices as SoldPrice[], locale) : null;
   return (
     <Alert tone="info" title={say("paywall.title")}>
-      <p>{say("paywall.text")}</p>
+      <p>{say("errors.PAYWALL")}</p>
       {info.data?.paymentsOn && info.data.couponsOn ? (
         <div className="mt-3">
           <PromoCode kind="document" onCode={setCode} onRedeemed={() => globalThis.location.reload()} />

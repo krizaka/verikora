@@ -34,6 +34,8 @@ export interface CheckPlan {
   mismatch: { declared: DocumentKind; detected: CheckKind } | null;
   /** No ruleset is in force for the kind: said plainly (« pas encore vérifié contre la loi »), never judged as a lease. */
   unsupported: boolean;
+  /** The kind is a lease and several territories are offered: the person is asked the territory, never « not recognised ». */
+  askTerritory?: true;
 }
 
 /**
@@ -64,7 +66,7 @@ export function planCheck({
   }
   // A lease's rules are its jurisdiction's: established only when the person is offered one; several, and the report tab asks.
   if (kind === "lease" && jurisdictions.length !== 1) {
-    return { start: null, confirm: true, tab, mismatch: null, unsupported: false };
+    return { start: null, confirm: true, tab, mismatch: null, unsupported: false, askTerritory: true };
   }
   const start = rulesFor(kind, jurisdictions[0], asOf);
   return start
