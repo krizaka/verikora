@@ -114,7 +114,14 @@ describe.runIf(enabled)("pre-flight: reuse and metrics", () => {
     expect(await findReusableAnalysis(query, { ...base, reuseDays: 0 })).toBeNull();
     // The Studio version in force is the newest run's: keep it this one while the run under test ages.
     await run(await document(o, `w2-${o}`), "1.2.0", { jurisdiction: "FR" });
-    await query("UPDATE analyses SET created_at = now() - interval '40 days' WHERE id = $1", [id]);
+    // A run made for its own day 40 days ago carries that day as `asOf` (the day of its `created_at` in the law's time zone).
+    await query(
+      `UPDATE analyses
+          SET created_at = now() - interval '40 days',
+              inputs = jsonb_set(inputs, '{asOf}', to_jsonb(to_char((now() - interval '40 days') AT TIME ZONE $2, 'YYYY-MM-DD')))
+        WHERE id = $1`,
+      [id, LAW_TIME_ZONE],
+    );
     expect(await findReusableAnalysis(query, { ...base, reuseDays: 30 })).toBeNull();
     expect(await findReusableAnalysis(query, { ...base, reuseDays: 60 })).toBe(id);
   });
