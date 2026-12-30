@@ -73,8 +73,12 @@ export const REUSE_RULE = {
  * A deleted document takes its analyses with it (ON DELETE CASCADE): a purged document is never reused.
  */
 function asOfCondition(studio: string, asOf: string | null): string {
-  if (studio !== COMPLIANCE_STUDIO) return "";
-  if (asOf) return "AND a.inputs->>'asOf' = $10";
+  if (studio !== COMPLIANCE_STUDIO) {
+    return "";
+  }
+  if (asOf) {
+    return "AND a.inputs->>'asOf' = $10";
+  }
   return "AND a.inputs->>'asOf' = to_char(a.created_at AT TIME ZONE $10, 'YYYY-MM-DD')";
 }
 
