@@ -17,6 +17,7 @@ import fr from "@/messages/fr.json";
 
 import { CheckQueue, CheckView, FlowSteps, KindQuestion } from "./CheckView";
 import { formatDate } from "./format";
+import { Paywall } from "./Paywall";
 import { ACCEPTED_FORMATS } from "./upload";
 
 const pushed = vi.hoisted(() => vi.fn());
@@ -453,7 +454,8 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
     recognised = "lease";
     await open();
     await drop({ kind: "lease", duplicate: false });
-    await shown("check-kind-question");
+    await shown("territory-choice");
+    expect(at("kind-choice"), "the kind is known: the territory is asked, not « Quel document ? »").toBeNull();
     expect(starts, "it may be a lease of another country").toEqual([]);
     expect(pushed).not.toHaveBeenCalled();
     await answer("lease");
@@ -651,6 +653,9 @@ describe("the check screens say what the product does (krizaka-internal#8477)", 
       expect(m.errors.PAYWALL).not.toMatch(subscription);
       expect(m.paywall.notice).not.toMatch(subscription);
       expect(m.paywall).not.toHaveProperty("text");
+      const panel = readable(wrap(<Paywall reason="PAYWALL" />, locale));
+      expect(panel).toContain(m.errors.PAYWALL);
+      expect(panel).not.toMatch(subscription);
       const row = { id: "b", filename: "b.pdf", stage: "refused", refused: "PAYWALL" } as never;
       expect(readable(wrap(<CheckQueue rows={[row]} onPick={() => {}} />, locale))).toContain(
         m.check.stages.refused.replace("{reason}", m.errors.PAYWALL),
@@ -684,6 +689,7 @@ describe("the check screens say what the product does (krizaka-internal#8477)", 
     it(`the refusals name every format the drop zone accepts, from its one list (${locale})`, () => {
       for (const format of ACCEPTED_FORMATS) {
         expect(m.library.refusedType.toLowerCase()).toContain(format.name.toLowerCase());
+        expect(m.library.hint.toLowerCase()).toContain(format.name.toLowerCase());
         expect(m.errors.UNSUPPORTED_TYPE.toLowerCase()).toContain(format.name.toLowerCase());
       }
     });

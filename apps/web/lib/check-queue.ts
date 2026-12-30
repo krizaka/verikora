@@ -81,7 +81,7 @@ export function checkRows(rows: readonly CheckRow[], event: CheckEvent): CheckRo
               ...r,
               stage: stageOf(event.outcome, event.requested),
               refused: event.outcome.refused,
-              ...(event.outcome.askTerritory ? { askTerritory: true } : {}),
+              askTerritory: event.outcome.askTerritory === true,
             }
           : r,
       );

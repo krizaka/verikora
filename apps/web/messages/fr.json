@@ -317,7 +317,7 @@
       "dropTitle": "Déposez vos documents ici",
       "browse": "Choisir des fichiers",
       "inputLabel": "Choisir les fichiers à vérifier",
-      "hint": "PDF, Word (.docx), OpenDocument (.odt), texte ou photo (PNG, JPEG, HEIC), jusqu'à 10 Mo chacun. Un bail, un contrat, une facture.",
+      "hint": "PDF, Word (.docx), OpenDocument (.odt), texte (.txt) ou photo (PNG, JPEG, HEIC, WebP), jusqu'à 10 Mo chacun. Un bail, un contrat, une facture.",
       "refusedSize": "{name} : plus de 10 Mo",
       "refusedType": "{name} : formats acceptés : PDF, Word (DOCX), OpenDocument (ODT), texte (TXT) ou photo (PNG, JPEG, HEIC, WebP)",
       "refusedCount": "{name} : trop de fichiers à la fois",

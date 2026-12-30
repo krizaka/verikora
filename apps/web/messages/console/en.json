@@ -317,7 +317,7 @@
       "dropTitle": "Drop your documents here",
       "browse": "Choose files",
       "inputLabel": "Choose files to check",
-      "hint": "PDF, Word (.docx), OpenDocument (.odt), text or photo (PNG, JPEG, HEIC), up to 10 MB each. A lease, a contract, an invoice.",
+      "hint": "PDF, Word (.docx), OpenDocument (.odt), text (.txt) or photo (PNG, JPEG, HEIC, WebP), up to 10 MB each. A lease, a contract, an invoice.",
       "refusedSize": "{name}: larger than 10 MB",
       "refusedType": "{name}: accepted formats: PDF, Word (DOCX), OpenDocument (ODT), text (TXT) or photo (PNG, JPEG, HEIC, WebP)",
       "refusedCount": "{name}: too many files at once",

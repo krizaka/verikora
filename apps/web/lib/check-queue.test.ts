@@ -52,6 +52,23 @@ describe("the queue's rows", () => {
     rows = checkRows(rows, { type: "picked", id: "b" });
     expect(rows.find((r) => r.id === "b")?.stage).toBe("starting");
   });
+  it("a recognised lease with several territories carries its territory question to the row, and a later outcome clears it", () => {
+    const landed = checkRows([], { type: "landed", document: doc("a") });
+    const asked = checkRows(landed, {
+      type: "outcome",
+      id: "a",
+      outcome: { started: false, refused: null, askTerritory: true },
+      requested: "auto",
+    });
+    expect(asked[0]).toMatchObject({ stage: "asking", askTerritory: true });
+    const later = checkRows(asked, {
+      type: "outcome",
+      id: "a",
+      outcome: { started: false, refused: null },
+      requested: "auto",
+    });
+    expect(later[0]?.askTerritory).toBe(false);
+  });
   it("a kind named in the address that did not start goes to the report tab, which confirms it (never asked twice)", () => {
     const rows = checkRows(checkRows([], { type: "landed", document: doc("a") }), {
       type: "outcome",
