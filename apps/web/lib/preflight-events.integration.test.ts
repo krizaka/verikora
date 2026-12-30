@@ -103,7 +103,7 @@ describe.runIf(enabled)("pre-flight: reuse and metrics", () => {
     const base = {
       ownerId: o,
       documentId: d,
-      studio: "compliance-check",
+      studio: "compliance-check" as const,
       jurisdiction: "QC",
       ruleset: null,
       expectedIssuer: null,
