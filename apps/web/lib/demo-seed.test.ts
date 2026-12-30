@@ -93,16 +93,18 @@ describe("the demo seed", () => {
 
   it("the demo data holds no dossier and no verdict in a file name", async () => {
     const statements: { sql: string; values: unknown[] }[] = [];
+    const answers: [RegExp, (values: unknown[]) => unknown[]][] = [
+      [/INSERT INTO accounts/, () => [{ id: "owner", locale: "fr", name: "Éric" }]],
+      [/FROM libraries/, () => [{ id: "library" }]],
+      [/INSERT INTO collections/, () => [{ id: "collection" }]],
+      [/INSERT INTO documents/, (values) => [{ id: values[0] }]],
+      [/SELECT id FROM documents/, () => [{ id: "stored" }]],
+      [/count\(\*\)/, () => [{ n: 0 }]],
+      [/INSERT INTO screenings/, () => [{ id: "file" }]],
+    ];
     const q = async (sql: string, values: unknown[] = []) => {
       statements.push({ sql, values });
-      if (/INSERT INTO accounts/.test(sql)) return [{ id: "owner", locale: "fr", name: "Éric" }];
-      if (/FROM libraries/.test(sql)) return [{ id: "library" }];
-      if (/INSERT INTO collections/.test(sql)) return [{ id: "collection" }];
-      if (/INSERT INTO documents/.test(sql)) return [{ id: values[0] }];
-      if (/SELECT id FROM documents/.test(sql)) return [{ id: "stored" }];
-      if (/count\(\*\)/.test(sql)) return [{ n: 0 }];
-      if (/INSERT INTO screenings/.test(sql)) return [{ id: "file" }];
-      return [];
+      return answers.find(([pattern]) => pattern.test(sql))?.[1](values) ?? [];
     };
     for (const persona of Object.keys(PERSONAS)) {
       statements.length = 0;
