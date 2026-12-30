@@ -29,7 +29,14 @@ const SIDE_LANDLORD = "landlord";
 
 /** The persona's name comes from the cast; this file adds what the cast does not hold: the collections and documents. */
 export const PERSONAS = {
-  [CAST_MEMBER.id]: { ...PERSONA_ERIC, key: CAST_MEMBER.id, name: CAST_MEMBER.displayName, perspective: SIDE_LANDLORD },
+  // No applicant file (« dossier »): that part stays hidden until a lawyer has read it (decision of 2026-12-23), so no recording shows it.
+  [CAST_MEMBER.id]: {
+    ...PERSONA_ERIC,
+    key: CAST_MEMBER.id,
+    name: CAST_MEMBER.displayName,
+    perspective: SIDE_LANDLORD,
+    applicantFile: false,
+  },
   // The landlord demo (verikora#4785): a member, never an administrator, with one sample lease and no applicant file. Not part of the cast.
   [PERSONA_DEMO_LANDLORD.key]: {
     ...PERSONA_DEMO_LANDLORD,
@@ -90,6 +97,12 @@ async function seedOwnerFile(q, owner, persona, seed) {
     );
   }
 }
+
+/** A title as a person would name the file: the verdict in a trailing « (…) » is not on the label (a recording must not give the answer away). */
+export const neutralTitle = (title) =>
+  title.replace(/\s*\([^)]*\)\s*$/, "").replace(/ — total inexact$/, " — entretien");
+/** A file name without the verdict the catalogue's id carries after the number (`paie-villeray-2-totaux-faux.pdf` → `paie-villeray-2.pdf`). */
+export const neutralFilename = (filename) => filename.replace(/^(.+-\d+)-[a-z-]+(\.pdf)$/, "$1$2");
 
 /** The seed works on dev and local only: anything that says it is production is refused, and so is a value it does not know. */
 export function assertNotProduction(env) {
@@ -293,8 +306,8 @@ async function seedInTransaction(
         [
           docId,
           owner,
-          doc.title,
-          doc.filename,
+          neutralTitle(doc.title),
+          neutralFilename(doc.filename),
           doc.kind,
           doc.bytes.length,
           doc.sha256,

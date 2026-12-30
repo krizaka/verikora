@@ -91,6 +91,39 @@ describe("the demo seed", () => {
     expect(needsAttention(finding("BLOCKING", "PASS"))).toBe(false);
   });
 
+  it("the demo data holds no dossier and no verdict in a file name", async () => {
+    const statements: { sql: string; values: unknown[] }[] = [];
+    const q = async (sql: string, values: unknown[] = []) => {
+      statements.push({ sql, values });
+      if (/INSERT INTO accounts/.test(sql)) return [{ id: "owner", locale: "fr", name: "Éric" }];
+      if (/FROM libraries/.test(sql)) return [{ id: "library" }];
+      if (/INSERT INTO collections/.test(sql)) return [{ id: "collection" }];
+      if (/INSERT INTO documents/.test(sql)) return [{ id: values[0] }];
+      if (/SELECT id FROM documents/.test(sql)) return [{ id: "stored" }];
+      if (/count\(\*\)/.test(sql)) return [{ n: 0 }];
+      if (/INSERT INTO screenings/.test(sql)) return [{ id: "file" }];
+      return [];
+    };
+    for (const persona of Object.keys(PERSONAS)) {
+      statements.length = 0;
+      await seedPersona(q, { persona, email: `${persona}@demo.verikora.test`, messagesByLocale: { fr, en } });
+      // No applicant file (« dossier »), so no owner link either.
+      expect(
+        statements.filter((s) => /INSERT INTO (screenings|file_report_shares)/.test(s.sql)),
+        persona,
+      ).toEqual([]);
+      const documents = statements.filter((s) => /INSERT INTO documents/.test(s.sql));
+      expect(documents.length, persona).toBeGreaterThan(0);
+      const verdict = /conforme|faux|inexact|expir|sans-avis|avis du tal|ill[ée]gal|modifi|compliant|wrong|invalid/i;
+      for (const d of documents) {
+        // values: [id, owner, title, filename, …]
+        expect(d.values[2] as string, "title").not.toMatch(verdict);
+        expect(d.values[3] as string, "filename").not.toMatch(verdict);
+      }
+      expect(new Set(documents.map((d) => d.values[3])).size, "file names stay distinct").toBe(documents.length);
+    }
+  });
+
   it("stamps every document and report from the injected clock, one minute apart, never from the database's own clock (#641)", async () => {
     const now = new Date("2026-10-30T12:00:00Z");
     const stamps: { sql: string; values: unknown[] }[] = [];
