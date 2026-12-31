@@ -41,37 +41,39 @@ function rerun(source: HomeExampleSource, change: (report: ComplianceReport) => 
 }
 
 describe("what the home shows of the recorded runs (krizaka-internal#8652)", () => {
-  it.each(LOCALES)("each tab shows its recorded run (%s)", (locale) => {
-    const { examples } = homeReading(locale);
-    expect(examples.map((e) => e.id)).toEqual(["contract", "invoice", "lease"]);
-    for (const [i, example] of examples.entries()) {
-      const { proof, report } = recorded(HOME_EXAMPLES[i]!);
-      const text = flat(proof.document.text);
-      const failed = report.findings.filter((f) => f.verdict === "FAIL");
-      const shown = failed.length > 0 ? failed : report.findings.filter((f) => f.verdict === "PASS");
-      expect(example.recordedAt).toBe(proof.recordedAt);
-      expect(example.count).toBe(shown.length);
-      expect(example.total).toBe(report.findings.length);
-      expect(example.respected).toBe(failed.length === 0);
-      expect(example.findings).toHaveLength(Math.min(3, shown.length));
-      expect(example.rest).toBe(shown.length - example.findings.length);
-      for (const line of [example.title, ...example.lines]) {
-        expect(text).toContain(line);
-      }
-      for (const finding of example.findings) {
-        const source = shown.find((f) => f.ruleId === finding.id);
-        expect(source).toBeDefined();
-        expect(finding.quote).toBe(source?.evidenceSpan?.quote ? flat(source.evidenceSpan.quote) : null);
-        expect(source?.citation).toContain(finding.reference);
-        if (finding.quote) {
-          expect(example.lines.some((line) => line.includes(finding.quote!))).toBe(true);
+  it("each tab shows its recorded run", () => {
+    for (const locale of LOCALES) {
+      const { examples } = homeReading(locale);
+      expect(examples.map((e) => e.id)).toEqual(["contract", "invoice", "lease"]);
+      for (const [i, example] of examples.entries()) {
+        const { proof, report } = recorded(HOME_EXAMPLES[i]!);
+        const text = flat(proof.document.text);
+        const failed = report.findings.filter((f) => f.verdict === "FAIL");
+        const shown = failed.length > 0 ? failed : report.findings.filter((f) => f.verdict === "PASS");
+        expect(example.recordedAt).toBe(proof.recordedAt);
+        expect(example.count).toBe(shown.length);
+        expect(example.total).toBe(report.findings.length);
+        expect(example.respected).toBe(failed.length === 0);
+        expect(example.findings).toHaveLength(Math.min(3, shown.length));
+        expect(example.rest).toBe(shown.length - example.findings.length);
+        for (const line of [example.title, ...example.lines]) {
+          expect(text).toContain(line);
+        }
+        for (const finding of example.findings) {
+          const source = shown.find((f) => f.ruleId === finding.id);
+          expect(source).toBeDefined();
+          expect(finding.quote).toBe(source?.evidenceSpan?.quote ? flat(source.evidenceSpan.quote) : null);
+          expect(source?.citation).toContain(finding.reference);
+          if (finding.quote) {
+            expect(example.lines.some((line) => line.includes(finding.quote!))).toBe(true);
+          }
         }
       }
+      // The title's last word follows the tab: one signs a contract and a lease, one pays an invoice.
+      const words = { fr, en }[locale].publicHome.examples;
+      expect(words.contract.word).toBe(words.lease.word);
+      expect(words.invoice.word).not.toBe(words.contract.word);
     }
-    // The title's last word follows the tab: one signs a contract and a lease, one pays an invoice.
-    const words = { fr, en }[locale].publicHome.examples;
-    expect(words.contract.word).toBe(words.lease.word);
-    expect(words.invoice.word).not.toBe(words.contract.word);
   });
 
   it("the counts come from the recorded runs", () => {
