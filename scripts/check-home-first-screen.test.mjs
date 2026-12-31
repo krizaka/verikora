@@ -50,7 +50,9 @@ describe("the home's first screen (krizaka-internal#8082)", () => {
     }
   });
   it("measures the hero's own parts, the state and the figure by the ids the home has", () => {
-    const home = readFileSync(new URL("../apps/web/components/home/PublicHome.tsx", import.meta.url), "utf8");
+    const home = ["HomeOpening.tsx", "PublicHome.tsx"]
+      .map((file) => readFileSync(new URL(`../apps/web/components/home/${file}`, import.meta.url), "utf8"))
+      .join("\n");
     assert.ok(MEASURE.includes("#proof mark") && home.includes('id="proof"'));
     assert.ok(MEASURE.includes("hero-status") && home.includes('data-testid="hero-status"'));
   });

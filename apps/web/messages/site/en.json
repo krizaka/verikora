@@ -2,14 +2,14 @@
   "meta": {
     "siteName": "Verikora",
     "titleTemplate": "{title} · Verikora",
-    "description": "For residential property managers in Québec. Before signing, Verikora shows the lease clause or item to review, with its article."
+    "description": "For freelancers and small businesses in Québec. Before you sign or pay, Verikora shows the sentence to look at again in a contract, an invoice or a lease, with its article."
   },
   "chrome": {
     "brandHome": "Verikora, home",
     "skip": "Skip to content",
     "navLabel": "Main",
     "nav": {
-      "bail": "Sample lease",
+      "limites": "Its limits",
       "documents": "Your documents"
     },
     "signIn": "Sign in",
@@ -44,7 +44,7 @@
     }
   },
   "landing": {
-    "title": "Have the lease read before signing",
+    "title": "Before you sign",
     "status": {
       "label": "Status",
       "development": "In development. Access is by invitation; sign-up will open when our goal is reached."
@@ -57,46 +57,82 @@
   "publicHome": {
     "contact": "Contact us",
     "hero": {
-      "title1": "Have the lease read.",
-      "title2": "See the clause to review.",
-      "lead": "For residential property managers in Québec. Before signing, each finding names its rule and its article.",
-      "figure": "A clause of a fictional lease and the finding the reading returned",
-      "caption": "Fictional lease. The finding is the one returned by the reading recorded on {date}, on the development version."
-    },
-    "pair": {
-      "given": "Given",
-      "received": "Received",
-      "document": "Fictional lease, excerpt",
-      "absent": "No passage to quote: the item is not in the lease.",
-      "languageNote": "The sample lease is in French, and so is the explanation of each finding.",
-      "lawyer": "Rule written from the law, awaiting a lawyer’s review."
+      "title": "Before you",
+      "lead": "Verikora reads your contract, your invoice or your lease, and shows you the sentence to look at again.",
+      "audience": "For freelancers and small businesses in Québec."
     },
     "example": {
-      "title": "It also flags what is missing.",
-      "lead": "On this fictional lease, the reading flags {failed} requirements not met: {absent} on mandatory items that are missing, {quoted} on a clause of the text.",
-      "picker": "Findings of the reading",
-      "withQuote": "Clause quoted",
-      "withoutQuote": "Item missing",
-      "caption": "Reading recorded on {date} on a fictional lease, development version. Articles are cited by number, without the dated text of the law."
+      "label": "Three fictional documents and what the reading returned",
+      "given": "Given",
+      "received": "Received",
+      "respected": "Nothing to review",
+      "toReview": "{count} to review",
+      "met": {
+        "one": "{count} met",
+        "other": "{count} met"
+      },
+      "count": "out of {total} rules",
+      "more": {
+        "one": "And {count} other in the report.",
+        "other": "And {count} others in the report."
+      },
+      "unsigned": "Signature: none in the text"
     },
+    "examples": {
+      "contract": {
+        "tab": "Contract",
+        "word": "sign.",
+        "detail": "Fictional service contract, excerpt",
+        "caption": "Example. Fictional contract. Reading recorded on {date}, development version."
+      },
+      "invoice": {
+        "tab": "Invoice",
+        "word": "pay.",
+        "detail": "Fictional invoice, excerpt",
+        "caption": "Example. Fictional invoice, in French and English. Reading recorded on {date}, development version."
+      },
+      "lease": {
+        "tab": "Lease",
+        "word": "sign.",
+        "detail": "Fictional lease, excerpt",
+        "caption": "Example. Fictional lease, in French; Verikora explains in English. Reading recorded on {date}, development version."
+      }
+    },
+    "limits": {
+      "title": "It says what it does not check.",
+      "checks": "It checks",
+      "checksNot": "It does not check",
+      "contract": {
+        "label": "rules for a service contract",
+        "does": "Late-payment interest, the assignment of copyright and the signature.",
+        "doesNot": "The Québec Civil Code: ending the contract, penalties, non-competition."
+      },
+      "invoice": {
+        "label": "rules for an invoice",
+        "does": "The date, the total, the taxes, the payment terms and the format of the GST and QST numbers.",
+        "doesNot": "That the amounts are right, or that these numbers really exist."
+      },
+      "lease": {
+        "label": "rules for a residential lease",
+        "does": "Mandatory items and clauses with no effect, such as a security deposit.",
+        "doesNot": "Special clauses (pets, parking, upkeep), or that both sides signed."
+      },
+      "unreviewed": "No professional has reviewed our rules yet."
+    },
+    "legalAdvice": "Verikora replaces neither a lawyer nor an accountant.",
     "documents": {
-      "title": "Your leases stay on your devices.",
-      "lead": "Only what a check needs is sent. By default it is erased once the check has run: only the report stays.",
-      "web": "Web",
-      "web1": "Choose the check, drop the lease as a PDF, a Word file or a photo: the reading starts.",
-      "web2": "The rules applied are Québec’s rules in force today. A lease already checked can be checked again at another date.",
-      "report": "The report",
-      "report1": "You give access to the report to an e-mail address, for a set time or until you take it back.",
-      "mac": "macOS",
-      "mac1": "Check one document or a whole folder. The signed report is saved beside the file.",
-      "mac2": "A folder is watched only if you ask for it. What is already in it is not sent.",
-      "phone": "Phone",
-      "phone1": "Photograph or scan a document, have it checked, find its result.",
-      "note": "Mac and phone apps in development: they are not distributed yet."
+      "title": "The report stays.",
+      "report": {
+        "title": "The report stays",
+        "text": "You find it again whenever you want."
+      },
+      "access": {
+        "title": "An access you take back",
+        "text": "You open it to an e-mail address, then you close it."
+      }
     },
-    "legalAdvice": "Verikora does not replace a lawyer’s legal advice.",
     "closing": {
-      "title": "What do you reread by hand before every signing?"
+      "title": "What do you reread by hand before you sign?"
     }
   }
 }

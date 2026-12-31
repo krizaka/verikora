@@ -1,3 +1,4 @@
+import "@krizaka/ui/beta.css";
 import "@krizaka/ui/product-page.css";
 
 import type { Metadata } from "next";
@@ -14,8 +15,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 /**
- * The home (krizaka-internal#8082): the bar, the validated page (`PublicHome`), the footer. It holds no words: they come from the
- * catalogue (`publicHome`) and the recorded run. Static. `product-page.css` dresses the library's `FindingCard`.
+ * The home (krizaka-internal#8652): the bar, the validated page (`PublicHome`), the footer. It holds no words: they come from the
+ * catalogue (`publicHome`) and the recorded runs. Static. `beta.css` and `product-page.css` dress
+ * the library's `GivenReceived` and the finding cards in it.
  */
 export default async function Home({ params }: Readonly<{ params: Promise<{ locale: string }> }>) {
   const locale = asLocale((await params).locale);
