@@ -121,11 +121,7 @@
     },
     "legalAdvice": "Verikora replaces neither a lawyer nor an accountant.",
     "documents": {
-      "title": "The document is erased. The report stays.",
-      "erased": {
-        "title": "Erased after the check",
-        "text": "That is the default setting."
-      },
+      "title": "The report stays.",
       "report": {
         "title": "The report stays",
         "text": "You find it again whenever you want."

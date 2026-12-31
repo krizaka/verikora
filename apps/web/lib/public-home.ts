@@ -8,7 +8,7 @@ import { getDictionary, type Locale } from "./i18n";
 import { ruleTitle } from "./rule-text";
 
 type Verdict = (typeof VERDICTS)[number];
-const TO_REVIEW: readonly Verdict[] = ["FAIL", "INSUFFICIENT_EVIDENCE"];
+const TO_REVIEW: readonly string[] = ["FAIL", "INSUFFICIENT_EVIDENCE"];
 const MET: Verdict = "PASS";
 
 /** The ruleset's own word while it awaits a professional's review. */
@@ -127,7 +127,7 @@ function worded(finding: Finding, report: ComplianceReport, locale: Locale): Hom
 
 function exampleOf(source: HomeExampleSource, locale: Locale) {
   const { document, recordedAt, report } = readRun(source);
-  const failed = report.findings.filter((f) => TO_REVIEW.some((verdict) => verdict === f.verdict));
+  const failed = report.findings.filter((f) => TO_REVIEW.includes(f.verdict));
   const respected = failed.length === 0;
   const counted = respected ? report.findings.filter((f) => f.verdict === MET) : failed;
   const text = oneLine(document.text);

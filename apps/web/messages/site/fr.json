@@ -121,11 +121,7 @@
     },
     "legalAdvice": "Verikora ne remplace ni un avocat ni un comptable.",
     "documents": {
-      "title": "Le document s’efface. Le rapport reste.",
-      "erased": {
-        "title": "Effacé après la vérification",
-        "text": "C’est le réglage par défaut."
-      },
+      "title": "Le rapport reste.",
       "report": {
         "title": "Le rapport reste",
         "text": "Vous le retrouvez quand vous voulez."

@@ -12,6 +12,7 @@ import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
 import { homeReading, shortReference } from "./public-home";
+import { llmsText, pageMetadata, siteJsonLd } from "./seo";
 
 const ROOT = join(__dirname, "..");
 const LOCALES = ["fr", "en"] as const;
@@ -167,6 +168,21 @@ describe("what the home shows of the recorded runs (krizaka-internal#8652)", () 
         ...strings([m.publicHome, m.landing, m.meta]),
       ].join("\n");
       expect(read).not.toMatch(/sur vos appareils|on your devices?/i);
+    }
+  });
+
+  it("the home, its metadata, llms.txt and its structured data promise no erasure", () => {
+    for (const [locale, m] of [
+      ["fr", fr],
+      ["en", en],
+    ] as const) {
+      const read = [
+        renderToStaticMarkup(createElement(PublicHome, { locale })),
+        ...strings([m.publicHome, m.landing, m.meta]),
+        JSON.stringify([pageMetadata(locale, "home"), siteJsonLd(locale)]),
+        llmsText(),
+      ].join("\n");
+      expect(read).not.toMatch(/effac|eras(e|ing|ure)|supprim|delet/i);
     }
   });
 });

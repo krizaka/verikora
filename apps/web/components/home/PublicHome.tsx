@@ -80,8 +80,8 @@ export function PublicHome({ locale }: Readonly<{ locale: Locale }>) {
       ) : null}
       <HomeLimits words={words.limits} legalAdvice={words.legalAdvice} reading={reading} />
       <Section id="documents" title={documents.title}>
-        <Grid columns={{ compact: 1, regular: 1, expanded: 3 }} gap="xl">
-          {[documents.erased, documents.report, documents.access].map(({ title, text }) => (
+        <Grid columns={{ compact: 1, regular: 1, expanded: 2 }} gap="xl">
+          {[documents.report, documents.access].map(({ title, text }) => (
             <div key={title}>
               <h3 className="m-0 font-display text-title-md font-semibold text-fg-title">{title}</h3>
               <p className="m-0 mt-2 text-pretty text-body-md text-fg-secondary">{text}</p>
