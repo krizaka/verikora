@@ -70,16 +70,13 @@ export function PublicHome({ locale }: Readonly<{ locale: Locale }>) {
           label={example.label}
           labels={{ given: example.given, received: example.received, respected: example.respected }}
           examples={[first, ...others]}
-          aside={
-            <div className="flex max-w-[33rem] flex-col items-start gap-5">
-              <p className="m-0 text-pretty text-body-lg text-fg-secondary">{hero.lead}</p>
-              <Contact locale={locale} words={words} source="verikora-home-hero" />
-              <p className="m-0 text-body-sm text-fg-secondary" data-testid="hero-status">
-                {statusLine(landing.status)} {hero.audience}
-              </p>
-            </div>
-          }
-        />
+          lead={hero.lead}
+        >
+          <Contact locale={locale} words={words} source="verikora-home-hero" />
+          <p className="m-0 max-w-prose text-body-sm text-fg-secondary" data-testid="hero-status">
+            {statusLine(landing.status)} {hero.audience}
+          </p>
+        </HomeOpening>
       ) : null}
       <HomeLimits words={words.limits} legalAdvice={words.legalAdvice} reading={reading} />
       <Section id="documents" title={documents.title}>

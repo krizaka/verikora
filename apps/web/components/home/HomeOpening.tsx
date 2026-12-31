@@ -26,8 +26,9 @@ export interface OpeningExample extends Omit<PairExample, "given"> {
 export interface HomeOpeningProps {
   /** The title without its last word. */
   title: string;
-  /** Beside the title: the lead, the action and the state. */
-  aside: ReactNode;
+  lead: string;
+  /** Under the lead: the action, then the state. */
+  children: ReactNode;
   /** What the examples are. */
   label: string;
   labels: GivenReceivedLabels;
@@ -56,7 +57,15 @@ function Excerpt({ title, lines, quotes, unsigned }: Readonly<DocumentExcerpt>) 
 }
 
 /** The first screen and the example under it: the one part of the home that needs the browser, since the open tab ends the title. */
-export function HomeOpening({ title, aside, label, labels, examples, "data-demo": demo }: Readonly<HomeOpeningProps>) {
+export function HomeOpening({
+  title,
+  lead,
+  children,
+  label,
+  labels,
+  examples,
+  "data-demo": demo,
+}: Readonly<HomeOpeningProps>) {
   // @ephemeral: the example looked at on a public home, not a view of the page someone links to
   const [open, setOpen] = useState(examples[0].id);
   const shown = examples.find((example) => example.id === open) ?? examples[0];
@@ -65,14 +74,16 @@ export function HomeOpening({ title, aside, label, labels, examples, "data-demo"
     <>
       <PageHero
         backdrop="none"
-        className="max-xl:[&>.kz-frame]:grid-cols-1! max-xl:[&_.kz-hero-aside]:order-none! max-xl:[&_.kz-hero-aside]:justify-start!"
         title={
-          <>
+          <span className="lg:text-display-2xl lg:font-bold">
             {title} <span className="inline-block text-accent">{shown.word}</span>
-          </>
+          </span>
         }
-        aside={aside}
-      />
+        lead={lead}
+        stack
+      >
+        {children}
+      </PageHero>
       <Page className="pt-10 lg:pt-12">
         {/* `#bail`: where older links to the sample lease land, and how the deployment check knows this home. */}
         <div id="bail" data-demo={demo} className="scroll-mt-(--kz-anchor-offset)">
