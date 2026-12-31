@@ -55,13 +55,17 @@ describe("what the home shows of the recorded runs (krizaka-internal#8652)", () 
       expect(example.respected).toBe(failed.length === 0);
       expect(example.findings).toHaveLength(Math.min(3, shown.length));
       expect(example.rest).toBe(shown.length - example.findings.length);
-      for (const line of [example.title, ...example.lines]) expect(text).toContain(line);
+      for (const line of [example.title, ...example.lines]) {
+        expect(text).toContain(line);
+      }
       for (const finding of example.findings) {
         const source = shown.find((f) => f.ruleId === finding.id);
         expect(source).toBeDefined();
         expect(finding.quote).toBe(source?.evidenceSpan?.quote ? flat(source.evidenceSpan.quote) : null);
         expect(source?.citation).toContain(finding.reference);
-        if (finding.quote) expect(example.lines.some((line) => line.includes(finding.quote!))).toBe(true);
+        if (finding.quote) {
+          expect(example.lines.some((line) => line.includes(finding.quote!))).toBe(true);
+        }
       }
     }
     // The title's last word follows the tab: one signs a contract and a lease, one pays an invoice.
@@ -74,7 +78,9 @@ describe("what the home shows of the recorded runs (krizaka-internal#8652)", () 
     const [contract, invoice, lease] = HOME_EXAMPLES as [HomeExampleSource, HomeExampleSource, HomeExampleSource];
     const changed = homeReading("fr", [
       rerun(contract, (r) => {
-        for (const f of r.findings) f.verdict = "PASS";
+        for (const f of r.findings) {
+          f.verdict = "PASS";
+        }
       }),
       rerun(invoice, (r) => {
         r.findings[0]!.verdict = "FAIL";
@@ -93,7 +99,9 @@ describe("what the home shows of the recorded runs (krizaka-internal#8652)", () 
       [8, 8],
       [6, 10],
     ]);
-    for (const m of [fr, en]) expect(strings(m.publicHome).filter((s) => /\d/.test(s))).toEqual([]);
+    for (const m of [fr, en]) {
+      expect(strings(m.publicHome).filter((s) => /\d/.test(s))).toEqual([]);
+    }
   });
 
   it("a run that is not a finished recording fails the build", () => {
@@ -109,7 +117,11 @@ describe("what the home shows of the recorded runs (krizaka-internal#8652)", () 
       homeReading("fr", sources).examples.map((e) => e.unsigned);
     expect(unsigned()).toEqual([true, false, false]);
     const signed = rerun(HOME_EXAMPLES[0]!, (r) => {
-      for (const f of r.findings) if (f.ruleId === HOME_EXAMPLES[0]!.signatureRule) f.verdict = "PASS";
+      for (const f of r.findings) {
+        if (f.ruleId === HOME_EXAMPLES[0]!.signatureRule) {
+          f.verdict = "PASS";
+        }
+      }
     });
     expect(unsigned([signed])).toEqual([false]);
   });

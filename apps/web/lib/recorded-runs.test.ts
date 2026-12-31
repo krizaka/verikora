@@ -38,10 +38,11 @@ describe("The recorded runs: one per side of the lease, or the home does not bui
   });
 
   it("holds no secret", () => {
-    for (const side of PERSPECTIVES)
+    for (const side of PERSPECTIVES) {
       expect(readFileSync(join(ROOT, `content/recorded-runs/${side}.json`), "utf8")).not.toMatch(
         /oz_[A-Za-z0-9]|Bearer |password/i,
       );
+    }
   });
 
   it("fails — a build error, not a blank page — when a recording is missing, unfinished or has no report", () => {

@@ -101,8 +101,11 @@ describe.each(LOCALES)("the validated home, in %s (krizaka-internal#8652)", (loc
       const quotes = example.findings.flatMap((f) => f.quote ?? []);
       expect([...(panel?.querySelectorAll("mark") ?? [])].map((m) => m.textContent)).toEqual(quotes);
       expect(textOf(panel)).toContain(`${example.count} `);
-      for (const f of example.findings)
-        for (const said of [f.title, f.text, f.reference]) expect(textOf(panel)).toContain(said);
+      for (const f of example.findings) {
+        for (const said of [f.title, f.text, f.reference]) {
+          expect(textOf(panel)).toContain(said);
+        }
+      }
       expect(textOf(host.querySelector("h1"))).toBe(
         example.id === "invoice" ? HERO[locale].paying : HERO[locale].title,
       );
@@ -114,8 +117,9 @@ describe.each(LOCALES)("the validated home, in %s (krizaka-internal#8652)", (loc
     const limits = textOf(page(locale).querySelector("section:has(#limites)"));
     const { limits: words } = WORDS[locale].publicHome;
     for (const { id, total } of home.homeReading(locale).examples) {
-      for (const said of [String(total), words[id].label, words[id].does, words[id].doesNot])
+      for (const said of [String(total), words[id].label, words[id].does, words[id].doesNot]) {
         expect(limits).toContain(said);
+      }
     }
   });
 
@@ -134,11 +138,14 @@ describe.each(LOCALES)("the validated home, in %s (krizaka-internal#8652)", (loc
       await openTab(host, tab);
       const own = host.cloneNode(true) as HTMLElement;
       // The amounts quoted from a fictional document are no price of the product.
-      for (const given of own.querySelectorAll(".kz-pair-given")) given.remove();
+      for (const given of own.querySelectorAll(".kz-pair-given")) {
+        given.remove();
+      }
       expect(textOf(own)).not.toMatch(/\$|\bdollars?\b|\bCAD\b/i);
       expect(own.querySelector("code, pre, kbd")).toBeNull();
-      for (const link of own.querySelectorAll("a"))
+      for (const link of own.querySelectorAll("a")) {
         expect(link.getAttribute("href")).not.toMatch(/github|gitlab|npmjs|sign-(up|in)|\/app\b/);
+      }
     }
   });
 
@@ -166,7 +173,8 @@ describe("reduced motion", () => {
     const reduced = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
     expect(reduced).toMatch(/\.kz-pair\b[^{]*\{[^}]*animation: none !important/);
     expect(readFileSync(join(__dirname, "../../app/[locale]/page.tsx"), "utf8")).toContain("@krizaka/ui/beta.css");
-    for (const file of ["PublicHome.tsx", "HomeOpening.tsx", "HomeLimits.tsx"])
+    for (const file of ["PublicHome.tsx", "HomeOpening.tsx", "HomeLimits.tsx"]) {
       expect(readFileSync(join(__dirname, file), "utf8")).not.toMatch(/animate-|transition/);
+    }
   });
 });

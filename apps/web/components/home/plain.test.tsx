@@ -45,7 +45,9 @@ const PUBLIC = [
 
 function sources(path: string): { name: string; source: string }[] {
   const full = join(WEB, path);
-  if (statSync(full).isDirectory()) return readdirSync(full).flatMap((f) => sources(join(path, f)));
+  if (statSync(full).isDirectory()) {
+    return readdirSync(full).flatMap((f) => sources(join(path, f)));
+  }
   return /\.tsx?$/.test(path) && !path.includes(".test.") ? [{ name: path, source: readFileSync(full, "utf8") }] : [];
 }
 
@@ -64,8 +66,9 @@ describe("the public site, plain (P10)", () => {
       "app/[locale]/page.tsx",
       "app/[locale]/(app)/app/verifications/report/page.tsx",
       "components/SiteBar.tsx",
-    ])
+    ]) {
       expect(files.map((f) => f.name)).toContain(name);
+    }
   });
 
   it("uses a mono only on code: every font-mono sits on a <code> or a <pre>", () => {
@@ -102,7 +105,9 @@ describe("the public site, plain (P10)", () => {
       for (const html of Object.values(pages)) {
         expect(html).toContain("kz-hero-title");
         expect(html).toContain("art. 14.1(2)");
-        for (const id of ["proof", "bail", "documents", "limites", "contact"]) expect(html).toContain(`id="${id}"`);
+        for (const id of ["proof", "bail", "documents", "limites", "contact"]) {
+          expect(html).toContain(`id="${id}"`);
+        }
       }
     });
 
@@ -122,8 +127,12 @@ describe("the public site, plain (P10)", () => {
 
     it("never shows a French rule title on the /en page", () => {
       const titles = (locale: "en" | "fr") => homeReading(locale).examples[0]!.findings.map((f) => f.title);
-      for (const title of titles("en")) expect(pages.en).toContain(title.replace(/'/g, "&#x27;"));
-      for (const title of titles("fr")) expect(pages.en).not.toContain(title.replace(/'/g, "&#x27;"));
+      for (const title of titles("en")) {
+        expect(pages.en).toContain(title.replace(/'/g, "&#x27;"));
+      }
+      for (const title of titles("fr")) {
+        expect(pages.en).not.toContain(title.replace(/'/g, "&#x27;"));
+      }
     });
   });
 });
