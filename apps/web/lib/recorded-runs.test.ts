@@ -57,10 +57,9 @@ describe("The recorded runs: one per side of the lease, or the home does not bui
 
   it("the home reads the recording, so a home without one cannot be built", () => {
     const page = readFileSync(join(ROOT, "components/home/PublicHome.tsx"), "utf8");
-    const data = readFileSync(join(ROOT, "lib/landing.ts"), "utf8");
+    const data = readFileSync(join(ROOT, "content/home-examples.ts"), "utf8");
     expect(page).toContain("homeReading(locale)");
-    expect(data).toContain('from "./recorded-runs"');
-    expect(data).toContain("recordedRun(HERO.run)");
+    expect(data.match(/from "\.\/pack-proofs\/[\w-]+\.json"/g)).toHaveLength(3);
     expect(page).not.toContain("getShowcaseView");
   });
 

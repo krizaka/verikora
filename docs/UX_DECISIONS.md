@@ -733,6 +733,15 @@ Krizaka-ts ADR-003, `@krizaka/organize` 0.4. Verikora is the pilot, on « Dossie
 > review. The menu names two sections (`#bail`, `#documents`); `#limites` still lands on the sentence. **Proof**:
 > `components/home/PublicHome.test.tsx`, `lib/menu.test.ts`.
 
+> **Amended (krizaka-internal#8652, 2026-12-31): the validated home « Avant de signer ».** The home speaks to freelancers and small businesses in
+> Québec. The first screen holds the title, whose last word follows the open tab (« signer », « payer »), the lead, the one action and the state;
+> under it, the `GivenReceived` block of Krizaka UI shows the document beside what Verikora returned, for a contract, an invoice and a lease.
+> Then what each set of rules checks and does not check, the legal sentence, where the documents stay, and the closing. Every figure, title,
+> article and quote is read from a recorded run (`content/home-examples.ts`, `lib/public-home.ts`), never typed; « not yet reviewed by a lawyer »
+> is shown only while every ruleset awaits that review. The menu names `#limites` and `#documents`; `#bail` stays the anchor of the example,
+> because the deployment check looks for it. No picture, no video. **Proof**: `components/home/PublicHome.test.tsx`, `lib/public-home.test.ts`,
+> and `scripts/check-home-first-screen.mjs` in CI. **Signal we are wrong**: contact submissions from the two sources do not rise.
+
 ## The free pilot is a code the person types (krizaka-internal#3230, 2026-11-12)
 
 - **Decision**: Verikora opens with a limited free pilot, entered by a **code**, never a card. The sign-up page has one optional field « Code pilote » / « Pilot code »

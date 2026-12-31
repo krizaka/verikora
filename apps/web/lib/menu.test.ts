@@ -34,14 +34,14 @@ describe("every menu item resolves", () => {
 
   it("each anchor is a section id of the home", () => {
     const home = renderToStaticMarkup(createElement(PublicHome, { locale: "fr" }));
-    expect(HOME_ANCHORS).toEqual(["bail", "documents"]);
+    expect(HOME_ANCHORS).toEqual(["limites", "documents"]);
     for (const anchor of HOME_ANCHORS) expect(home, anchor).toContain(`id="${anchor}"`);
   });
 
   it("sign-in exists and is the bar's action; the menu stays short", () => {
     expect(existsSync(join(ROOT, "app/[locale]/(app)/sign-in/page.tsx"))).toBe(true);
     expect(signInPath("fr")).toBe("/fr/sign-in");
-    expect(MENU.map((m) => m.id)).toEqual(["bail", "documents"]);
+    expect(MENU.map((m) => m.id)).toEqual(["limites", "documents"]);
   });
 
   it("every public page is reachable from the bar or the footer", () => {

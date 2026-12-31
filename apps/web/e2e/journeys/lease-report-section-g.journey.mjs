@@ -38,11 +38,11 @@ test("a tenant opens the report of a lease with no TAL notice and sees Section G
   const visitor = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const home = await visitor.newPage();
   await home.goto(new URL("/fr", BASE).toString());
-  // The home's proof is its hero's figure (#proof, krizaka-internal#8082): the recorded lease with the passage marked, then the finding and its article.
+  // The home's proof is its example's figure (#proof, krizaka-internal#8652): a recorded document with its passages marked, then the findings and their articles.
   const proof = home.locator("#proof");
   await proof.scrollIntoViewIfNeeded({ timeout: 30_000 });
-  await expect(proof.locator("mark"), "the recorded finding quotes the passage it rests on").toBeVisible();
-  await expect(proof, "the same finding names its article").toContainText(/art\. \d+/);
+  await expect(proof.locator("mark").first(), "the recorded finding quotes the passage it rests on").toBeVisible();
+  await expect(proof, "the findings name their article").toContainText(/art\. \d+/);
   await visitor.close();
   await context.close();
 });

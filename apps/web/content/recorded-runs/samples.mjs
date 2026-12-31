@@ -28,11 +28,3 @@ Le locataire renonce à son droit au maintien dans les lieux à la fin du bail.
 `,
   },
 };
-
-/**
- * The finding the home's hero shows (krizaka-internal#2562): the recorded run and the rule, chosen as DATA. The home's run is a lease
- * with no deposit clause (krizaka-internal#3281), so the whole report is shown, nothing hidden. The hero takes QC-LEASE-007 of the owner's
- * lease template: a quoted waiver of the right to remain in the premises (QC-LEASE-008, the lowest-rent notice, has no quoted passage: it is absent).
- * `lib/landing.test.ts` holds the rule: the finding exists in that run, is FAIL, quotes the lease and names an article.
- */
-export const HERO = { run: "landlord", rule: "QC-LEASE-007" };

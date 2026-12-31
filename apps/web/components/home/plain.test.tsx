@@ -11,8 +11,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import Home from "@/app/[locale]/page";
-import { heroFinding } from "@/lib/landing";
-import { ruleTitle } from "@/lib/rule-text";
+import { homeReading } from "@/lib/public-home";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
@@ -94,15 +93,15 @@ describe("the public site, plain (P10)", () => {
     }
   });
 
-  describe("the home, rendered (the validated page, krizaka-internal#8082)", async () => {
+  describe("the home, rendered (the validated page, krizaka-internal#8652)", async () => {
     const render = async (locale: "en" | "fr") =>
       renderToStaticMarkup(<ThemeProvider>{await Home({ params: Promise.resolve({ locale }) })}</ThemeProvider>);
     const pages = { en: await render("en"), fr: await render("fr") };
 
-    it("draws the page: the promise, the recorded finding with its article, the example, the documents, the one limit, one way in", () => {
+    it("draws the page: the title, the recorded findings with their articles, the limits, the documents, one way in", () => {
       for (const html of Object.values(pages)) {
         expect(html).toContain("kz-hero-title");
-        expect(html).toContain("art. 1936");
+        expect(html).toContain("art. 14.1(2)");
         for (const id of ["proof", "bail", "documents", "limites", "contact"]) expect(html).toContain(`id="${id}"`);
       }
     });
@@ -122,14 +121,9 @@ describe("the public site, plain (P10)", () => {
     });
 
     it("never shows a French rule title on the /en page", () => {
-      const finding = heroFinding();
-      const [titleFr, titleEn] = [
-        ruleTitle(finding.ruleId, "fr", finding.title),
-        ruleTitle(finding.ruleId, "en", finding.title),
-      ];
-      expect(titleFr).not.toBe(titleEn);
-      expect(pages.en).toContain(titleEn);
-      expect(pages.en).not.toContain(titleFr.replace(/'/g, "&#x27;"));
+      const titles = (locale: "en" | "fr") => homeReading(locale).examples[0]!.findings.map((f) => f.title);
+      for (const title of titles("en")) expect(pages.en).toContain(title.replace(/'/g, "&#x27;"));
+      for (const title of titles("fr")) expect(pages.en).not.toContain(title.replace(/'/g, "&#x27;"));
     });
   });
 });

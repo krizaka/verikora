@@ -1,56 +1,154 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
+import { type ComplianceReport, reportOf, sovkoraRun } from "@verikora/core";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { PublicHome } from "@/components/home/PublicHome";
-import { HERO, SAMPLES } from "@/content/recorded-runs/samples.mjs";
+import { HOME_EXAMPLES, type HomeExampleSource } from "@/content/home-examples";
+import en from "@/messages/en.json";
+import fr from "@/messages/fr.json";
 
-import { failedFindings, homeReading, leaseExcerpt } from "./public-home";
-import { recordedRun } from "./recorded-runs";
+import { homeReading, shortReference } from "./public-home";
 
 const ROOT = join(__dirname, "..");
+const LOCALES = ["fr", "en"] as const;
+const flat = (text: string) => text.replaceAll(/\s+/g, " ").trim();
+const strings = (value: unknown): string[] =>
+  typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(strings) : [];
 
-describe("what the home shows of the recorded reading (krizaka-internal#8082)", () => {
-  it("the failed findings come with the missing items first", () => {
-    const findings = [
-      { ruleId: "QUOTED", verdict: "FAIL", evidenceSpan: { quote: "renonce" } },
-      { ruleId: "RESPECTED", verdict: "PASS", evidenceSpan: null },
-      { ruleId: "MISSING-1", verdict: "FAIL", evidenceSpan: null },
-      { ruleId: "UNSURE", verdict: "INSUFFICIENT_EVIDENCE", evidenceSpan: null },
-      { ruleId: "MISSING-2", verdict: "FAIL" },
-    ];
-    expect(failedFindings(findings).map((f) => f.ruleId)).toEqual(["MISSING-1", "MISSING-2", "QUOTED"]);
-    expect(homeReading("fr").findings.map((f) => f.id)).toEqual(["QC-LEASE-008", "QC-LEASE-014", "QC-LEASE-007"]);
+interface Proof {
+  recordedAt: string;
+  document: { text: string };
+  run: { outputs: { key: string; value: string }[] };
+}
+const recorded = (source: HomeExampleSource) => {
+  const proof = source.proof as Proof;
+  const report = reportOf("compliance-check", sovkoraRun.parse(proof.run).outputs) as ComplianceReport;
+  return { proof, report };
+};
+/** The same recording with its report changed: what the home must follow. */
+function rerun(source: HomeExampleSource, change: (report: ComplianceReport) => void): HomeExampleSource {
+  const proof = structuredClone(source.proof) as Proof;
+  for (const output of proof.run.outputs.filter((o) => o.key === "report")) {
+    const report = JSON.parse(output.value) as ComplianceReport;
+    change(report);
+    output.value = JSON.stringify(report);
+  }
+  return { ...source, proof };
+}
+
+describe("what the home shows of the recorded runs (krizaka-internal#8652)", () => {
+  it.each(LOCALES)("each tab shows its recorded run (%s)", (locale) => {
+    const { examples } = homeReading(locale);
+    expect(examples.map((e) => e.id)).toEqual(["contract", "invoice", "lease"]);
+    for (const [i, example] of examples.entries()) {
+      const { proof, report } = recorded(HOME_EXAMPLES[i]!);
+      const text = flat(proof.document.text);
+      const failed = report.findings.filter((f) => f.verdict === "FAIL");
+      const shown = failed.length > 0 ? failed : report.findings.filter((f) => f.verdict === "PASS");
+      expect(example.recordedAt).toBe(proof.recordedAt);
+      expect(example.count).toBe(shown.length);
+      expect(example.total).toBe(report.findings.length);
+      expect(example.respected).toBe(failed.length === 0);
+      expect(example.findings).toHaveLength(Math.min(3, shown.length));
+      expect(example.rest).toBe(shown.length - example.findings.length);
+      for (const line of [example.title, ...example.lines]) expect(text).toContain(line);
+      for (const finding of example.findings) {
+        const source = shown.find((f) => f.ruleId === finding.id);
+        expect(source).toBeDefined();
+        expect(finding.quote).toBe(source?.evidenceSpan?.quote ? flat(source.evidenceSpan.quote) : null);
+        expect(source?.citation).toContain(finding.reference);
+        if (finding.quote) expect(example.lines.some((line) => line.includes(finding.quote!))).toBe(true);
+      }
+    }
+    // The title's last word follows the tab: one signs a contract and a lease, one pays an invoice.
+    const words = { fr, en }[locale].publicHome.examples;
+    expect(words.contract.word).toBe(words.lease.word);
+    expect(words.invoice.word).not.toBe(words.contract.word);
   });
 
-  it("the excerpt leaves out the title and the parties", () => {
-    const text =
-      "BAIL — avenue du Parc\nEntre Madame Roy (fictif),\n\net Monsieur Haddad (fictif).\n Durée : 12 mois. \nFin.\n";
-    expect(leaseExcerpt(text)).toEqual(["Durée : 12 mois.", "Fin."]);
-    const { lines } = homeReading("fr");
-    expect(lines).toHaveLength(4);
-    expect(lines[0]).toMatch(/^Durée/);
-    expect(lines.join("\n")).not.toMatch(/fictif|MODÈLE|Madame|Monsieur/);
+  it("the counts come from the recorded runs", () => {
+    const [contract, invoice, lease] = HOME_EXAMPLES as [HomeExampleSource, HomeExampleSource, HomeExampleSource];
+    const changed = homeReading("fr", [
+      rerun(contract, (r) => {
+        for (const f of r.findings) f.verdict = "PASS";
+      }),
+      rerun(invoice, (r) => {
+        r.findings[0]!.verdict = "FAIL";
+      }),
+      rerun(lease, (r) => {
+        r.findings.pop();
+      }),
+    ]).examples;
+    expect(changed.map((e) => [e.count, e.total, e.respected])).toEqual([
+      [4, 4, true],
+      [1, 8, false],
+      [5, 9, false],
+    ]);
+    expect(homeReading("fr").examples.map((e) => [e.count, e.total])).toEqual([
+      [3, 4],
+      [8, 8],
+      [6, 10],
+    ]);
+    for (const m of [fr, en]) expect(strings(m.publicHome).filter((s) => /\d/.test(s))).toEqual([]);
   });
 
-  it("reads the lease, the date and the hero's finding from the run the data names", () => {
-    const run = recordedRun(HERO.run as "landlord");
-    const { hero, lines, recordedAt } = homeReading("en");
-    expect(recordedAt).toBe(run.recordedAt);
-    expect(hero.id).toBe(HERO.rule);
-    expect(SAMPLES.landlord.text).toContain(hero.quote);
-    expect(lines.at(-1)).toContain(hero.quote);
+  it("a run that is not a finished recording fails the build", () => {
+    const [contract] = HOME_EXAMPLES as [HomeExampleSource];
+    const failed = structuredClone(contract.proof) as { run: { status: string } };
+    failed.run.status = "FAILED";
+    expect(() => homeReading("fr", [{ ...contract, proof: failed }])).toThrow(/contract/);
+    expect(() => homeReading("fr", [{ ...contract, proof: {} }])).toThrow();
   });
 
-  it("names the rule in the page's language and says in which one its explanation is written", () => {
-    const [fr, en] = [homeReading("fr").hero, homeReading("en").hero];
-    expect(en.title).not.toBe(fr.title);
-    expect(fr.explanationLanguage).toBe("fr");
-    expect(en.explanation).toBe(fr.explanation);
-    expect(en.explanationLanguage).toBe("fr");
+  it("the signature line is drawn only when the run says there is no signature", () => {
+    const unsigned = (sources?: readonly HomeExampleSource[]) =>
+      homeReading("fr", sources).examples.map((e) => e.unsigned);
+    expect(unsigned()).toEqual([true, false, false]);
+    const signed = rerun(HOME_EXAMPLES[0]!, (r) => {
+      for (const f of r.findings) if (f.ruleId === HOME_EXAMPLES[0]!.signatureRule) f.verdict = "PASS";
+    });
+    expect(unsigned([signed])).toEqual([false]);
+  });
+
+  it("no excerpt names a person, even an invented one", () => {
+    const lines = homeReading("fr").examples.flatMap((e) => [e.title, ...e.lines]);
+    expect(lines.join("\n")).not.toMatch(/Monsieur|Madame|Tremblay|Gagnon|fictives/);
+  });
+
+  it("the findings speak the page's language", () => {
+    const [french, english] = LOCALES.map((l) => homeReading(l).examples.flatMap((e) => e.findings));
+    for (const [i, finding] of french!.entries()) {
+      expect(english![i]!.id).toBe(finding.id);
+      expect(english![i]!.title).not.toBe(finding.title);
+      expect(english![i]!.text).not.toBe(finding.text);
+    }
+  });
+
+  it("a reference is the article, without the ruleset's gloss", () => {
+    expect(shortReference("Loi A (L.R.C. 1985, ch. C-42), art. 14.1(2) et (3) (céder n'emporte pas)")).toBe(
+      "Loi A (L.R.C. 1985, ch. C-42), art. 14.1(2) et (3)",
+    );
+    expect(shortReference("Règlement (TPS/TVH), DORS/91-45, art. 3 (le numéro) ; format : ARC")).toBe(
+      "Règlement (TPS/TVH), DORS/91-45, art. 3",
+    );
+    expect(shortReference("C.c.Q., art. 1904, al. 1")).toBe("C.c.Q., art. 1904, al. 1");
+  });
+
+  it("the home does not say documents stay on the device", () => {
+    for (const [locale, m] of [
+      ["fr", fr],
+      ["en", en],
+    ] as const) {
+      const read = [
+        renderToStaticMarkup(createElement(PublicHome, { locale })),
+        ...strings([m.publicHome, m.landing, m.meta]),
+      ].join("\n");
+      expect(read).not.toMatch(/sur vos appareils|on your devices?/i);
+    }
   });
 });
 
@@ -61,13 +159,12 @@ describe("what reads the home", () => {
     const onHome = journey.slice(journey.indexOf("home.goto("));
     const ids = [...onHome.matchAll(/locator\("#([\w-]+)"\)/g)].map((m) => m[1]);
     expect(ids).toEqual(["proof"]);
-    for (const id of ids) expect(home).toContain(`id="${id}"`);
     // The passage and the article it asserts are inside that figure.
     const proof = home.slice(home.indexOf('id="proof"'), home.indexOf("</figure>"));
-    expect(onHome).toContain('locator("mark")');
-    expect(proof).toMatch(/<mark[^>]*>renonce/);
+    expect(onHome).toContain('locator("mark").first()');
+    expect(proof).toMatch(/<mark>/);
     expect(onHome).toContain("art\\.");
-    expect(proof).toMatch(/art\. 1936/);
+    expect(proof).toMatch(/art\. \d+/);
   });
 
   it("the product-page template is gone from the app", () => {
