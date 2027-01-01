@@ -180,7 +180,11 @@ function engineProblems(env: Env, source: Source): string[] {
   return problems;
 }
 
-/** What a deployment that lets people in cannot run without. A closed one serves the public pages alone: it holds no data, so it needs none of it. */
+/** A closed deployment with no database serves the public pages alone: it holds no data. Given a database, it starts, migrates and keeps data like any other. */
+const holdsNoData = (env: Env): boolean =>
+  env.APP_ACCESS === ACCESS.closed && !env.DATABASE_URL && !env.DATABASE_DIRECT_URL;
+
+/** What a deployment that holds data cannot run without. */
 function openProblems(env: Env, source: Source): string[] {
   return [
     ...(env.DATABASE_URL ? [] : ["DATABASE_URL is not set"]),
@@ -218,7 +222,9 @@ export function productionProblems(source: Source, register?: TransferRegister):
       ? ["DATABASE_CA_CERT is required for a TLS database"]
       : [];
   return [
-    ...(env.APP_ACCESS === ACCESS.closed ? [] : openProblems(env, source)),
+    ...(holdsNoData(env) ? [] : openProblems(env, source)),
+    // The stage decides which rules apply below: a deployment that says who may come in says which one it is.
+    ...(source.APP_ACCESS && !source.APP_ENVIRONMENT ? ["APP_ENVIRONMENT is not set (dev or prod)"] : []),
     ...unverified,
     ...stageProblems(env, source, register),
   ];

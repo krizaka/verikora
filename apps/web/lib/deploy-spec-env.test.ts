@@ -61,7 +61,8 @@ describe("the DigitalOcean specs give the container every key its boot requires"
   it("only the commit is read at build and no secret reaches the build", () => {
     for (const name of specs) {
       const entries = [...readSpec(name).matchAll(/- \{([^}]*)\}/gs)].map((m) => m[1]!);
-      const built = entries.filter((entry) => /scope:\s*\S*BUILD_TIME/.test(entry));
+      // An entry with no scope reaches the build too: the platform's default is both.
+      const built = entries.filter((entry) => !/scope:\s*RUN_TIME/.test(entry));
       expect(
         built.map((entry) => /key:\s*([A-Z0-9_]+)/.exec(entry)?.[1]).filter((key) => key !== "APP_COMMIT_SHA"),
         name,
