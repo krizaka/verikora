@@ -16,7 +16,7 @@ import { cleanPdf } from "./preflight/fixtures";
 import { purgeDocument, purgeExpired } from "./retention";
 import { disconnectedStore } from "./storage/disconnected";
 import { noneStore } from "./storage/none";
-import { type DocumentFileStore, DocumentStoreError } from "./storage/port";
+import type { DocumentFileStore } from "./storage/port";
 
 /** The store the purge of a decision finds: it looks for it by itself. */
 const decided = vi.hoisted(() => ({ store: null as DocumentFileStore | null }));
@@ -220,9 +220,10 @@ describe.runIf(enabled)("an erasure and an upload that meet (krizaka-internal#81
     await attachToApplication(landlord.id, summary.id, file.id, heldBy);
     expect(file.keys.size).toBe(1);
     // The store where the manager keeps documents holds nothing: asking it proves no deletion.
-    await expect(eraseApplication(file.id, landlord.id, async () => noneStore(), NOW)).rejects.toThrow(
-      DocumentStoreError,
-    );
+    await expect(eraseApplication(file.id, landlord.id, async () => noneStore(), NOW)).rejects.toMatchObject({
+      status: 409,
+      body: { code: "STORAGE_UNAVAILABLE" },
+    });
     expect(await query("SELECT 1 FROM deletion_receipts WHERE document_id = $1", [summary.id])).toEqual([]);
     await eraseApplication(file.id, landlord.id, async () => heldBy, NOW);
     expect([...file.keys]).toEqual([]);
@@ -347,7 +348,8 @@ describe.runIf(enabled)("an erasure and an upload that meet (krizaka-internal#81
   it("a reading that ends while the manager deletes the document leaves no file", async () => {
     const file = await unkeptFile();
     const document = await beingRead(file.held, "manager-deletes", file.id);
-    await deleteDocument(landlord.id, document.id, endingAt(file.held, "after", 1, document.finish));
+    const store = endingAt(file.held, "after", 1, document.finish);
+    await deleteDocument(landlord.id, document.id, async () => store);
     expect([...file.keys]).toEqual([]);
     expect(await textOf(document.id)).toBeUndefined();
   });
