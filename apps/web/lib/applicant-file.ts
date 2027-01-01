@@ -270,6 +270,16 @@ async function keepingOf(link: FileRow, type: DocumentType, ctx: UploadContext) 
   return { retention, keep: retention === "after-decision" && ctx.keepAllowed };
 }
 
+/** One more document fits in the applicant's file. */
+async function assertRoomFor(screeningId: string): Promise<void> {
+  const [count] = await query<{ n: number }>("SELECT count(*)::int AS n FROM documents WHERE screening_id = $1", [
+    screeningId,
+  ]);
+  if ((count?.n ?? 0) >= MAX_DOCUMENTS_PER_FILE) {
+    throw refuse(409, "TOO_MANY_DOCUMENTS", "This file holds as many documents as it can");
+  }
+}
+
 /**
  * The applicant uploads one document of a type the request asked for. The gates run before any byte is stored: the link is
  * open, the type was asked for, the DOCUMENT_CHECK consent stands (a withdrawal during the upload deletes the document), the
@@ -294,12 +304,7 @@ export async function uploadApplicantDocument(
     // The consent to the document check comes first (verikora#131): no byte is stored without it, nor on a file erased meanwhile.
     await assertUploadForApplication(link.landlord_id, link.id);
     const { retention, keep } = await keepingOf(link, type, ctx);
-    const [count] = await query<{ n: number }>("SELECT count(*)::int AS n FROM documents WHERE screening_id = $1", [
-      link.id,
-    ]);
-    if ((count?.n ?? 0) >= MAX_DOCUMENTS_PER_FILE) {
-      throw refuse(409, "TOO_MANY_DOCUMENTS", "This file holds as many documents as it can");
-    }
+    await assertRoomFor(link.id);
     const { fileKind } = await inspectUpload(
       { name: file.name, type: file.type, size: file.size },
       file.bytes,
@@ -314,6 +319,8 @@ export async function uploadApplicantDocument(
       file.bytes,
       "other",
       policyOf(ctx, keep, now),
+      undefined,
+      { restoreErased: false },
     );
     if (duplicate) {
       throw refuse(409, "DUPLICATE_DOCUMENT", "This file was already sent");

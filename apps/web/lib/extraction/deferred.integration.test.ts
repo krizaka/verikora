@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { startAnalysis } from "../analyses";
 import { migrate, query } from "../db";
-import { getDocument, listDocuments, storeDocument } from "../documents";
+import { getDocument, listDocuments, rememberDeclaredKind, storeDocument } from "../documents";
 import { ReadingRefused } from "../reading-refused";
 import { textPdf } from "../test-pdf";
 
@@ -40,6 +40,30 @@ describe.runIf(enabled)("a deferred upload (202 Accepted)", () => {
     expect(doc).toMatchObject({ extraction: "done", hasText: true, pages: 1, extractionError: null });
     expect(doc.text).toContain("Loyer mensuel");
     expect((await listDocuments(owner))[0]!.extraction).toBe("done");
+  });
+
+  it("a type a person named, before or during the reading, is never read over, and a sent type names a file already there", async () => {
+    const owner = await account();
+    const later = { defer: true } as const;
+    const send = (words: string[], type: "auto" | "invoice" | "contract") =>
+      storeDocument(owner, file, textPdf(words), type, undefined, undefined, later);
+
+    const read = await send([...LEASE, "a"], "auto");
+    await read.finish!();
+    expect(await getDocument(owner, read.summary.id)).toMatchObject({ kind: "lease", kindNamed: false });
+
+    const before = await send([...LEASE, "b"], "invoice");
+    await before.finish!();
+    expect(await getDocument(owner, before.summary.id)).toMatchObject({ kind: "invoice", kindNamed: true });
+
+    const during = await send([...LEASE, "c"], "auto");
+    await rememberDeclaredKind(owner, during.summary.id, "contract", true);
+    await during.finish!();
+    expect(await getDocument(owner, during.summary.id)).toMatchObject({ kind: "contract", kindNamed: true });
+
+    const again = await send([...LEASE, "a"], "contract");
+    expect(again).toMatchObject({ duplicate: true, summary: { kind: "contract", kindNamed: true } });
+    expect(await getDocument(owner, read.summary.id)).toMatchObject({ kind: "contract", kindNamed: true });
   });
 
   it("a trusted lease photo with a short « Taxes » line and no amount is not refused TEXT_NOT_READ: the gate reads the row's kind", async () => {

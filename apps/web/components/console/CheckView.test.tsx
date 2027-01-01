@@ -293,7 +293,6 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
   // What Verikora read of the file by itself: nothing it can place, unless the test says a kind and how sure it is.
   let recognised: string | null = null;
   let confidence: "high" | "medium" = "high";
-  let readingShown = true;
   let erased = false;
   // The type the server holds on the document.
   let held = "other";
@@ -328,14 +327,14 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
       return Response.json(
         storedDocument({
           ...summary("other"),
-          insight: readingShown && !erased ? insight() : undefined,
+          insight: !erased ? insight() : undefined,
           purged: erased,
         }),
       );
     }
-    const request = JSON.parse(String(init.body)) as { ruleset?: string };
+    const request = JSON.parse(String(init.body)) as { ruleset?: string; documentType?: string };
     starts.push(request);
-    if (held === "other" && !request.ruleset) {
+    if (held === "other" && !request.ruleset && !request.documentType) {
       return Response.json({ code: "KIND_NOT_VERIFIED" }, { status: 422 });
     }
     const code = startsRefusedWith();
@@ -360,9 +359,11 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
     Object.defineProperty(input, "files", { configurable: true, value: [file] });
     await act(async () => void input.dispatchEvent(new Event("change", { bubbles: true })));
   };
-  const drop = async (stored: { kind: string; duplicate: boolean }) => {
+  /** `named`: a person gave the stored type; by default a file already there has one, a new file does not. */
+  const drop = async (stored: { kind: string; duplicate: boolean; named?: boolean }) => {
     held = stored.kind;
-    sent.mockResolvedValue({ document: summary(stored.kind), duplicate: stored.duplicate });
+    const document = { ...summary(stored.kind), kindNamed: stored.named ?? stored.duplicate };
+    sent.mockResolvedValue({ document, duplicate: stored.duplicate });
     await give(FILE);
   };
   const at = (testId: string) => host.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
@@ -394,7 +395,6 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
     starts.length = 0;
     recognised = null;
     confidence = "high";
-    readingShown = true;
     erased = false;
     Object.assign(signedIn, { perspective: "landlord", territory: "QC" });
     pushed.mockReset();
@@ -477,19 +477,24 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
     await drop({ kind: "lease", duplicate: false });
     await answer("lease");
     await vi.waitFor(() =>
-      expect(starts).toEqual([{ studio: "compliance-check", jurisdiction: "FR", asOf: expect.any(String) }]),
+      expect(starts).toEqual([
+        { studio: "compliance-check", jurisdiction: "FR", asOf: expect.any(String), documentType: "lease" },
+      ]),
     );
     await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[REPORT]]));
   });
 
-  it("a landlord in France who names « Bail » on a text Verikora cannot place is refused by the server, and the report says why", async () => {
-    signedIn.territory = "FR";
-    await open();
-    await drop({ kind: "other", duplicate: false });
-    await answer("lease");
-    await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[`${REPORT}?refused=KIND_NOT_VERIFIED`]]));
-    expect(starts).toEqual([expect.objectContaining({ jurisdiction: "FR" })]);
-  });
+  it.each(["FR", "BE-WAL"])(
+    "a landlord of %s who names « Bail » on a text Verikora cannot place starts the lease check of their law",
+    async (territory) => {
+      signedIn.territory = territory;
+      await open();
+      await drop({ kind: "other", duplicate: false });
+      await answer("lease");
+      await vi.waitFor(() => expect(pushed.mock.calls).toEqual([[REPORT]]));
+      expect(starts).toEqual([expect.objectContaining({ jurisdiction: territory, documentType: "lease" })]);
+    },
+  );
 
   it("a landlord of another territory who names « Bail » sends no start: the law is not known, the report tab opens", async () => {
     signedIn.territory = "ZZ";
@@ -505,12 +510,12 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
     ["a lease read as one for sure, which starts nothing alone", "lease", "high"],
     ["an invoice read as one with a doubt, that the person may have corrected", "invoice", "medium"],
   ] as const)(
-    "« Vérifier à nouveau » asks « Quel document ? » when the stored type may be Verikora's own reading: %s",
+    "« Vérifier à nouveau » asks « Quel document ? » when the stored type is Verikora's own reading: %s",
     async (_, kind, sure) => {
       recognised = kind;
       confidence = sure;
       await open();
-      await drop({ kind, duplicate: true });
+      await drop({ kind, duplicate: true, named: false });
       await recheck();
       await shown("check-kind-question");
       expect(starts, "nobody is known to have named it").toEqual([]);
@@ -523,7 +528,7 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
   it("« Vérifier à nouveau » starts an invoice whose reading is sure enough to start a check alone", async () => {
     recognised = "invoice";
     await open();
-    await drop({ kind: "invoice", duplicate: true });
+    await drop({ kind: "invoice", duplicate: true, named: false });
     await recheck();
     await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining({ ruleset: "qc-invoice" })]));
     expect(at("check-kind-question")).toBeNull();
@@ -539,10 +544,19 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
     expect(at("check-kind-question")).toBeNull();
   });
 
-  it("« Vérifier à nouveau » asks when the reading is not shown to the page: it cannot tell who named the type", async () => {
-    readingShown = false;
+  it("« Vérifier à nouveau » starts the type a person named, also when it is what Verikora read with a doubt", async () => {
+    recognised = "lease";
+    confidence = "medium";
     await open();
     await drop({ kind: "lease", duplicate: true });
+    await recheck();
+    await vi.waitFor(() => expect(starts).toEqual([expect.objectContaining(CHECK_LEASE)]));
+    expect(at("check-kind-question")).toBeNull();
+  });
+
+  it("« Vérifier à nouveau » asks for a type an older reading wrote, when today's reading no longer finds it", async () => {
+    await open();
+    await drop({ kind: "invoice", duplicate: true, named: false });
     await recheck();
     await shown("check-kind-question");
     expect(starts).toEqual([]);
@@ -578,7 +592,7 @@ describe("naming the document starts its check (krizaka-internal#7664)", () => {
     "« Vérifier à nouveau » on a file stored as « %s » asks « Quel document ? » in view and starts nothing before the answer",
     async (kind) => {
       await open();
-      await drop({ kind, duplicate: true });
+      await drop({ kind, duplicate: true, named: false });
       await recheck();
       await shown("check-kind-question");
       expect(starts).toEqual([]);

@@ -31,6 +31,14 @@ import { settingsFor } from "./settings/guards";
  */
 export type StartedCheck = { analysis: Analysis; reused: true } | { analysis: Analysis; reused: false; via: AuditVia };
 
+/** The type a compliance check is started for: its ruleset's, or for a law that names no ruleset (a French or Walloon lease) the one the person named. */
+function declaredKind(
+  request: Extract<StartAnalysis, { studio: "compliance-check" }>,
+): { kind: DocumentKind; named: boolean } | null {
+  const kind = request.ruleset ? declaredKindOfRuleset(request.ruleset) : request.documentType;
+  return kind ? { kind, named: request.documentType !== undefined } : null;
+}
+
 export async function startCheck(
   account: { id: string; perspective: Audience | null },
   documentId: string,
@@ -48,9 +56,9 @@ export async function startCheck(
     request.studio === "compliance-check" ? request.ruleset : undefined,
   );
   // The check that starts is the person's answer to « Quel document ? »: kept, the same file dropped again does not ask twice.
-  const declared = request.studio === "compliance-check" ? declaredKindOfRuleset(request.ruleset) : null;
+  const declared = request.studio === "compliance-check" ? declaredKind(request) : null;
   if (declared) {
-    await rememberDeclaredKind(account.id, documentId, declared);
+    await rememberDeclaredKind(account.id, documentId, declared.kind, declared.named);
   }
   const settings = await settingsFor(account.id);
   const reusable = await findReusableAnalysis(query, {
@@ -65,6 +73,7 @@ export async function startCheck(
   });
   if (reusable) {
     await recordPreflight(query, account.id, "reused");
+    // Nothing ran: a file that is not kept waits until its announced deadline, so another check of it can still start (krizaka-internal#8476).
     return { analysis: await getAnalysis(account.id, documentId, reusable), reused: true };
   }
   // One start at a time for a check of a document (krizaka-internal#8167): the running check is looked for before the audit is

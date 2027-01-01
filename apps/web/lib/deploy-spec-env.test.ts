@@ -74,13 +74,14 @@ describe("the DigitalOcean specs give the container every key its boot requires"
     }
   });
 
-  it("the dev spec opens by invitation with no legacy flag", () => {
+  it("the dev spec opens by invitation, and the retired flag can only say closed", () => {
     const entries = [...readSpec("dev.app.yaml").matchAll(/- \{([^}]*)\}/gs)].map((m) => m[1]!);
     const access = entries.filter((entry) => /key:\s*APP_ACCESS\b/.test(entry));
     expect(access).toHaveLength(1);
     expect(access[0]).toMatch(/scope:\s*RUN_TIME/);
     expect(access[0]).toMatch(/value:\s*"invitation"/);
-    expect(readSpec("dev.app.yaml")).not.toContain("AUTH_SIGNUP_ENABLED");
+    // Nothing reads it any more; it leaves the file when the apply can drop a live variable (it refuses the whole file otherwise).
+    expect(webEnv(readSpec("dev.app.yaml")).AUTH_SIGNUP_ENABLED).toBe("false");
   });
 
   it("refuses a spec that forgets the tenant (the test sees what #3878 was)", () => {
