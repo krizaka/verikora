@@ -8,9 +8,7 @@ COPY packages/core/package.json packages/core/package.json
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY . .
 ARG APP_COMMIT_SHA=""
-# The static pages (landing, privacy) bake the indexing flag at build: App Platform passes build variables as build args.
-ARG APP_SEARCH_INDEXING=""
-ENV APP_COMMIT_SHA=$APP_COMMIT_SHA APP_SEARCH_INDEXING=$APP_SEARCH_INDEXING NEXT_TELEMETRY_DISABLED=1
+ENV APP_COMMIT_SHA=$APP_COMMIT_SHA NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter @verikora/web build
 # The OCR (Tesseract) runs in a worker thread whose requires the build's tracing cannot see: carry its packages, with their
 # trained data (French, English) and the few they need, whole and with their symlinks (ADR-0010). The PDF reader (`unpdf`) is carried the same

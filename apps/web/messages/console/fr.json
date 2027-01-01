@@ -947,6 +947,7 @@
       "MISSING_FILE": "Aucun fichier n'est nommé sur cette ligne.",
       "UNKNOWN_CHECK": "Vérification inconnue : écrivez « compliance » ou « authenticity ».",
       "INVALID_OPTIONS": "Les options de cette vérification ne sont pas valides (juridiction, règles).",
+      "LAW_NOT_NAMED": "Aucune loi nommée : écrivez-la dans la colonne « jurisdiction » (QC, FR ou BE-WAL), ou choisissez votre territoire dans votre profil.",
       "UNKNOWN_DOCUMENT_TYPE": "Type de document inconnu : bail, contrat, facture ou autre.",
       "DUPLICATE_ROW": "Ce document et cette vérification sont déjà demandés plus haut.",
       "FILE_NOT_SENT": "Ce fichier n'a pas été déposé avec le CSV.",
@@ -1489,8 +1490,7 @@
       "lead": "Ce lien prouve que cette adresse est la vôtre. Choisissez votre mot de passe pour ouvrir le compte.",
       "invalidTitle": "Ce lien ne fonctionne plus",
       "invalid": "Il est invalide, déjà utilisé ou expiré.",
-      "again": "Recevoir un nouveau lien",
-      "verified": "Votre adresse est confirmée. Vous pouvez vous connecter."
+      "again": "Recevoir un nouveau lien"
     },
     "paywall": {
       "title": "Votre dossier gratuit est utilisé",

@@ -200,10 +200,11 @@ export async function applicantFileState(token: string, now: Date) {
 }
 
 /** The storage policy of one upload: where the file goes, the retention window, the tenant of its key, the pre-flight. */
-const policyOf = (ctx: UploadContext, keep: boolean, now: Date): StoragePolicy => ({
+const policyOf = (ownerId: string, ctx: UploadContext, keep: boolean, now: Date): StoragePolicy => ({
   keep,
   store: ctx.store,
   working: ctx.working,
+  storeOf: (documentId) => storeForDocument(ownerId, documentId),
   now,
   purgeAfterHours: ctx.purgeAfterHours,
   tenant: ctx.tenant,
@@ -316,7 +317,7 @@ export async function uploadApplicantDocument(
       { name: file.name, type: file.type, size: file.size },
       file.bytes,
       "other",
-      policyOf(ctx, keep, now),
+      policyOf(link.landlord_id, ctx, keep, now),
       undefined,
       { restoreErased: false },
     );

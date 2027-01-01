@@ -51,6 +51,7 @@ const put = (value: unknown) =>
   });
 
 beforeEach(() => {
+  vi.stubEnv("DATABASE_URL", "postgresql://db.test/verikora");
   resetRateLimits();
   resetAppSettings();
   state.role = "ADMIN";

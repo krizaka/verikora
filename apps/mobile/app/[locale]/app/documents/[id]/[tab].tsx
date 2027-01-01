@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@krizaka/query";
 import { Badge, Button, Card, DescriptionList, EmptyState, Header, Screen, Segmented, Txt } from "@krizaka/ui/native";
-import { availableChecks, CHECK, type DocumentDetail, keys, type Locale } from "@verikora/client";
+import { availableChecks, CHECK, checkLabelKey, type DocumentDetail, keys, type Locale } from "@verikora/client";
 import type { Analysis } from "@verikora/core";
 import { ANALYSIS_STATUS, checkSteps } from "@verikora/core";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
@@ -14,14 +14,13 @@ import { useI18n } from "@/i18n";
 import { shareSignedReport } from "@/report";
 import { CheckProgress } from "@/ui/CheckProgress";
 import { ClosingNote } from "@/ui/ClosingNote";
+import { LoadNotice } from "@/ui/LoadNotice";
 import { useLocale } from "@/use-locale";
 
 /** The tabs this app draws of the web's three (`historique` stays on the web), each its own route — the same addresses. */
 const TABS = ["rapport", "document"] as const;
 type Tab = (typeof TABS)[number];
 const isTab = (value: string): value is Tab => (TABS as readonly string[]).includes(value);
-
-const CHECK_LABEL = { [CHECK.compliance]: "check.compliance", [CHECK.authenticity]: "check.authenticity" } as const;
 
 /** One document, one tab per route, like the web; the check being followed is `?analysis=`. */
 export default function DocumentScreen() {
@@ -83,6 +82,9 @@ function Infos({ document }: Readonly<{ document: DocumentDetail }>) {
   );
 }
 
+const labelOf = (request: ReturnType<typeof availableChecks>[number]) =>
+  checkLabelKey(request.studio, "jurisdiction" in request ? request.jurisdiction : undefined);
+
 function Verifications({
   document,
   followed,
@@ -91,7 +93,8 @@ function Verifications({
   const { t } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const checks = availableChecks(document);
+  const territory = useQuery(queries.territory());
+  const checks = territory.data ? availableChecks(document, territory.data) : [];
   const start = useMutation({
     mutationFn: (request: (typeof checks)[number]) => verikora.startAnalysis(document.id, request),
     onSuccess: async ({ analysis }) => {
@@ -109,12 +112,13 @@ function Verifications({
       {!document.hasText && document.mimeType === "application/pdf" ? (
         <Txt tone="secondary">{t("verify.noTextLayer")}</Txt>
       ) : null}
-      {checks.length === 0 ? <Txt tone="secondary">{t("verify.nothingToCheck")}</Txt> : null}
+      <LoadNotice query={territory} />
+      {territory.data && checks.length === 0 ? <Txt tone="secondary">{t("verify.nothingToCheck")}</Txt> : null}
       {checks.map((request) => (
         <Button
-          key={request.studio}
+          key={labelOf(request)}
           variant="secondary"
-          label={`${t("check.start")} · ${t(CHECK_LABEL[request.studio])}`}
+          label={`${t("check.start")} · ${t(labelOf(request))}`}
           loading={start.isPending}
           onPress={() => start.mutate(request)}
         />
@@ -190,7 +194,7 @@ function OtherRuns({
           }
         >
           <Card.Body>
-            <Txt variant="label">{t(CHECK_LABEL[run.studio])}</Txt>
+            <Txt variant="label">{t(checkLabelKey(run.studio, run.inputs.jurisdiction))}</Txt>
             <Txt tone="muted" variant="caption">
               {new Date(run.createdAt).toLocaleString(locale)}
             </Txt>
