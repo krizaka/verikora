@@ -554,7 +554,7 @@ async function saveDocumentRow(args: {
   const { ownerId, id, existing, file, key, text, where, deadline, source, extraction } = args;
   const [row] = existing
     ? await query<DocumentRow>(
-        `WITH d AS (UPDATE documents SET content = ''::bytea, object_key = $3, text = $4, storage = $5, retain_until = $6, text_source = $7, extraction = $8, extraction_error = NULL, extraction_at = now(), sha256 = $9, source_sha256 = $10 WHERE owner_id = $1 AND id = $2 RETURNING *) SELECT ${SUMMARY_COLUMNS} FROM d`,
+        `WITH d AS (UPDATE documents SET content = ''::bytea, object_key = $3, text = $4, storage = $5, retain_until = $6, keep_consent_at = NULL, text_source = $7, extraction = $8, extraction_error = NULL, extraction_at = now(), sha256 = $9, source_sha256 = $10 WHERE owner_id = $1 AND id = $2 RETURNING *) SELECT ${SUMMARY_COLUMNS} FROM d`,
         [ownerId, id, key, text, where, deadline, source, extraction, file.sha256, file.sourceSha256],
       )
     : await query<DocumentRow>(
@@ -594,7 +594,7 @@ async function putBytes(
   } catch {
     if (doc.existing)
       await query(
-        "UPDATE documents SET object_key = NULL, text = '', retain_until = NULL, storage = 'none' WHERE id = $1",
+        "UPDATE documents SET object_key = NULL, text = '', retain_until = NULL, storage = 'none', extraction = 'done' WHERE id = $1",
         [doc.id],
       );
     else
@@ -658,7 +658,11 @@ export async function storeDocument(
   requested: DocumentKind | "auto",
   policy?: StoragePolicy,
   textOf?: TextReader,
-  options: { defer?: boolean } = {},
+  options: {
+    defer?: boolean;
+    /** False: a file already sent stays « already sent » once erased (an applicant's link); by default an erased document is restored by a new drop. */
+    restoreErased?: boolean;
+  } = {},
 ): Promise<{
   summary: DocumentSummary;
   duplicate: boolean;
@@ -673,9 +677,9 @@ export async function storeDocument(
     `SELECT ${SUMMARY_COLUMNS}, (d.storage = 'none' AND d.object_key IS NULL AND octet_length(d.content) = 0 AND d.text = '') AS purged FROM documents d WHERE d.owner_id = $1 AND (d.sha256 = $2 OR d.source_sha256 = $2)`,
     [ownerId, sha256],
   );
-  // The same file again: reused as it is — unless it was purged and the person now keeps it, then it is restored below; or its reading failed, then it is read again.
-  if (existing && existing.extraction !== "failed" && !(existing.purged && where !== "none"))
-    return { summary: summary(existing), duplicate: true };
+  // The same file again: reused while it is there. Once erased it is restored below, with this drop's choice and its reports still attached (krizaka-internal#8476); one whose reading failed is read again.
+  const restored = existing?.purged === true && (where !== "none" || options.restoreErased !== false);
+  if (existing && existing.extraction !== "failed" && !restored) return { summary: summary(existing), duplicate: true };
   const filename = safeFilename(file.name);
   const deadline = where === "none" && policy ? purgeDeadline(policy.now, policy.purgeAfterHours) : null;
   // Deferred (the upload route): the row is saved at once with its text still to read — an isolated worker reads it after the answer (verikora#21).
@@ -731,6 +735,7 @@ export async function storeDocument(
               requested,
               bytes,
               pages,
+              restored,
               ...(textOf ? { textOf, keptIn: { store: target, key } } : {}),
             }),
         }
@@ -809,8 +814,10 @@ export async function finishExtraction(args: {
   pages?: number | null;
   textOf?: TextReader;
   keptIn?: { store: DocumentFileStore; key: string };
+  /** An erased document dropped again: the name and the type it already has are a person's, or the same reading's; they stay. */
+  restored?: boolean;
 }): Promise<void> {
-  const { ownerId, id, filename, requested } = args;
+  const { ownerId, id, filename, requested, restored = false } = args;
   await query(
     "UPDATE documents SET extraction = 'running', extraction_at = now() WHERE owner_id = $1 AND id = $2 AND extraction = 'queued'",
     [ownerId, id],
@@ -823,8 +830,18 @@ export async function finishExtraction(args: {
         : requested;
     // A document purged during the reading keeps no text: only the reading ends.
     await query(
-      `UPDATE documents SET text = CASE WHEN ${HOLDS_BYTES} THEN $3 ELSE text END, pages = $4, kind = $5, title = CASE WHEN ${HOLDS_BYTES} THEN $6 ELSE title END, text_source = COALESCE($7, text_source), extraction = 'done', extraction_error = NULL, extraction_at = now() WHERE owner_id = $1 AND id = $2 AND extraction IN ('queued', 'running')`,
-      [ownerId, id, read.text, read.pages, kind, titleFor(filename, read.text), read.source],
+      `UPDATE documents SET text = CASE WHEN ${HOLDS_BYTES} THEN $3 ELSE text END, pages = $4, kind = CASE WHEN $8 AND kind <> 'other' THEN kind ELSE $5 END, title = CASE WHEN $9 OR NOT ${HOLDS_BYTES} THEN title ELSE $6 END, text_source = COALESCE($7, text_source), extraction = 'done', extraction_error = NULL, extraction_at = now() WHERE owner_id = $1 AND id = $2 AND extraction IN ('queued', 'running')`,
+      [
+        ownerId,
+        id,
+        read.text,
+        read.pages,
+        kind,
+        titleFor(filename, read.text),
+        read.source,
+        restored && requested === "auto",
+        restored,
+      ],
     );
   } catch (error) {
     const code = failureCode(error);
