@@ -8,7 +8,7 @@ import { refresh, startAnalysis } from "./analyses";
 import {
   activeConsents,
   assertUploadForApplication,
-  attachToApplication,
+  attachUnderLock,
   CONSENT_PURPOSE,
   type ConsentPurpose,
   hasConsent,
@@ -22,14 +22,15 @@ import {
   requestedTypes,
   retentionOf,
 } from "./applicant-file-rules";
+import { withApplicationDocuments } from "./applicant-lock";
 import { audit } from "./audit";
 import { releaseAudit, reserveAudit } from "./billing";
-import { query, withBlockingLock } from "./db";
+import { query } from "./db";
 import { DELETION_RULE, HELD_COLUMNS, type HeldRow, recordDeletionReceipt } from "./deletion-receipt";
-import { removeObject } from "./document-objects";
+import { REMOVAL, type Removal, removeObject } from "./document-objects";
 import { type AnalysisRow, inspectUpload, isUuid, type StoragePolicy, storeDocument } from "./documents";
 import { codeOf, HttpError, refuse } from "./http";
-import { EXTERNAL, HOLDS_BYTES, legacyObjectKey, purgeIfDone } from "./retention";
+import { emptyRows, EXTERNAL, HOLDS_BYTES, legacyObjectKey, PURGE_ROUNDS, purgeIfDone } from "./retention";
 import {
   DECISION_RETENTION,
   type DecisionRetention,
@@ -259,6 +260,14 @@ async function runChecks(
   return { started, skipped };
 }
 
+/** How long the document is held: the manager's rule or the type's own, and kept until the decision only with the applicant's consent. */
+async function keepingOf(link: FileRow, type: DocumentType, ctx: UploadContext) {
+  const keepConsent = hasConsent(await activeConsents(link.id), CONSENT_PURPOSE.DOCUMENT_KEEP);
+  const policy = await policyFor(link.landlord_id, type.id);
+  const retention = retentionOf(policy?.purgeOn ?? type.retentionPolicy, keepConsent);
+  return { retention, keep: retention === "after-decision" && ctx.keepAllowed };
+}
+
 /**
  * The applicant uploads one document of a type the request asked for. The gates run before any byte is stored: the link is
  * open, the type was asked for, the DOCUMENT_CHECK consent stands (a withdrawal during the upload deletes the document), the
@@ -278,16 +287,11 @@ export async function uploadApplicantDocument(
     throw refuse(422, "TYPE_NOT_REQUESTED", "This document was not asked for", { type: typeId });
   }
   const type = await documentTypeOf(typeId);
-  // The consent to the document check comes first (verikora#131): no byte is stored without it.
-  await assertUploadForApplication(link.landlord_id, link.id);
-  const keepConsent = hasConsent(await activeConsents(link.id), CONSENT_PURPOSE.DOCUMENT_KEEP);
-  const retention = retentionOf(
-    (await policyFor(link.landlord_id, typeId))?.purgeOn ?? type.retentionPolicy,
-    keepConsent,
-  );
-  const keep = retention === "after-decision" && ctx.keepAllowed;
 
-  return withBlockingLock(`applicant-file:${link.id}`, async () => {
+  return withApplicationDocuments(link.id, async () => {
+    // The consent to the document check comes first (verikora#131): no byte is stored without it, nor on a file erased meanwhile.
+    await assertUploadForApplication(link.landlord_id, link.id);
+    const { retention, keep } = await keepingOf(link, type, ctx);
     const [count] = await query<{ n: number }>("SELECT count(*)::int AS n FROM documents WHERE screening_id = $1", [
       link.id,
     ]);
@@ -302,7 +306,7 @@ export async function uploadApplicantDocument(
     if (!type.acceptedKinds.includes(fileKind)) {
       throw refuse(415, "FILE_NOT_ACCEPTED", "This document must be sent as a PDF", { type: typeId });
     }
-    const { summary, duplicate } = await storeDocument(
+    const { summary, duplicate, heldBy } = await storeDocument(
       link.landlord_id,
       { name: file.name, type: file.type, size: file.size },
       file.bytes,
@@ -313,7 +317,7 @@ export async function uploadApplicantDocument(
       throw refuse(409, "DUPLICATE_DOCUMENT", "This file was already sent");
     }
     // Linked to the application, then the consent is checked again: a withdrawal during the upload deletes it.
-    await attachToApplication(link.landlord_id, summary.id, link.id, ctx.store);
+    await attachUnderLock(link.landlord_id, summary.id, link.id, heldBy);
     await query("UPDATE documents SET document_type = $2, retention_policy = $3 WHERE id = $1", [
       summary.id,
       typeId,
@@ -387,32 +391,46 @@ export async function revokeApplicantFile(landlordId: string, id: string, now: D
   await audit({ action: "applicant_file.revoked", actorId: landlordId, actorLabel: "manager", targetId: id, headers });
 }
 
+/** The purge of an application's files, again for a document whose reading replaced its file meanwhile. Returns how many were purged. */
+export async function purgeApplicationFiles(...args: Parameters<typeof purgeFilesOnce>): Promise<number> {
+  let purged = 0;
+  for (let round = 0; round < PURGE_ROUNDS; round += 1) {
+    const { count, replaced } = await purgeFilesOnce(...args);
+    purged += count;
+    if (!replaced) {
+      return purged;
+    }
+  }
+  throw refuse(409, "STORAGE_UNAVAILABLE", "A document of this file is still being read");
+}
+
 /**
  * Purges the files of an application: each kept file leaves its store (an external one by its object key) and the database
- * (its bytes and text); its reports stay. Returns how many files were purged. Refuses while a kept file's store is not there.
+ * (its bytes and text); its reports stay. Refuses while a kept file's store is not there.
  */
-export async function purgeApplicationFiles(
+async function purgeFilesOnce(
   ownerId: string,
   screeningId: string,
   store: DocumentFileStore | undefined,
   now?: Date,
   keepIds: readonly string[] = [],
-): Promise<number> {
+): Promise<{ count: number; replaced: boolean }> {
   const docs = await query<HeldRow & { mime_type: string; storage_owner: string }>(
     `SELECT ${HELD_COLUMNS}, mime_type, storage_owner FROM documents WHERE owner_id = $1 AND screening_id = $2 AND id <> ALL($3::uuid[]) AND (storage <> 'none' OR ${HOLDS_BYTES} OR text <> '')`,
     [ownerId, screeningId, keepIds],
   );
+  const removals = new Map<string, Removal>();
   for (const d of docs) {
     // A file in the store (ADR-0012) leaves it first; a store that does not answer keeps the file whole.
     if (d.object_key) {
-      if (
-        !(await removeObject(
-          { owner_id: ownerId, storage: d.storage, storage_owner: d.storage_owner, object_key: d.object_key },
-          documentHolder,
-        ))
-      ) {
+      const removal = await removeObject(
+        { owner_id: ownerId, storage: d.storage, storage_owner: d.storage_owner, object_key: d.object_key },
+        documentHolder,
+      );
+      if (!removal) {
         throw refuse(409, "STORAGE_UNAVAILABLE", "The storage that holds these documents is not available");
       }
+      removals.set(d.id, removal);
       continue;
     }
     if (!EXTERNAL.has(d.storage as StorageKind)) {
@@ -423,27 +441,25 @@ export async function purgeApplicationFiles(
     }
     await store.delete(legacyObjectKey(ownerId, d.id, d.mime_type));
   }
-  const purged = await query<{ id: string }>(
-    `UPDATE documents SET content = ''::bytea, text = '', object_key = NULL, storage = 'none', retain_until = NULL WHERE owner_id = $1 AND screening_id = $2 AND id <> ALL($3::uuid[]) AND (storage <> 'none' OR ${HOLDS_BYTES} OR text <> '') RETURNING id`,
-    [ownerId, screeningId, keepIds],
-  );
-  for (const p of purged) {
+  const purged = await emptyRows(query, docs);
+  for (const id of purged) {
     await audit({
       action: "document.purged",
       actorId: ownerId,
       actorLabel: "decision",
-      targetId: p.id,
+      targetId: id,
       detail: { reason: "after-decision", application: screeningId },
     });
     // The receipt comes last: every store delete above was confirmed, the rows are emptied.
     await recordDeletionReceipt(
       query,
-      docs.find((d) => d.id === p.id)!,
+      docs.find((d) => d.id === id)!,
       DELETION_RULE.afterDecision,
       now,
+      removals.get(id) ?? REMOVAL.gone,
     );
   }
-  return purged.length;
+  return { count: purged.length, replaced: purged.length < docs.length };
 }
 
 /**

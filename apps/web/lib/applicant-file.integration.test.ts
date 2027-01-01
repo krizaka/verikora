@@ -10,7 +10,7 @@ import {
   NOTICE_VERSION,
   withdrawConsent,
 } from "./applicant-consent";
-import { activeConsents } from "./applicant-consent";
+import { consentState } from "./applicant-consent";
 import {
   applicantFileOf,
   closeApplicantFile,
@@ -355,10 +355,10 @@ describe.runIf(enabled)("the applicant file (verikora#127)", () => {
 
   it("the applicant's page opens for a file token and not for a screening's (verikora#341)", async () => {
     const made = await askWithConsent(["pay-stub"]);
-    const deps = { fileByToken, applicantFileState, activeConsents };
+    const deps = { fileByToken, applicantFileState, consentState };
     const page = await loadApplicantPage(made.token, NOW, deps);
     expect(page?.state.types.map((t) => t.id)).toEqual(["pay-stub"]);
-    expect(page?.consents).toContain(CONSENT_PURPOSE.DOCUMENT_CHECK);
+    expect(page?.consents.active).toContain(CONSENT_PURPOSE.DOCUMENT_CHECK);
     const screening = await requestScreening(
       landlordA,
       { tenantName: "Camille Fictif", tenantEmail: `s-${stamp}@verikora.test`, scope: ["payment-history"] },
@@ -445,7 +445,7 @@ describe.runIf(enabled)("the applicant file (verikora#127)", () => {
       expect(lines).toHaveLength(1);
       expect(JSON.stringify(lines[0]!.detail)).not.toContain("journaliser");
       expect(lines[0]!.detail).toEqual({ document: documentId, signal: "PDF-REV-002" });
-      await eraseApplication(made.id, landlordA.id, store, NOW);
+      await eraseApplication(made.id, landlordA.id, async () => store, NOW);
       const left = await query("SELECT 1 FROM signal_answers WHERE document_id = $1", [documentId]);
       expect(left).toEqual([]);
     });

@@ -10,6 +10,7 @@ import { MAX_FILE_BYTES } from "@verikora/core";
 import { useState } from "react";
 
 import { formatDate } from "@/components/console/format";
+import type { ConsentState } from "@/lib/applicant-consent";
 import { type ApplicantFileState, applicantPageOf } from "@/lib/applicant-page";
 import { errorKey } from "@/lib/client";
 import type { Messages } from "@/lib/i18n";
@@ -29,7 +30,6 @@ export interface ApplicantFileWords {
   unknown: string;
 }
 
-type Consents = readonly ("DOCUMENT_CHECK" | "COURT_RECORDS" | "CREDIT" | "DOCUMENT_KEEP")[];
 type Purpose = "DOCUMENT_CHECK" | "DOCUMENT_KEEP";
 
 const say = (table: Record<string, string>, code: string, fallback: string) => table[code] ?? fallback;
@@ -50,7 +50,7 @@ export function ApplicantFile({
 }: Readonly<{
   token: string;
   initial: ApplicantFileState;
-  consents: Consents;
+  consents: ConsentState;
   noticeVersion: string;
   words: ApplicantFileWords;
   locale: "en" | "fr";
@@ -65,10 +65,12 @@ export function ApplicantFile({
     initial: { file: initial, consents: initialConsents },
     onError: (error) => setProblem(error === null ? null : say(errors, errorKey(error), words.unknown)),
   });
-  const page = applicantPageOf(file, consents);
+  const page = applicantPageOf(file, consents.active);
   const toggle = async (purpose: Purpose, on: boolean) => {
     setRecording(purpose);
-    await act(on ? { action: "grant", purpose, noticeVersion } : { action: "withdraw", purpose });
+    // A consent carries the state it is based on: one that arrives after a later withdrawal is refused.
+    const { withdrawals } = consents;
+    await act(on ? { action: "grant", purpose, noticeVersion, withdrawals } : { action: "withdraw", purpose });
     setRecording(null);
   };
 

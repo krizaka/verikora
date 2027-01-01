@@ -113,6 +113,12 @@ const CLOUD_NAME_OF: Readonly<Record<string, string>> = {
 };
 const CLOUD_LABEL_KEY = (connector: string) => `settings.storage.clouds.${connector}`;
 
+/** The refusals the person can act on, in their own words; any other one says that the connection did not end. */
+const CLOUD_REFUSALS = new Map([
+  ["denied", "settings.storage.cloudResultDenied"],
+  ["STORAGE_IN_USE", "errors.STORAGE_IN_USE"],
+]);
+
 /** The return of the provider's consent screen: `?cloud=connected`, or the reason it did not end in a connection. */
 function CloudResult({ say }: Readonly<{ say: Say }>) {
   const result = useSearchParams().get("cloud");
@@ -122,11 +128,7 @@ function CloudResult({ say }: Readonly<{ say: Say }>) {
   if (result === "connected") {
     return null;
   } // the connected panel says it
-  return (
-    <Alert tone="danger">
-      {say(result === "denied" ? "settings.storage.cloudResultDenied" : "settings.storage.cloudResultFailed")}
-    </Alert>
-  );
+  return <Alert tone="danger">{say(CLOUD_REFUSALS.get(result) ?? "settings.storage.cloudResultFailed")}</Alert>;
 }
 
 /** Connect a cloud the person already has (Dropbox, Google Drive, OneDrive): the provider's own consent screen, the app's folder only; and disconnect it. */
