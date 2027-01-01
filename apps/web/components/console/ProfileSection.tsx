@@ -8,7 +8,7 @@ import { type Audience, AVATAR_SEEDS, TERRITORIES, type Territory } from "@verik
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { BRAND_ID } from "@/lib/brand";
+import { BRAND_ID } from "@/lib/brand-id";
 import { errorKey } from "@/lib/client";
 import { useSay } from "@/lib/i18n-client";
 

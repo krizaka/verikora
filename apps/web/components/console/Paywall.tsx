@@ -10,7 +10,7 @@ import { PromoCode } from "@/components/console/PromoCode";
 import { errorKey } from "@/lib/client";
 import { useSay } from "@/lib/i18n-client";
 import { paywallFigures, type SoldPrice } from "@/lib/prices/paywall";
-import type { SoldKind } from "@/lib/pricing";
+import type { SoldKind } from "@/lib/sold";
 
 const price = z.object({
   key: z.string(),

@@ -1,7 +1,7 @@
 import { AVAILABILITY, type PriceCatalogue, type PriceEntry } from "@krizaka/settings";
 
 import { refuse } from "../http";
-import { DEFAULT_SUBSCRIPTION, LIMIT, SOLD, type SoldKind } from "../pricing";
+import { DEFAULT_SUBSCRIPTION, LIMIT, SOLD, type SoldKind } from "../sold";
 
 /** What a subscription recorded when it was sold: the catalogue entry and the version (null for one sold before the catalogue). */
 export interface SoldSubscription {

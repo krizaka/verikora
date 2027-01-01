@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 
 import { PricingContent } from "@/components/pricing/PricingContent";
 
-import { LIMIT, PRICES, SOLD } from "../pricing";
+import { PRICES } from "../pricing";
+import { LIMIT, SOLD } from "../sold";
 import { money } from "./format";
 import { pricingLines } from "./page";
 
@@ -91,7 +92,7 @@ describe("no public page advertises a charge the code does not make (#373)", () 
         return /\.(tsx?|json)$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
       });
     const readers = [
-      "lib/pricing.ts",
+      "lib/sold.ts",
       "lib/prices/plan.ts",
       "lib/prices/caps.ts",
       "lib/settings/boundary.ts",
