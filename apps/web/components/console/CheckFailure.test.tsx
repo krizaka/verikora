@@ -81,8 +81,8 @@ const render = (locale: Locale, { purged = true, error = "UPSTREAM_TIMEOUT", cre
 const document = (html: string) => {
   const tab = html.slice(html.indexOf('data-testid="tab-rapport"'));
   const plain = (s: string) =>
-    s
-      .replaceAll(/<[^>]*>/g, "")
+    Array.from(s.matchAll(/(?:^|>)([^<]*)/g), (m) => m[1])
+      .join("")
       .replaceAll("&#x27;", "'")
       .trim();
   return {

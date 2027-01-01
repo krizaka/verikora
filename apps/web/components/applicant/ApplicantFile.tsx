@@ -32,6 +32,8 @@ export interface ApplicantFileWords {
 
 type Purpose = "DOCUMENT_CHECK" | "DOCUMENT_KEEP";
 
+const focusOn = (element: HTMLElement | null) => element?.focus();
+
 const say = (table: Record<string, string>, code: string, fallback: string) => table[code] ?? fallback;
 
 /**
@@ -56,11 +58,10 @@ export function ApplicantFile({
   locale: "en" | "fr";
   expires: string;
 }>) {
-  const [erased, setErased] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [recording, setRecording] = useState<Purpose | null>(null);
   const errors: Record<string, string> = { ...words.applicant.error, ...words.file.error };
-  const { file, consents, busy, act, refresh, readAgain } = useApplicantActions({
+  const { file, consents, erased, busy, act, refresh, readAgain } = useApplicantActions({
     token,
     initial: { file: initial, consents: initialConsents },
     onError: (error) => setProblem(error === null ? null : say(errors, errorKey(error), words.unknown)),
@@ -77,7 +78,10 @@ export function ApplicantFile({
   if (erased) {
     return (
       <div className="flex max-w-2xl flex-col gap-5" data-testid="applicant-file">
-        <h1 className="m-0 font-display text-2xl font-bold text-fg">{words.file.title}</h1>
+        {/* The button that had the focus is gone: the keyboard and the screen reader go on from here. */}
+        <h1 ref={focusOn} tabIndex={-1} className="m-0 font-display text-2xl font-bold text-fg outline-none">
+          {words.file.title}
+        </h1>
         <Alert tone="success">{words.applicant.erased}</Alert>
       </div>
     );
@@ -133,15 +137,22 @@ export function ApplicantFile({
           const label =
             purpose === "DOCUMENT_CHECK" ? words.applicant.consent.replace("{version}", noticeVersion) : p.label;
           // A closed link takes no new consent (the route refuses it); an existing one can always be withdrawn.
-          const disabled = busy || (on ? !page.canWithdraw : !page.open);
+          const closedBox = on ? !page.canWithdraw : !page.open;
           return (
             <div key={purpose} className="flex items-start gap-3" data-testid={`consent-${purpose}`}>
               <Checkbox
                 id={`consent-${purpose}`}
                 checked={on}
-                disabled={disabled}
+                disabled={closedBox}
+                // While an action is recorded the box waits but keeps the focus: a disabled one would lose the keyboard's place.
+                aria-disabled={busy || undefined}
+                className="aria-disabled:cursor-wait aria-disabled:opacity-50"
                 aria-busy={recording === purpose}
-                onCheckedChange={(v) => void toggle(purpose, v === true)}
+                onCheckedChange={(v) => {
+                  if (!busy) {
+                    void toggle(purpose, v === true);
+                  }
+                }}
               />
               <label htmlFor={`consent-${purpose}`} className="flex cursor-pointer flex-col text-sm">
                 <span className="font-semibold text-fg">{label}</span>
@@ -215,7 +226,7 @@ export function ApplicantFile({
               size="md"
               disabled={busy}
               confirmLabel={words.file.page.eraseConfirm}
-              onConfirm={() => void act({ action: "erase" }, () => setErased(true))}
+              onConfirm={() => void act({ action: "erase" })}
             >
               {words.applicant.erase}
             </ConfirmButton>
