@@ -1,8 +1,8 @@
-import { ACCESS, type Access, ACCESS_CLOSED, DOOR, type Door, doorOpen, parseAccess } from "@krizaka/auth";
+import { ACCESS, type Access, ACCESS_CLOSED, type Door, doorOpen, parseAccess } from "@krizaka/auth";
 
 import { refuse } from "../http";
 
-export { ACCESS_CLOSED, DOOR };
+export { ACCESS_CLOSED, DOOR } from "@krizaka/auth";
 
 type Source = Record<string, string | undefined>;
 
