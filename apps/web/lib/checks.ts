@@ -9,7 +9,7 @@ import type {
   Studio,
 } from "@verikora/core";
 
-import { holderOf as documentHolder, storeForDocument } from "@/app/active-store";
+import { storeForDocument } from "@/app/active-store";
 
 import { overageBiller } from "../app/overage-biller";
 import { alreadyRunning, assertNotRunning, getAnalysis, startAnalysis } from "./analyses";
@@ -21,7 +21,6 @@ import { refuse } from "./http";
 import type { Query } from "./organisation/store";
 import { findReusableAnalysis, recordPreflight } from "./preflight-events";
 import { capsFor } from "./prices/caps";
-import { purgeIfDone } from "./retention";
 import { declaredKindOfRuleset } from "./rulesets";
 import { settingsFor } from "./settings/guards";
 
@@ -66,10 +65,8 @@ export async function startCheck(
   });
   if (reusable) {
     await recordPreflight(query, account.id, "reused");
-    const analysis = await getAnalysis(account.id, documentId, reusable);
-    // The check gave its report: a file dropped again and not kept goes now, as after a run.
-    await purgeIfDone(query, documentId, documentHolder);
-    return { analysis, reused: true };
+    // Nothing ran: a file that is not kept waits until its announced deadline, so another check of it can still start (krizaka-internal#8476).
+    return { analysis: await getAnalysis(account.id, documentId, reusable), reused: true };
   }
   // One start at a time for a check of a document (krizaka-internal#8167): the running check is looked for before the audit is
   // reserved, so the second of two starts is told that the check runs, spends nothing and never sees the payment screen.
