@@ -9,7 +9,7 @@ export {
   type SessionPort,
   type VerikoraApi,
 } from "./api";
-export { availableChecks, CHECK } from "./checks";
+export { availableChecks, CHECK, checkLabelKey, firstCheck, mustChooseLaw } from "./checks";
 export {
   type PickedFile,
   type Preflight,

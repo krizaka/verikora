@@ -1,6 +1,6 @@
 import { ApiError } from "@krizaka/app-client";
 import { useMutation, useQueryClient } from "@krizaka/query";
-import { availableChecks, DEFAULT_LIMITS, keys } from "@verikora/client";
+import { availableChecks, DEFAULT_LIMITS, firstCheck, keys, mustChooseLaw } from "@verikora/client";
 
 import { verikora } from "./config";
 import { localDocuments } from "./local-documents";
@@ -21,14 +21,15 @@ export function useCheck(onStarted: (route: Route) => void) {
   return useMutation({
     mutationFn: async (path: string): Promise<Route | null> => {
       const limits = await verikora.fetchLimits().catch(() => DEFAULT_LIMITS);
+      const territory = await verikora.fetchTerritory();
       const file = await prepare(path, limits);
       const form = new FormData();
       form.append("file", file.blob, file.name);
       form.append("kind", "auto");
       const { document: uploaded } = await verikora.uploadDocument(form);
       localDocuments.remember(uploaded.id, path);
-      const [first] = availableChecks(uploaded);
-      if (!first) throw new Refused("failed");
+      const first = firstCheck(uploaded, territory);
+      if (!first) throw new Refused(mustChooseLaw(availableChecks(uploaded, territory)) ? "law" : "failed");
       try {
         const { analysis } = await verikora.startAnalysis(uploaded.id, first);
         return { screen: "check", documentId: uploaded.id, analysisId: analysis.id };

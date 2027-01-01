@@ -1,5 +1,6 @@
 import { requireSession } from "@/lib/access";
 import { previewBatch } from "@/lib/batch/preview";
+import { appEnvironment } from "@/lib/env";
 import { handle, refuse } from "@/lib/http";
 import { limit } from "@/lib/limits";
 import { assertFeature, settingsFor } from "@/lib/settings/guards";
@@ -26,7 +27,11 @@ export function POST(req: Request) {
         .map(async (f) => ({ name: f.name, type: f.type, bytes: new Uint8Array(await f.arrayBuffer()) })),
     );
     return Response.json(
-      await previewBatch(session.account.id, text, files, await settingsFor(session.account.id), new Date()),
+      await previewBatch(session.account, text, files, {
+        settings: await settingsFor(session.account.id),
+        now: new Date(),
+        environment: appEnvironment(),
+      }),
     );
   });
 }

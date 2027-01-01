@@ -21,7 +21,7 @@
     "@krizaka/api-keys": "2.0.0",
     "@krizaka/app-config": "^0.2.3",
     "@krizaka/audit": "2.0.0",
-    "@krizaka/auth": "^2.0.0",
+    "@krizaka/auth": "^2.1.0",
     "@krizaka/brief": "^2.0.0",
     "@krizaka/charts": "1.1.0",
     "@krizaka/coupons": "2.0.0",
