@@ -215,7 +215,9 @@ export function DocumentView({
       go("document", `?finding=${encodeURIComponent(id)}`);
     },
   };
-  const law = startingLaw(offer.jurisdictions, territory, leaseLawOf(facts.failure ?? latestCompliance ?? null));
+  // A failed check that read no law (authenticity, an invoice) says nothing of the lease's: its last report does.
+  const reportLaw = leaseLawOf(facts.failure) ?? leaseLawOf(latestCompliance ?? null);
+  const law = startingLaw(offer.jurisdictions, territory, reportLaw);
   const startProps = { doc, perspective, offer, law, examinable: facts.examinable, running: facts.running };
   const startCards = <StartCards {...startProps} afterFailure={facts.failure !== null && canRetry(facts.failure)} />;
   const placeName = place ? collectionLabel(place.name, place.isDefault, say("organisation.defaultName")) : null;

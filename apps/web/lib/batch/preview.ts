@@ -1,8 +1,9 @@
 import {
+  type Audience,
   BATCH_ROW_ERROR,
   type BatchManifest,
   type BatchRow,
-  JURISDICTIONS,
+  type FlowEnvironment,
   matchBatchFiles,
   readBatchManifest,
 } from "@verikora/core";
@@ -10,6 +11,7 @@ import {
 import { entitlementOf } from "../billing";
 import { query } from "../db";
 import { inspectUpload } from "../documents";
+import { availableFlows, offerFor } from "../flows";
 import { HttpError, refuse } from "../http";
 import { VERIKORA_RULES } from "../preflight/rules";
 import { findReusableAnalysis } from "../preflight-events";
@@ -52,20 +54,30 @@ export interface BatchFile {
 const preflightCode = (error: unknown) =>
   error instanceof HttpError ? String((error.body as { code?: string })?.code ?? "REFUSED") : "REFUSED";
 
-/** The manifest as this account means it: a row that names no law is read under the account's own. */
-export async function readAccountManifest(ownerId: string, manifestText: string): Promise<BatchManifest> {
-  const [account] = await query<{ territory: string }>("SELECT territory FROM accounts WHERE id = $1", [ownerId]);
-  return readBatchManifest(manifestText, JURISDICTIONS.find((law) => law === account?.territory) ?? null);
+export type BatchAccount = { id: string; perspective: Audience | null };
+/** Where the checks run (the flows are offered per environment): read by the route, given here — domain code reads no env. */
+export type BatchContext = { settings: Snapshot; now: Date; environment: FlowEnvironment };
+
+/** The manifest as this account means it: a row that names no law is read under the account's own, when it is offered to them. */
+export async function readAccountManifest(
+  account: BatchAccount,
+  manifestText: string,
+  environment: FlowEnvironment,
+): Promise<BatchManifest> {
+  const [row] = await query<{ territory: string }>("SELECT territory FROM accounts WHERE id = $1", [account.id]);
+  const flows = await availableFlows(environment, { fallback: false });
+  const offered = offerFor(flows, account.perspective).jurisdictions;
+  return readBatchManifest(manifestText, offered.find((law) => law === row?.territory) ?? null);
 }
 
 export async function previewBatch(
-  ownerId: string,
+  account: BatchAccount,
   manifestText: string,
   files: readonly BatchFile[],
-  settings: Snapshot,
-  now: Date,
+  { settings, now, environment }: BatchContext,
 ): Promise<BatchPreview> {
-  const manifest = await readAccountManifest(ownerId, manifestText);
+  const ownerId = account.id;
+  const manifest = await readAccountManifest(account, manifestText, environment);
   const maxRows = settings["limits.batchMaxRows"].value as number;
   if (manifest.rows.length > maxRows)
     throw refuse(413, "BATCH_TOO_LARGE", `A batch has at most ${maxRows} rows`, { limit: maxRows });

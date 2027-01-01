@@ -9,6 +9,7 @@ import { BATCH_ITEM, type BatchItemState } from "@verikora/core";
 
 import { useI18n } from "../i18n";
 import { queries } from "../lib/config";
+import { rowProblem } from "../lib/refusal";
 import { hashOf, type Route } from "../lib/route";
 import { keptOnMac } from "../lib/use-batch";
 
@@ -90,7 +91,7 @@ export function BatchView({ batchId, go: _go }: Readonly<{ batchId: string; go: 
         error={batch.isError ? t("common.offline") : undefined}
         row={(i) => ({
           title: i.file,
-          description: i.error ?? undefined,
+          description: rowProblem(i.error, t),
           href:
             i.documentId && i.analysisId && FINISHED.has(i.state)
               ? hashOf({ screen: "check", documentId: i.documentId, analysisId: i.analysisId })

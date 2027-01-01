@@ -206,6 +206,14 @@ describe("the law the new-check form starts on (krizaka-internal#8168)", () => {
     expect(document.querySelector<HTMLSelectElement>('select[name="jurisdiction"]')?.value).toBe("FR");
   });
 
+  it("a later check that failed and read no law leaves the report's own", async () => {
+    const authenticity = { ...failedUnder("QC"), id: "a2", studio: "document-authenticity", inputs: {} };
+    await open("QC", { analyses: [authenticity, checkedUnder("FR")] });
+    const again = [...host.querySelectorAll("button")].find((b) => b.textContent === fr.console.reportFace.recheck);
+    await act(async () => again?.click());
+    expect(document.querySelector<HTMLSelectElement>('select[name="jurisdiction"]')?.value).toBe("FR");
+  });
+
   it("a law no longer offered is asked again", async () => {
     await open("QC", { analyses: [failedUnder("FR")] }, ["QC", "BE-WAL"]);
     expect(law().value).toBe("");

@@ -1,3 +1,5 @@
+import { BATCH_ROW_ERROR } from "@verikora/core";
+
 import type { useI18n } from "../i18n";
 import type { Refused } from "./prepare";
 
@@ -23,3 +25,7 @@ export function refusalText(refused: Pick<Refused, "reason" | "megabytes">, t: T
       return t(`preflight.${reason}`);
   }
 }
+
+/** Why a row of a batch did not run. The Mac app writes the list itself, so a law nobody named is set in the profile, never in a column. */
+export const rowProblem = (error: string | null, t: T): string | undefined =>
+  error?.split(",").includes(BATCH_ROW_ERROR.lawNotNamed) ? t("check.law") : (error ?? undefined);

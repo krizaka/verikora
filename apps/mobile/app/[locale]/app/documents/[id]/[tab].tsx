@@ -14,6 +14,7 @@ import { useI18n } from "@/i18n";
 import { shareSignedReport } from "@/report";
 import { CheckProgress } from "@/ui/CheckProgress";
 import { ClosingNote } from "@/ui/ClosingNote";
+import { LoadNotice } from "@/ui/LoadNotice";
 import { useLocale } from "@/use-locale";
 
 /** The tabs this app draws of the web's three (`historique` stays on the web), each its own route — the same addresses. */
@@ -111,6 +112,7 @@ function Verifications({
       {!document.hasText && document.mimeType === "application/pdf" ? (
         <Txt tone="secondary">{t("verify.noTextLayer")}</Txt>
       ) : null}
+      <LoadNotice query={territory} />
       {territory.data && checks.length === 0 ? <Txt tone="secondary">{t("verify.nothingToCheck")}</Txt> : null}
       {checks.map((request) => (
         <Button

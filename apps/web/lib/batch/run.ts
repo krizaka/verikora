@@ -1,6 +1,5 @@
 import {
   ANALYSIS_STATUS,
-  type Audience,
   BATCH_ITEM,
   type BatchItemState,
   type FlowEnvironment,
@@ -18,10 +17,17 @@ import { placeDocument } from "../organisation/store";
 import { isPhoto, storePhotos } from "../photos";
 import { VERIKORA_RULES } from "../preflight/rules";
 import { purgeIfDone } from "../retention";
-import { preflightRulesFrom, type Snapshot } from "../settings/boundary";
+import { preflightRulesFrom } from "../settings/boundary";
 import { notifyFinished } from "./observer";
 import { pausesBatch } from "./pausing";
-import { type BatchFile, PREVIEW_ROW, previewBatch, readAccountManifest } from "./preview";
+import {
+  type BatchAccount,
+  type BatchContext,
+  type BatchFile,
+  PREVIEW_ROW,
+  previewBatch,
+  readAccountManifest,
+} from "./preview";
 
 /**
  * A batch of checks (verikora#232, part 2): created from the CSV and its files — the refused rows recorded with their reason,
@@ -55,9 +61,8 @@ export interface BatchView {
   pausedBy: string | null;
 }
 
-type Account = { id: string; perspective: Audience | null };
-/** Where the checks run (the flows are offered per environment): read by the route, given here — domain code reads no env. */
-type Context = { settings: Snapshot; now: Date; environment: FlowEnvironment };
+type Account = BatchAccount;
+type Context = BatchContext;
 /** What a new batch also needs: the installation's tenant id for the keys of the documents it stores. */
 type CreateContext = Context & { tenant: string };
 // @fixed: the code `startAnalysis` answers when the same check of the same document is already running — a technical identifier
@@ -72,7 +77,7 @@ export async function createBatch(
   files: readonly BatchFile[],
   { settings, now, environment, tenant }: CreateContext,
 ): Promise<BatchView> {
-  const preview = await previewBatch(account.id, manifestText, files, settings, now);
+  const preview = await previewBatch(account, manifestText, files, { settings, now, environment });
   if (!preview.rows.length) throw refuse(422, "BATCH_EMPTY", "The CSV has no row to check");
   const [batch] = await query<{ id: string }>("INSERT INTO batches (owner_id, name) VALUES ($1, $2) RETURNING id", [
     account.id,
@@ -89,7 +94,9 @@ export async function createBatch(
     rules: preflightRulesFrom(VERIKORA_RULES, settings),
   };
   const byName = new Map(files.map((f) => [f.name.toLowerCase(), f]));
-  const manifestRows = new Map((await readAccountManifest(account.id, manifestText)).rows.map((r) => [r.line, r]));
+  const manifestRows = new Map(
+    (await readAccountManifest(account, manifestText, environment)).rows.map((r) => [r.line, r]),
+  );
   for (const row of preview.rows) {
     const source = manifestRows.get(row.line);
     if (row.state === PREVIEW_ROW.refused || !source?.request) {
