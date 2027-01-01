@@ -30,7 +30,7 @@ const withBackup = [
   "services:",
   "  - name: web",
   "    envs:",
-  ...DESTINATION_KEYS.map((key) => `      - { key: ${key}, scope: RUN_TIME, value: "__${key}__" }`),
+  ...DESTINATION_KEYS.map((key) => `      - { key: ${key}, scope: RUN_TIME, type: SECRET, value: "__${key}__" }`),
   "jobs:",
   "  - name: backup",
   "",
