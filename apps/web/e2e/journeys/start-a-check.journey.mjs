@@ -146,20 +146,17 @@ for (const { locale, screen } of EACH_LOCALE_AND_SCREEN) {
       studio: "compliance-check",
     });
     await expect(page).toHaveURL(/\/app\/documents\/[^/]+\/rapport/, { timeout: 30_000 });
-    await expect(
-      page.getByTestId("check-steps").or(page.getByTestId("compliance-report")),
-      "the report shows the running check, or its result",
-    ).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("compliance-report"), "the check ends and its report is shown").toBeVisible({
+      timeout: 60_000,
+    });
 
-    // The same file again: the page says it is already there (krizaka-internal#3986) and asks nothing; « check again » starts it with the stored type.
+    // The same file again. It was not kept, so the end of its check erased it: this drop brings it back with the type Eric named, and its
+    // check starts at once, without asking him again (krizaka-internal#8476).
     await page.goto(`/${locale}/app/check`);
     await whenHydrated(page);
-    await dropFile(page, paper, { duplicate: true });
-    await expect(page.getByTestId("duplicate-choice"), "the page says the file is already stored").toBeVisible();
-    await expect(page.getByTestId("check-kind-question"), "a stored file is not asked twice").toHaveCount(0);
-    const again = startRequest(page, "« Vérifier à nouveau » starts the stored file with its stored type");
-    await page.getByTestId("duplicate-choice").getByRole("button").click();
-    await again;
+    const again = startRequest(page, "dropping an erased file again starts its check with the type named before");
+    await dropFile(page, paper);
+    expect((await again).postDataJSON(), "the named type is kept").toMatchObject({ studio: "compliance-check" });
     await expect(page.getByTestId("check-kind-question"), "the stored type is not asked again").toHaveCount(0);
     await page.context().close();
   });
