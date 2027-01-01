@@ -31,7 +31,6 @@ const PUBLIC = [
   "app/[locale]/screening",
   "app/[locale]/terms",
   "app/[locale]/(app)/app/verifications/report",
-  "app/[locale]/verify-email",
   "components/home",
   "components/screening",
   "components/BarSession.tsx",
