@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { KrizakaQueryProvider } from "@krizaka/query";
+import { VerikoraLogo } from "@krizaka/ui";
 import { defaultAvatarUrl } from "@krizaka/ui/avatar";
 import { ThemeProvider } from "@krizaka/ui/theme";
 import { act } from "react";
@@ -34,9 +35,13 @@ const draw = (shell: React.ReactNode) => renderToStaticMarkup(framed(shell));
 it("the signed-in shells draw the name the server gives them, the mark and the avatars", async () => {
   const NAME = "A name from the server";
   const signedIn = { locale: "fr", productName: NAME, email: "eric.persona@example.test", children: null } as const;
-  for (const html of [draw(<AdminShell {...signedIn} />), draw(<ConsoleShell {...signedIn} role="USER" />)]) {
+  const shells = [
+    [draw(<AdminShell {...signedIn} />), 24],
+    [draw(<ConsoleShell {...signedIn} role="USER" />), 28],
+  ] as const;
+  for (const [html, size] of shells) {
     expect(html).toContain(NAME);
-    expect(html).toContain("<svg");
+    expect(html).toContain(renderToStaticMarkup(<VerikoraLogo size={size} animated={false} />));
   }
 
   const asked: string[] = [];

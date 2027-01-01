@@ -112,7 +112,7 @@ const packageFile = (from: string, specifier: string): string => {
     // A way the walk cannot follow could lead to the record: never passed over in silence.
     throw new Error(`${relative(ROOT, from)} imports ${specifier}, which cannot be resolved`);
   }
-  return join(folder, target.replace("*", wildcard ? `.${entry}`.slice(wildcard.length - 1) : "*"));
+  return join(folder, wildcard ? target.replaceAll("*", () => `.${entry}`.slice(wildcard.length - 1)) : target);
 };
 
 const fileOf = (from: string, specifier: string): string | null => {
@@ -124,7 +124,15 @@ const fileOf = (from: string, specifier: string): string | null => {
     : specifier.startsWith(".")
       ? resolve(dirname(from), specifier)
       : null;
-  return base && (EXTENSIONS.map((e) => base + e).find((p) => existsSync(p) && statSync(p).isFile()) ?? null);
+  if (!base) {
+    return null;
+  }
+  const bases = [base, base.replace(/\.js$/, "")];
+  const file = bases.flatMap((b) => EXTENSIONS.map((e) => b + e)).find((p) => existsSync(p) && statSync(p).isFile());
+  if (!file) {
+    throw new Error(`${relative(ROOT, from)} imports ${specifier}, which cannot be resolved`);
+  }
+  return file;
 };
 
 const isClient = (path: string) => moduleOf(path).directives.includes("use client");
