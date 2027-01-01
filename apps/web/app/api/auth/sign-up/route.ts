@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { mailAfterAnswer } from "@/app/accounts-edge";
+import { assertAccess, DOOR } from "@/lib/access/access";
 import { clientAddress } from "@/lib/client-address";
 import { checkPilotCode } from "@/lib/coupons/pilot";
 import { query, transaction } from "@/lib/db";
@@ -24,13 +25,15 @@ async function invitationOf(req: Request): Promise<boolean> {
 }
 
 /**
- * Sign-up, for Verikora only. Closed unless the `signup.open` setting is on (its default is `AUTH_SIGNUP_ENABLED`) AND the verification e-mail can be sent (the refusal
+ * Sign-up, for Verikora only. Closed unless the `signup.open` setting is on (off by default, and never under `APP_ACCESS=invitation`) AND the verification e-mail can be sent (the refusal
  * is the server's, whatever a page shows). The answer is the same whether or not the address already has an account.
  * An administration's invitation (krizaka-internal#3230) is the one way in while it is closed, and for the invited address only: the account is created verified, with
  * the invitation's pilot, in one transaction (201). Abuse limits: 5 sign-ups per hour per address of the client, 3 per hour per e-mail address.
  */
 export function POST(req: Request) {
   return handle(async () => {
+    // Closed, nobody enters, an invited person included; the public sign-up is then `signupOpenNow`'s, which reads the access too.
+    assertAccess(DOOR.invitedSignUp);
     await assertOpen({ role: "USER" });
     if (await invitationOf(req)) {
       const input = await readJson(req, invitedSignUpBody);

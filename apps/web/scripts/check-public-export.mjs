@@ -1,17 +1,12 @@
-// The export check of the public build (krizaka-internal#4148): the routes against lib/public-build/routes.mjs, then the
+// The export check of the public build (krizaka-internal#4148): the routes against lib/public-routes.mjs, then the
 // shared guard of @krizaka/config (`krizaka-export-guard`, krizaka-internal#4623) for everything the pages carry.
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import {
-  PUBLIC_ORIGIN,
-  PUBLIC_OUT_DIR,
-  PUBLIC_ROOT_FILES,
-  PUBLIC_ROOT_ROUTE,
-  PUBLIC_ROUTES,
-} from "../lib/public-build/routes.mjs";
+import { PUBLIC_ORIGIN, PUBLIC_OUT_DIR, PUBLIC_ROOT_FILES, PUBLIC_ROOT_ROUTE } from "../lib/public-build/routes.mjs";
+import { PUBLIC_ROUTES } from "../lib/public-routes.mjs";
 
 /** HTML that is not a route: the static host's 404 page (Next writes it twice). */
 const NOT_ROUTES = new Set(["/404", "/_not-found"]);

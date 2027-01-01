@@ -55,9 +55,9 @@ function openingExample(example: HomeExample, words: HomeWords, locale: Locale):
   };
 }
 
-/** Verikora's public home while access is by invitation (krizaka-internal#8652): the title, one example in three tabs, the limits, the documents, the contact. */
-export function PublicHome({ locale }: Readonly<{ locale: Locale }>) {
-  const { publicHome: words, landing } = getDictionary(locale);
+/** Verikora's public home while access is by invitation (krizaka-internal#8652): the title, one example in three tabs, the limits, the documents, the contact. `closed`: the status says so instead of « by invitation ». */
+export function PublicHome({ locale, closed = false }: Readonly<{ locale: Locale; closed?: boolean }>) {
+  const { publicHome: words, landing, closed: closedWords } = getDictionary(locale);
   const { hero, example, documents } = words;
   const reading = homeReading(locale);
   const [first, ...others] = reading.examples.map((e) => openingExample(e, words, locale));
@@ -74,7 +74,7 @@ export function PublicHome({ locale }: Readonly<{ locale: Locale }>) {
         >
           <Contact locale={locale} words={words} source="verikora-home-hero" />
           <p className="m-0 max-w-prose text-body-sm text-fg-secondary" data-testid="hero-status">
-            {statusLine(landing.status)} {hero.audience}
+            {closed ? `${closedWords.title}.` : statusLine(landing.status)} {hero.audience}
           </p>
         </HomeOpening>
       ) : null}

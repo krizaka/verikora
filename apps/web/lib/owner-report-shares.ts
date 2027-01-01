@@ -2,6 +2,7 @@ import { localDay } from "@krizaka/intl";
 
 import { PRODUCT_NAME } from "@/lib/brand";
 
+import { assertAccess, DOOR } from "./access/access";
 import { applicantFileOf } from "./applicant-file";
 import { audit } from "./audit";
 import { clientAddress } from "./client-address";
@@ -183,6 +184,7 @@ export async function emailShare(
 
 /** What the owner link opens: the redacted report, or null when the link is unknown, expired or revoked (one answer, nothing leaks). Each opening is recorded. */
 export async function openShare(token: string, now: Date, headers?: Headers): Promise<SharedOwnerReport | null> {
+  assertAccess(DOOR.tokenLink);
   const [row] = await query<{
     id: string;
     screening_id: string;

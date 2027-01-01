@@ -4661,5 +4661,10 @@
     "closing": {
       "title": "Que relisez-vous à la main avant de signer ?"
     }
+  },
+  "closed": {
+    "title": "Fermé pour l'instant",
+    "text": "Verikora n'accueille encore personne ici. Les pages publiques restent ouvertes.",
+    "home": "Revenir à l'accueil"
   }
 }

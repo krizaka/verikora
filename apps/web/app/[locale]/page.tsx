@@ -7,6 +7,8 @@ import { BarQueryRoot } from "@/components/BarSession";
 import { PublicHome } from "@/components/home/PublicHome";
 import { SiteHeader } from "@/components/SiteChrome";
 import { ProductFooter } from "@/components/SiteFooter";
+import { productClosed } from "@/lib/access/access";
+import { publicBuild } from "@/lib/build-target";
 import { asLocale } from "@/lib/i18n";
 import { pageMetadata, siteJsonLd } from "@/lib/seo";
 
@@ -16,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 /**
  * The home (krizaka-internal#8652): the bar, the validated page (`PublicHome`), the footer. It holds no words: they come from the
- * catalogue (`publicHome`) and the recorded runs. Static. `beta.css` and `product-page.css` dress
+ * catalogue (`publicHome`) and the recorded runs; whether the product is closed is read at each request. `beta.css` and `product-page.css` dress
  * the library's `GivenReceived` and the finding cards in it.
  */
 export default async function Home({ params }: Readonly<{ params: Promise<{ locale: string }> }>) {
@@ -27,7 +29,7 @@ export default async function Home({ params }: Readonly<{ params: Promise<{ loca
       <BarQueryRoot>
         <SiteHeader locale={locale} current="home" provider={false} />
         <main id="content" data-landing>
-          <PublicHome locale={locale} />
+          <PublicHome locale={locale} closed={!publicBuild && productClosed()} />
         </main>
       </BarQueryRoot>
       <ProductFooter locale={locale} />

@@ -4661,5 +4661,10 @@
     "closing": {
       "title": "What do you reread by hand before you sign?"
     }
+  },
+  "closed": {
+    "title": "Closed for now",
+    "text": "Nobody can use Verikora here yet. The public pages stay open.",
+    "home": "Back to the home page"
   }
 }
