@@ -13,6 +13,7 @@ import { useEffect, useReducer, useRef, useState } from "react";
 
 import { useAppConfig } from "@/lib/app-config-client";
 import { type CatalogueItem, checkHref, jurisdictionsFor } from "@/lib/check-catalogue";
+import { typeNamedByPerson } from "@/lib/check-flow";
 import {
   type CheckRow,
   checkRows,
@@ -33,7 +34,7 @@ import { useRouteState } from "@/lib/use-route-state";
 import { CheckCatalogue, CheckPlanStrip } from "./CheckCatalogue";
 import { DocumentUploader } from "./DocumentUploader";
 import { formatDate } from "./format";
-import { namedTypeOf, startIfSure } from "./start-check";
+import { startIfSure } from "./start-check";
 
 const ICONS: Record<DocumentKind, typeof HomeIcon> = {
   lease: HomeIcon,
@@ -299,7 +300,7 @@ export function CheckView({
   }, [kind]);
   const [rows, dispatch] = useReducer(checkRows, []);
   const dropped = useRef(0);
-  // The type each file dropped again already holds: a person's answer, or Verikora's own reading (`namedTypeOf` tells).
+  // The type a person named for each file dropped again; `other` when only Verikora's reading gave it one.
   const stored = useRef(new Map<string, DocumentKind>());
   const follow = async (
     id: string,
@@ -320,10 +321,11 @@ export function CheckView({
     // The same file already stored: told, then the person chooses; its old report never opens by itself (krizaka-internal#3986).
     dispatch(eventForUpload(document, duplicate));
     if (duplicate) {
-      stored.current.set(document.id, document.kind);
+      stored.current.set(document.id, typeNamedByPerson(document));
       return;
     }
-    void follow(document.id, requested);
+    // A file erased since its last check comes back with the type a person named then: it is not asked twice (krizaka-internal#3981).
+    void follow(document.id, kindOnReupload(requested, { duplicate: true, kind: typeNamedByPerson(document) }));
   };
   const recheck = async (row: CheckRow) => {
     const kind = stored.current.get(row.id);
@@ -332,9 +334,8 @@ export function CheckView({
     stored.current.delete(row.id);
     dispatch({ type: "picked", id: row.id });
     const requested = kindRef.current;
-    const named = await namedTypeOf(row.id, kind);
     // The person chose this file: its report opens even among several. With no type a person named, « Quel document ? » is asked here.
-    await follow(row.id, kindOnReupload(requested, { duplicate: true, kind: named }), true);
+    await follow(row.id, kindOnReupload(requested, { duplicate: true, kind }), true);
   };
   const asking = rows.filter((r) => r.stage === "asking");
   const pick = (row: CheckRow, chosen: DocumentKind, under?: readonly Jurisdiction[]) => {

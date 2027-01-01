@@ -9,7 +9,7 @@ import {
 } from "@verikora/core";
 import { z } from "zod";
 
-import { afterUpload, typeNamedByPerson } from "@/lib/check-flow";
+import { afterUpload } from "@/lib/check-flow";
 import { LAW_TIME_ZONE, rulesetId } from "@/lib/rulesets";
 
 import { refusalCode } from "./upload";
@@ -29,23 +29,6 @@ const readDocument = (id: string, fetcher: Fetcher) =>
   waitForExtraction(() =>
     fetcher(`/api/documents/${id}`, { schema: z.object({ document: documentView }) }).then((r) => r.document),
   );
-
-/** The type to check a stored document again under: the one a person named, or `other` when that is not known (or cannot be read). */
-export async function namedTypeOf(
-  id: string,
-  stored: DocumentKind,
-  fetcher: Fetcher = krizakaFetch,
-): Promise<DocumentKind> {
-  try {
-    const document = await readDocument(id, fetcher);
-    // Erased after its check, its reading is gone with its text; the server starts no run on it (its result is reused, or NOT_KEPT).
-    if (document.purged) return stored;
-    return typeNamedByPerson(stored, document.insight?.understanding ?? null);
-  } catch {
-    // Not read, so not known: the page asks, or says why the text could not be read (`startIfSure` reads it again).
-    return "other";
-  }
-}
 
 /**
  * Once a file landed: reads what Verikora understood of it, starts the check when the kind is sure (`afterUpload`), and keeps

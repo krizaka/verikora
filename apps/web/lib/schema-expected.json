@@ -271,6 +271,7 @@
       "id",
       "keep_consent_at",
       "kind",
+      "kind_named",
       "lease_id",
       "mime_type",
       "object_key",

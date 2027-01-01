@@ -90,6 +90,10 @@ export function DocumentReportTab({
         </>
       );
     }
+    // Erased with its failed check: nothing can start on it any more, the card above says to drop it again.
+    if (failure && doc.purged) {
+      return null;
+    }
     return (
       <>
         {failure ? null : (

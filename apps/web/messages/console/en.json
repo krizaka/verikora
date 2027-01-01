@@ -893,7 +893,7 @@
       "STATE_IN_USE": "Files still hold this state: move them first.",
       "NOT_EMPTY": "Move or delete its collections first.",
       "LAST_LIBRARY": "The last library cannot be deleted.",
-      "NOT_KEPT": "This document is not kept: only its report stays. Upload it again with “Keep my documents” to check it again.",
+      "NOT_KEPT": "This document is no longer here: it is not kept. Drop it again to check it.",
       "STORAGE_UNAVAILABLE": "The storage that keeps documents did not answer.",
       "WRONG_PASSWORD": "The password is not right.",
       "PASSWORD_TOO_SHORT": "The password must be at least 12 characters.",
@@ -3611,6 +3611,14 @@
         "REPORT_SCHEMA": "The result did not have the shape we require, so we did not show it. Try again.",
         "REPORT_CITATION": "The result quoted a passage that is not in your document, so we did not show it. Try again.",
         "REPORT_WORDING": "The result used a verdict word that we do not allow (we give signals, never a verdict), so we did not show it. Try again."
+      },
+      "dropAgain": "Drop the document again",
+      "erased": {
+        "unreadable": "We could not read this document well enough to check it. If you can, use a clearer copy or a PDF you can select text in.",
+        "refused": "This document is not in a form we can check. If you can, save it as a PDF first.",
+        "interrupted": "The check stopped before the end, through no fault of your document.",
+        "unreliable": "The result was not reliable, so we did not show it.",
+        "gone": "The document is not kept: it was erased, as announced. Drop it again to start a new check."
       }
     },
     "welcome": {

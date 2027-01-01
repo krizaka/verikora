@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { listChecks } from "./checks";
 import { migrate, query } from "./db";
-import { declaredKindOf, rememberDeclaredKind } from "./documents";
+import { getDocument, rememberDeclaredKind } from "./documents";
 
 /** The Vérifications list against a real PostgreSQL: every check of the owner, newest first, with the result the library's words give it. */
 const enabled = process.env.DATABASE_IT === "1" && !!process.env.DATABASE_URL;
@@ -98,13 +98,21 @@ describe.runIf(enabled)("the list of checks (Vérifications)", () => {
     expect(first).toEqual(["A — first by title", "B — second by title"]);
   });
 
-  it("keeps the kind the person named on a document that held none, and never overwrites a known one (krizaka-internal#3981)", async () => {
+  it("the type a person names replaces the one the reading wrote, and is kept as theirs (krizaka-internal#8164)", async () => {
+    const owner = await account();
+    const id = await document(owner, "Facture", "invoice");
+    expect(await getDocument(owner, id)).toMatchObject({ kind: "invoice", kindNamed: false });
+    await rememberDeclaredKind(owner, id, "lease", true);
+    expect(await getDocument(owner, id)).toMatchObject({ kind: "lease", kindNamed: true });
+  });
+
+  it("a check that does not say who chose its type answers only for a document that holds none", async () => {
     const owner = await account();
     const unnamed = await document(owner, "Papier", "other");
     const known = await document(owner, "Facture", "invoice");
-    await rememberDeclaredKind(owner, unnamed, "lease");
-    await rememberDeclaredKind(owner, known, "lease");
-    expect(await declaredKindOf(owner, unnamed)).toBe("lease");
-    expect(await declaredKindOf(owner, known)).toBe("invoice");
+    await rememberDeclaredKind(owner, unnamed, "lease", false);
+    await rememberDeclaredKind(owner, known, "lease", false);
+    expect(await getDocument(owner, unnamed)).toMatchObject({ kind: "lease", kindNamed: true });
+    expect(await getDocument(owner, known)).toMatchObject({ kind: "invoice", kindNamed: false });
   });
 });
