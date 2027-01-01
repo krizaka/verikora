@@ -893,7 +893,7 @@
       "STATE_IN_USE": "Des dossiers sont encore dans cet état : déplacez-les d'abord.",
       "NOT_EMPTY": "Déplacez ou supprimez d'abord ses collections.",
       "LAST_LIBRARY": "La dernière bibliothèque ne peut pas être supprimée.",
-      "NOT_KEPT": "Ce document n'est pas conservé : seul son rapport reste. Déposez-le de nouveau avec « Conserver mes documents » pour le revérifier.",
+      "NOT_KEPT": "Ce document n'est plus là : il n'est pas conservé. Déposez-le de nouveau pour le vérifier.",
       "STORAGE_UNAVAILABLE": "Le stockage des documents n'a pas répondu.",
       "WRONG_PASSWORD": "Le mot de passe n'est pas le bon.",
       "PASSWORD_TOO_SHORT": "Le mot de passe doit faire au moins 12 caractères.",
@@ -3610,6 +3610,14 @@
         "REPORT_SCHEMA": "Le résultat n'avait pas la forme exigée, nous ne l'avons donc pas affiché. Réessayez.",
         "REPORT_CITATION": "Le résultat citait un passage absent de votre document, nous ne l'avons donc pas affiché. Réessayez.",
         "REPORT_WORDING": "Le résultat employait un mot de verdict que nous refusons (nous donnons des signaux, jamais un verdict), nous ne l'avons donc pas affiché. Réessayez."
+      },
+      "dropAgain": "Déposer le document de nouveau",
+      "erased": {
+        "unreadable": "Nous n'avons pas pu lire ce document assez bien pour le vérifier. Si vous le pouvez, prenez une copie plus nette ou un PDF dont on peut sélectionner le texte.",
+        "refused": "Ce document n'est pas sous une forme que nous pouvons vérifier. Si vous le pouvez, enregistrez-le d'abord en PDF.",
+        "interrupted": "La vérification s'est arrêtée avant la fin, sans faute de votre document.",
+        "unreliable": "Le résultat n'était pas fiable, nous ne l'avons donc pas affiché.",
+        "gone": "Le document n'est pas conservé : il a été effacé, comme annoncé. Déposez-le de nouveau pour relancer la vérification."
       }
     },
     "welcome": {
