@@ -240,7 +240,9 @@ describe("the files a search engine and a shared link read", () => {
     expect(checkSharedFiles(dir)).toEqual([]);
     for (const file of ["robots.txt", "sitemap.xml", "og.png", "llms.txt"]) {
       rmSync(join(dir, file));
-      expect(checkSharedFiles(dir)).toContain(`missing file of the export: ${file}`);
+      expect(checkSharedFiles(dir)).toContain(`missing or empty file of the export: ${file}`);
+      put(file, "");
+      expect(checkSharedFiles(dir)).toContain(`missing or empty file of the export: ${file}`);
       cleanExport();
     }
   });

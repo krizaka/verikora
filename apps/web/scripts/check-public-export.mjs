@@ -48,8 +48,8 @@ export function checkRoutes(dir) {
 /** The export keeps the files a crawler and a shared link read, and the sitemap lists every public route at the address its page declares, with its slash (krizaka-internal#8508). */
 export function checkSharedFiles(dir) {
   const problems = Object.keys(PUBLIC_ROOT_FILES)
-    .filter((f) => !existsSync(join(dir, f)))
-    .map((f) => `missing file of the export: ${f}`);
+    .filter((f) => !existsSync(join(dir, f)) || statSync(join(dir, f)).size === 0)
+    .map((f) => `missing or empty file of the export: ${f}`);
   if (!existsSync(join(dir, "sitemap.xml"))) return problems;
   const sitemap = readFileSync(join(dir, "sitemap.xml"), "utf8");
   const unlisted = PUBLIC_ROUTES.filter((route) => !sitemap.includes(`<loc>${PUBLIC_ORIGIN}${route}/</loc>`));
