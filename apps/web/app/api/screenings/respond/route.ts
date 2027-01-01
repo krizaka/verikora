@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { assertAccess, DOOR } from "@/lib/access/access";
 import { handle, readJson } from "@/lib/http";
 import { getDictionary } from "@/lib/i18n";
 import { limit } from "@/lib/limits";
@@ -28,6 +29,7 @@ const body = z.discriminatedUnion("action", [
  */
 export function POST(req: Request) {
   return handle(async () => {
+    assertAccess(DOOR.tokenLink);
     await limit("screeningRespond", req, null);
     const input = await readJson(req, body);
     const now = new Date();

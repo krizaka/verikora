@@ -7,6 +7,7 @@ import {
 import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 
+import { assertAccess, DOOR, productClosed } from "./access/access";
 import { clientAddress } from "./client-address";
 import { consoleAllowedIps } from "./env";
 import { isAdminHost } from "./host";
@@ -40,6 +41,7 @@ export const requestSessionToken = (requestHeaders: Headers): string | undefined
 
 /** The API's caller, from the bearer or the session cookie — or 401. */
 export async function requireSession(req: Request): Promise<Session> {
+  assertAccess(DOOR.session);
   const session = await resolveSession(requestSessionToken(req.headers));
   if (!session) throw refuse(401, "UNAUTHENTICATED", "Sign in first");
   await assertOpen(session.account);
@@ -66,8 +68,11 @@ export async function requireAdmin(req: Request): Promise<Session> {
   return session;
 }
 
-/** The session of the page being rendered (a Server Component), or null. */
+/** The session of the page being rendered (a Server Component), or null: always null while the product is closed, whoever asks. */
 export async function pageSession(): Promise<Session | null> {
+  if (productClosed()) {
+    return null;
+  }
   return resolveSession((await cookies()).get(SESSION_COOKIE)?.value);
 }
 

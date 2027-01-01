@@ -19,7 +19,8 @@ import {
   guardArgs,
   routeOf,
 } from "../../scripts/check-public-export.mjs";
-import { PUBLIC_ROUTES, rootPageFromHome } from "./routes.mjs";
+import { PUBLIC_ROUTES } from "../public-routes.mjs";
+import { rootPageFromHome } from "./routes.mjs";
 
 /** The export check of the public build (krizaka-internal#4148): a clean export passes; each way out of the list fails. */
 let dir: string;

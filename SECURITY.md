@@ -8,7 +8,7 @@ Please report vulnerabilities privately through
 
 ## Security model (summary)
 
-- **Accounts**: created by an operator; sign-up is closed by the server (`AUTH_SIGNUP_ENABLED`). Passwords hashed with
+- **Accounts**: created by an operator; who may come in is `APP_ACCESS` (absent = closed, administrators included). Passwords hashed with
   scrypt; a wrong address and a wrong password get the same answer after the same work; sign-in is rate-limited per
   address and per IP.
 - **Sessions**: a random token in an HttpOnly, Secure, SameSite=Lax cookie; the database keeps only its keyed hash; the

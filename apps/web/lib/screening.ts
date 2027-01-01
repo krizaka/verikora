@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { addMinutes } from "@krizaka/time";
 import { z } from "zod";
 
+import { assertAccess, DOOR } from "./access/access";
 import { CONSENT_MEANS, grantConsent, NOTICE_VERSION, purposesOfTypes, requireConsent } from "./applicant-consent";
 import { audit } from "./audit";
 import { query } from "./db";
@@ -265,6 +266,7 @@ export async function byToken(token: string): Promise<Row> {
 }
 
 export async function viewForTenant(token: string, now: Date): Promise<TenantView> {
+  assertAccess(DOOR.tokenLink);
   await purgeExpired(now);
   return viewOf(await screeningRow(token), now);
 }

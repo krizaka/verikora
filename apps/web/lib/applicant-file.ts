@@ -4,6 +4,7 @@ import type { Analysis, StartAnalysis, StorageKind, Studio } from "@verikora/cor
 import { holderOf as documentHolder, storeForDocument } from "@/app/active-store";
 
 import { overageBiller } from "../app/overage-biller";
+import { assertAccess, DOOR } from "./access/access";
 import { refresh, startAnalysis } from "./analyses";
 import {
   activeConsents,
@@ -118,6 +119,7 @@ async function documentTypeOf(id: string): Promise<DocumentType> {
 
 /** The link's row, by its token: only a file, never a screening (its answers keep their own route). */
 export async function fileByToken(token: string): Promise<FileRow> {
+  assertAccess(DOOR.tokenLink);
   const [row] = await query<FileRow>(
     "SELECT id, landlord_id, tenant_name, tenant_email, status, created_at, expires_at, requested_types, revoked_at, submitted_at, closed_at FROM screenings WHERE token_hash = $1 AND flow = 'file'",
     [hash(token)],
