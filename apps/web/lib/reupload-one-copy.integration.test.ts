@@ -63,11 +63,14 @@ describe.runIf(enabled)("a file dropped again after a failed reading", () => {
         throw new Error("down");
       },
     };
-    await expect(drop(true, async () => silent)).rejects.toMatchObject({ body: { code: "STORAGE_UNAVAILABLE" } });
+    await expect(drop(true, async () => silent)).rejects.toMatchObject({
+      status: 409,
+      body: { code: "STORAGE_UNAVAILABLE" },
+    });
     await expect(
       drop(true, async () => undefined),
       "nobody knows its store",
-    ).rejects.toMatchObject({ body: { code: "STORAGE_UNAVAILABLE" } });
+    ).rejects.toMatchObject({ status: 409, body: { code: "STORAGE_UNAVAILABLE" } });
     expect(await keyOf()).toBe(key);
     expect(await working.get(key)).not.toBeNull();
     expect(await cloud.get(key)).toBeNull();
