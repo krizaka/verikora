@@ -16,7 +16,7 @@ import {
   revokeGrant,
   sealState,
 } from "./cloud-connect";
-import { disconnectedStore } from "./own-providers";
+import { disconnectedStore } from "./disconnected";
 
 /** A fake OAuth server: the authorization code is exchanged only with the verifier whose S256 challenge the authorize step saw (PKCE), and the revocation is recorded. */
 let server: Server;

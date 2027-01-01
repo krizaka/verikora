@@ -1,4 +1,11 @@
-import type { DocumentInsight, DocumentKind, Jurisdiction, StartAnalysis } from "@verikora/core";
+import {
+  type DocumentInsight,
+  type DocumentKind,
+  documentKind,
+  type DocumentSummary,
+  type Jurisdiction,
+  type StartAnalysis,
+} from "@verikora/core";
 
 import { isPhotoFile } from "@/components/console/upload";
 
@@ -21,6 +28,13 @@ export function rulesFor(kind: CheckKind, jurisdiction: Jurisdiction = "QC", asO
     ...(choice.ruleset ? { ruleset: choice.ruleset } : {}),
     asOf,
   };
+}
+
+/** The request of a check whose type a person named: it says so, and the type is kept with the document (krizaka-internal#8164). */
+export function namedRulesFor(kind: CheckKind, jurisdiction: Jurisdiction = "QC", asOf: string): StartAnalysis | null {
+  const start = rulesFor(kind, jurisdiction, asOf);
+  const named = documentKind.exclude(["other"]).safeParse(kind);
+  return start?.studio === "compliance-check" && named.success ? { ...start, documentType: named.data } : start;
 }
 
 type Understanding = Pick<DocumentInsight["understanding"], "nature" | "check">;
@@ -68,7 +82,7 @@ export function planCheck({
   if (kind === "lease" && jurisdictions.length !== 1) {
     return { start: null, confirm: true, tab, mismatch: null, unsupported: false, askTerritory: true };
   }
-  const start = rulesFor(kind, jurisdictions[0], asOf);
+  const start = (declared === "auto" ? rulesFor : namedRulesFor)(kind, jurisdictions[0], asOf);
   return start
     ? { start, confirm: false, tab, mismatch: null, unsupported: false }
     : { start: null, confirm: true, tab, mismatch: null, unsupported: true };
@@ -102,13 +116,9 @@ export function afterUpload({
   });
 }
 
-/**
- * The type a stored document holds, when a person is known to have named it; `other` otherwise. Verikora's own reading writes the type
- * too, at any confidence: a type equal to that reading, or one whose reading is not shown, may be nobody's answer (krizaka-internal#7664).
- */
-export function typeNamedByPerson(stored: DocumentKind, reading: Understanding | null): DocumentKind {
-  return reading && reading.check?.documentType !== stored ? stored : "other";
-}
+/** The type a stored document holds when a person named it; `other` when Verikora's own reading wrote it (krizaka-internal#7664, #8164). */
+export const typeNamedByPerson = (document: Pick<DocumentSummary, "kind" | "kindNamed">): DocumentKind =>
+  document.kindNamed ? document.kind : "other";
 
 /** The checking options (keep the document, photos as pages) are asked once the files are known, never before (the review's B4). */
 export const optionsShown = (files: readonly { name: string }[]): boolean => files.length > 0;

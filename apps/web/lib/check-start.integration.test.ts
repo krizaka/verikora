@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 
-import { ANALYSIS_STATUS, type RunPayload } from "@verikora/core";
+import { ANALYSIS_STATUS, type RunPayload, type StartAnalysis } from "@verikora/core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { applyPaymentEvent, entitlementOf } from "./billing";
 import { startCheck } from "./checks";
 import { migrate, query, transaction, withNamedLock } from "./db";
+import { getDocument } from "./documents";
 import { seedDatabase } from "./flows";
 import { useSovkoraClient } from "./sovkora";
 
@@ -125,6 +126,21 @@ describe.runIf(enabled)("two starts of one check at once (krizaka-internal#8167)
     // The month's free audit goes first: the credits bought are untouched, and a second audit would have taken one.
     expect(after).toBe(before);
   });
+
+  it.each(["FR", "BE-WAL"])(
+    "a lease a person of %s names on a text that could not be placed starts under their law",
+    async (jurisdiction) => {
+      const who = await account();
+      const document = await lease(who.id);
+      await query("UPDATE documents SET kind = 'other' WHERE id = $1", [document]);
+      const law = { studio: "compliance-check", jurisdiction } as const;
+      const ask = (request: StartAnalysis) => startCheck(who, document, request, new Date(), "dev");
+      // No ruleset names the law of these leases: with no type either, nobody said that it is a lease.
+      expect((await Promise.allSettled([ask(law as StartAnalysis)])).map(codeOf)).toEqual(["KIND_NOT_VERIFIED"]);
+      expect(await ask({ ...law, documentType: "lease" } as StartAnalysis)).toMatchObject({ reused: false });
+      expect(await getDocument(who.id, document)).toMatchObject({ kind: "lease", kindNamed: true });
+    },
+  );
 
   it("with one audit left, the second start never shows the payment screen", async () => {
     const who = await account();

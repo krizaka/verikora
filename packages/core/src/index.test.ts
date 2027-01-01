@@ -210,6 +210,11 @@ describe("the API's requests", () => {
     expect(
       startAnalysis.parse({ studio: "compliance-check", jurisdiction: "QC", ruleset: "qc-service-contract" }),
     ).toMatchObject({ ruleset: "qc-service-contract" });
+    // The type a person named travels with the start; with no ruleset, only a lease has a law by default (krizaka-internal#8164).
+    const french = { studio: "compliance-check", jurisdiction: "FR" } as const;
+    expect(startAnalysis.parse({ ...french, documentType: "lease" })).toMatchObject({ documentType: "lease" });
+    expect(() => startAnalysis.parse({ ...french, documentType: "contract" })).toThrow();
+    expect(() => startAnalysis.parse({ ...french, documentType: "other" })).toThrow();
     expect(() =>
       startAnalysis.parse({ studio: "compliance-check", jurisdiction: "FR", ruleset: "qc-service-contract" }),
     ).toThrow();

@@ -2075,4 +2075,17 @@ ON CONFLICT (module, version) DO NOTHING;`,
     version: "0010_one_tag_list",
     sql: TAG_LIST_SQL,
   },
+  {
+    // krizaka-internal#8153: every withdrawal an applicant asks moves this number, one that finds nothing active too: a consent sent before it is refused.
+    version: "0011_consent_withdrawals",
+    sql: `ALTER TABLE public.screenings ADD COLUMN consent_withdrawals integer NOT NULL DEFAULT 0 CHECK (consent_withdrawals >= 0);
+UPDATE public.screenings s SET consent_withdrawals = w.n
+  FROM (SELECT screening_id, count(withdrawn_at)::int AS n FROM public.application_consents GROUP BY screening_id) w
+ WHERE w.screening_id = s.id AND w.n > 0;`,
+  },
+  {
+    // krizaka-internal#8164: whether a person named the document's type, or Verikora's reading wrote it. Nobody knows it for the rows already there: none is taken for named.
+    version: "0012_document_kind_named",
+    sql: "ALTER TABLE public.documents ADD COLUMN kind_named boolean NOT NULL DEFAULT false;",
+  },
 ];
