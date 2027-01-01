@@ -113,6 +113,19 @@ const startRequest = (page, why) =>
       throw new Error(`${why}: no POST /api/documents/{id} within 30 s (krizaka-internal#7664). ${error.message}`);
     });
 
+/**
+ * The same file again. It was not kept, so the end of its check erased it: this drop brings it back with the type Eric named, and its
+ * check starts at once, without asking him again (krizaka-internal#8476).
+ */
+const dropAgain = async (page, paper, locale) => {
+  await page.goto(`/${locale}/app/check`);
+  await whenHydrated(page);
+  const again = startRequest(page, "dropping an erased file again starts its check with the type named before");
+  await dropFile(page, paper);
+  expect((await again).postDataJSON(), "the named type is kept").toMatchObject({ studio: "compliance-check" });
+  await expect(page.getByTestId("check-kind-question"), "the stored type is not asked again").toHaveCount(0);
+};
+
 // krizaka-internal#3981: naming the document starts the check with no second click, and the same file dropped again is not asked twice.
 const EACH_LOCALE_AND_SCREEN = ["fr", "en"].flatMap((locale) => SCREENS.map((screen) => ({ locale, screen })));
 for (const { locale, screen } of EACH_LOCALE_AND_SCREEN) {
@@ -150,14 +163,7 @@ for (const { locale, screen } of EACH_LOCALE_AND_SCREEN) {
       timeout: 60_000,
     });
 
-    // The same file again. It was not kept, so the end of its check erased it: this drop brings it back with the type Eric named, and its
-    // check starts at once, without asking him again (krizaka-internal#8476).
-    await page.goto(`/${locale}/app/check`);
-    await whenHydrated(page);
-    const again = startRequest(page, "dropping an erased file again starts its check with the type named before");
-    await dropFile(page, paper);
-    expect((await again).postDataJSON(), "the named type is kept").toMatchObject({ studio: "compliance-check" });
-    await expect(page.getByTestId("check-kind-question"), "the stored type is not asked again").toHaveCount(0);
+    await dropAgain(page, paper, locale);
     await page.context().close();
   });
 }
