@@ -305,6 +305,28 @@ describe.runIf(enabled)("export and erasure (Loi 25)", () => {
     await nothingLeft(owner, store);
   });
 
+  it("an upload to the person's own cloud that lands during the erasure leaves no file there", async () => {
+    const owner = await account();
+    const [krizaka, mine] = [dev(), dev()];
+    const own = { ...mine, describe: () => ({ ...mine.describe(), owner: "workspace" as const }) };
+    const land = await uploading(owner, own);
+    const landing = { once: land as (() => Promise<unknown>) | null };
+    const racing = (store: typeof own) => ({
+      ...store,
+      delete: async (key: string) => {
+        await store.delete(key);
+        const now = landing.once;
+        landing.once = null;
+        await now?.();
+      },
+    });
+    const holder = async (d: { storage_owner: string }) =>
+      racing(d.storage_owner === "workspace" ? own : (krizaka as never));
+    await eraseAccount({ query, stores: () => racing(krizaka as never), holder }, owner);
+    await nothingLeft(owner, mine);
+    expect(krizaka.size()).toBe(0);
+  });
+
   it("an account deleted by an administrator leaves no file in the store", async () => {
     const owner = await account();
     const admin = await account("role='ADMIN'");

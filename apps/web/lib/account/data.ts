@@ -42,22 +42,28 @@ export async function eraseAccount(
 
 /** Deletes the account's documents one by one, the file first (also for the administrator's deletion). A store that is not available stops the erasure before any of them goes. */
 export async function deleteDocumentsOf(q: Query, accountId: string, holder: ObjectHolder): Promise<void> {
-  const held = await q<{
-    id: string;
-    storage: StorageKind;
-    storage_owner: CloudOwner;
-    object_key: string | null;
-  }>("SELECT id, storage, storage_owner, object_key FROM documents WHERE owner_id = $1 ORDER BY id", [accountId]);
-  const stores = new Map<string, DocumentFileStore | undefined>();
-  for (const d of held) {
-    const store = d.object_key || EXTERNAL.has(d.storage) ? await holder({ ...d, owner_id: accountId }) : undefined;
-    if (store === null) {
+  type Held = { id: string; storage: StorageKind; storage_owner: CloudOwner; object_key: string | null };
+  const COLUMNS = "id, storage, storage_owner, object_key";
+  const storeFor = async (d: Held): Promise<DocumentFileStore | undefined> => {
+    if (!d.object_key && !EXTERNAL.has(d.storage)) {
+      return undefined;
+    }
+    const store = await holder({ ...d, owner_id: accountId });
+    if (!store) {
       throw refuse(409, "STORAGE_UNAVAILABLE", "The storage that holds a document is not available");
     }
-    stores.set(d.id, store);
+    return store;
+  };
+  const held = await q<Held>(`SELECT ${COLUMNS} FROM documents WHERE owner_id = $1 ORDER BY id`, [accountId]);
+  for (const d of held) {
+    await storeFor(d);
   }
-  const storeOf = async (id: string) => stores.get(id);
-  for (const id of stores.keys()) {
+  // Read again for each document: an upload under way may have written since whose store its bytes go to.
+  const storeOf = async (id: string) => {
+    const [now] = await q<Held>(`SELECT ${COLUMNS} FROM documents WHERE owner_id = $1 AND id = $2`, [accountId, id]);
+    return now && storeFor(now);
+  };
+  for (const { id } of held) {
     await deleteListed(accountId, id, storeOf);
   }
 }

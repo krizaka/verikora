@@ -616,17 +616,21 @@ async function putBytes(
   }
 }
 
-/** Once the bytes are stored: a keep is a consent (the day is recorded), and the row says whose store holds them. */
-async function placeDocument(policy: StoragePolicy, where: ReturnType<typeof storageFor>, id: string): Promise<void> {
-  if (where !== "none")
-    await query("UPDATE documents SET keep_consent_at = COALESCE(keep_consent_at, $2) WHERE id = $1", [id, policy.now]);
+/**
+ * Whose store the bytes go to, and which provider, written before they leave: a deletion that runs during the upload then looks for the
+ * file where it lands. The provider is the default one of the documents for Krizaka's store (ADR-005), none for the owner's own cloud.
+ */
+async function recordHolder(policy: StoragePolicy, where: StorageKind, id: string): Promise<void> {
   const owner = EXTERNAL.has(where) && policy.store.describe().owner === "workspace" ? "workspace" : "krizaka";
-  // The provider that holds the bytes is recorded with the row (ADR-005): the default of the documents for Krizaka's store, none for the owner's own cloud.
   await query(
     "UPDATE documents SET storage_owner = $2, provider_id = CASE WHEN $2 = 'krizaka' THEN (SELECT provider_id FROM storage.default_provider WHERE scope = 'org' AND data_kind = 'documents') END WHERE id = $1",
     [id, owner],
   );
 }
+
+/** A keep is a consent: its day is recorded once the bytes are stored. */
+const recordKeep = (policy: StoragePolicy, id: string) =>
+  query("UPDATE documents SET keep_consent_at = COALESCE(keep_consent_at, $2) WHERE id = $1", [id, policy.now]);
 
 /** The kind asked for; for « auto », what the text turns out to be — « other » while a deferred document's text is still to be read. */
 function chooseKind(
@@ -709,8 +713,9 @@ export async function storeDocument(
     source,
     extraction: deferred ? "queued" : "done",
   });
+  if (policy) await recordHolder(policy, where, id);
   await putBytes(target, { id, key, mimeType, bytes: content, existing: !!existing });
-  if (policy) await placeDocument(policy, where, id);
+  if (policy && where !== "none") await recordKeep(policy, id);
   return {
     summary: summary(row),
     duplicate: false,
