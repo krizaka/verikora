@@ -5,8 +5,13 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PUBLIC_ORIGIN, PUBLIC_OUT_DIR, PUBLIC_ROOT_ROUTE, PUBLIC_ROUTES } from "../lib/public-build/routes.mjs";
-import { SHARED_FILES } from "../lib/public-build/shared-files.mjs";
+import {
+  PUBLIC_ORIGIN,
+  PUBLIC_OUT_DIR,
+  PUBLIC_ROOT_FILES,
+  PUBLIC_ROOT_ROUTE,
+  PUBLIC_ROUTES,
+} from "../lib/public-build/routes.mjs";
 
 /** HTML that is not a route: the static host's 404 page (Next writes it twice). */
 const NOT_ROUTES = new Set(["/404", "/_not-found"]);
@@ -40,13 +45,15 @@ export function checkRoutes(dir) {
   return problems;
 }
 
-/** The export keeps the files a crawler and a shared link read, and the sitemap lists every public route (krizaka-internal#8508). */
+/** The export keeps the files a crawler and a shared link read, and the sitemap lists every public route at the address its page declares, with its slash (krizaka-internal#8508). */
 export function checkSharedFiles(dir) {
-  const problems = SHARED_FILES.filter((f) => !existsSync(join(dir, f))).map((f) => `missing file of the export: ${f}`);
+  const problems = Object.keys(PUBLIC_ROOT_FILES)
+    .filter((f) => !existsSync(join(dir, f)))
+    .map((f) => `missing file of the export: ${f}`);
   if (!existsSync(join(dir, "sitemap.xml"))) return problems;
   const sitemap = readFileSync(join(dir, "sitemap.xml"), "utf8");
   for (const route of PUBLIC_ROUTES)
-    if (!sitemap.includes(`<loc>${PUBLIC_ORIGIN}${route}</loc>`)) problems.push(`sitemap.xml does not list ${route}`);
+    if (!sitemap.includes(`<loc>${PUBLIC_ORIGIN}${route}/</loc>`)) problems.push(`sitemap.xml does not list ${route}`);
   return problems;
 }
 

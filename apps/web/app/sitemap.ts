@@ -1,17 +1,22 @@
 import type { MetadataRoute } from "next";
 
-import { LOCALES } from "@/lib/i18n";
+import { publicBuild } from "@/lib/build-target";
+import { type Locale, LOCALES } from "@/lib/i18n";
 import { isListed } from "@/lib/listed";
-import { pagePath, PAGES, SITE_URL } from "@/lib/site";
+import { type PageId, pagePath, PAGES, SITE_URL } from "@/lib/site";
 
-/** The public pages, in both languages, each the other's hreflang alternate. A parked page is listed only once it is public (lib/listed.ts). */
+export const dynamic = "force-static";
+
+/** The address a page declares as its own: the static export serves folders, so it ends with a slash there (`trailingSlash`). */
+const address = (locale: Locale, page: PageId) => `${SITE_URL}${pagePath(locale, page)}${publicBuild ? "/" : ""}`;
+
+/** The public pages, in both languages, each the other's hreflang alternate. A parked page is listed only once it is public (lib/listed.ts). No date: the build does not know when a page's words last changed, and a false date is worse than none. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date();
   return PAGES.filter(isListed).flatMap((page) => {
     const languages = {
-      ...Object.fromEntries(LOCALES.map((l) => [l, `${SITE_URL}${pagePath(l, page)}`])),
-      "x-default": `${SITE_URL}${pagePath("fr", page)}`,
+      ...Object.fromEntries(LOCALES.map((l) => [l, address(l, page)])),
+      "x-default": address("fr", page),
     };
-    return LOCALES.map((l) => ({ url: `${SITE_URL}${pagePath(l, page)}`, lastModified, alternates: { languages } }));
+    return LOCALES.map((l) => ({ url: address(l, page), alternates: { languages } }));
   });
 }

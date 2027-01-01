@@ -19,7 +19,6 @@ import {
   routeOf,
 } from "../../scripts/check-public-export.mjs";
 import { PUBLIC_ROUTES, rootPageFromHome } from "./routes.mjs";
-import { robotsTxt, sitemapXml } from "./shared-files.mjs";
 
 /** The export check of the public build (krizaka-internal#4148): a clean export passes; each way out of the list fails. */
 let dir: string;
@@ -30,12 +29,14 @@ const put = (file: string, text = "<html></html>") => {
 const HOME =
   '<html lang="en"><head><link rel="canonical" href="https://www.verikora.com/en"></head><body></body></html>';
 const PICTURE = '<html><head><meta property="og:image" content="https://www.verikora.com/og.png"/></head></html>';
+const sitemapOf = (routes: string[]) =>
+  routes.map((route) => `<url><loc>https://www.verikora.com${route}/</loc></url>`).join("");
 const cleanExport = () => {
   for (const route of PUBLIC_ROUTES) {
     put(`${route.slice(1)}/index.html`, PICTURE);
   }
-  put("robots.txt", robotsTxt());
-  put("sitemap.xml", sitemapXml(PUBLIC_ROUTES));
+  put("robots.txt", "User-Agent: *");
+  put("sitemap.xml", sitemapOf(PUBLIC_ROUTES));
   put("og.png", "png");
   put("llms.txt", "# Verikora");
   put("index.html", rootPageFromHome(HOME));
@@ -246,9 +247,8 @@ describe("the files a search engine and a shared link read", () => {
 
   it("the sitemap lists every public route in both languages", () => {
     cleanExport();
-    put("sitemap.xml", sitemapXml(PUBLIC_ROUTES.filter((route) => route !== "/fr/docs")));
+    put("sitemap.xml", sitemapOf(PUBLIC_ROUTES.filter((route) => route !== "/fr/docs")));
     expect(checkSharedFiles(dir)).toEqual(["sitemap.xml does not list /fr/docs"]);
-    expect(sitemapXml(PUBLIC_ROUTES)).toContain("<loc>https://www.verikora.com/en/privacy</loc>");
   });
 
   it("a shared picture must exist", () => {
