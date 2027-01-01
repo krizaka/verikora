@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
+import { reportHref } from "@/lib/home-todo";
 import { useSay } from "@/lib/i18n-client";
 import { pluralKey } from "@/lib/plural";
 import { readingRefusalLine } from "@/lib/reading-line";
@@ -21,6 +22,7 @@ import { PAGE_SIZES, pageOf, pageSizeOf, parseList, sortOf, sortParam, TABLE_DEF
 import { KIND } from "@/lib/workspace/decl";
 
 import { BulkActions } from "../organise/BulkActions";
+import { documentNameStyle, keepDocumentName } from "./document-name";
 import { formatBytes, formatDate } from "./format";
 import { ItemMenu, type Option, type TagOption } from "./OrganisationActions";
 import { EXPAND_BUTTON_TARGET } from "./phone-targets";
@@ -30,6 +32,26 @@ import { TagChips } from "./TagChips";
 
 type Say = ReturnType<typeof useSay>["say"];
 type Lang = ReturnType<typeof useSay>["locale"];
+
+/** A row's title, the link to its document. Once opened it takes the transition name of the page's title: that row alone, never the whole list. */
+function DocumentLink({ document, href, label }: Readonly<{ document: DocumentSummary; href: string; label: string }>) {
+  const [opened, setOpened] = useState(false);
+  const open = () => {
+    keepDocumentName(document.id, document.title);
+    setOpened(true);
+  };
+  return (
+    <Link
+      href={href}
+      onClick={open}
+      style={opened ? documentNameStyle(document.id) : undefined}
+      className="font-semibold text-fg hover:text-fg-accent hover:underline"
+      aria-label={label}
+    >
+      {document.title}
+    </Link>
+  );
+}
 
 function documentColumns(
   say: Say,
@@ -44,18 +66,16 @@ function documentColumns(
       sortable: true,
       filter: "text",
       type: "title",
-      href: (d) => `/${locale}/app/documents/${d.id}`,
+      href: (d) => reportHref(locale, { documentId: d.id }),
       card: "title",
       value: (d) => d.title,
       cell: (d) => (
         <span className="flex flex-col">
-          <Link
-            href={`/${locale}/app/documents/${d.id}`}
-            className="font-semibold text-fg hover:text-fg-accent hover:underline"
-            aria-label={say("library.open", { title: d.title })}
-          >
-            {d.title}
-          </Link>
+          <DocumentLink
+            document={d}
+            href={reportHref(locale, { documentId: d.id })}
+            label={say("library.open", { title: d.title })}
+          />
           <span className="text-xs text-fg-muted">
             {d.filename}
             {d.pages ? ` · ${say("library.pages", { count: d.pages })}` : ""}

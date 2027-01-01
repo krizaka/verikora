@@ -8,11 +8,10 @@
 @import "@krizaka/ui/tailwind.css";
 @import "@krizaka/tokens/brands/verikora.css";
 
-html {
-  overflow-x: hidden;
-}
-
+/* Nothing scrolls sideways. On `body` alone, and `clip`: with an overflow on `html` too, a menu that locks the scroll makes `body` a
+   second scroll box, and the bar leaves the screen of a scrolled page. */
 body {
+  overflow-x: clip;
   background: var(--kz-surface-0);
 }
 
@@ -23,6 +22,16 @@ body {
   border-radius: 2px;
   scroll-margin-top: 6rem;
 }
+/* The same passage in the PDF, whose boxes Krizaka UI draws: the one a finding opened takes the arrival's wash, once
+   (krizaka-internal#8351). The viewer glides to it, so the wash holds its colour until the passage is there, then fades. */
+@media (prefers-reduced-motion: no-preference) {
+  .ym-passages [data-active="true"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    animation: kz-arrive-flash calc(var(--kz-arrive-duration, 520ms) * 2) var(--kz-ease) 600ms both;
+  }
+}
 
 /* One frame for the public pages (the UX review's F6): the fixed bar sits 12 px from the top and is 56 px tall; the page and every
    PageHero start 24 px under it. */
@@ -31,7 +40,7 @@ body {
   /* Where an anchor lands (a docs section, a finding): under the fixed bar, which ends 4.5 rem down. */
   --kz-anchor-offset: 6.5rem;
 }
-/* The home alone gives its hero more air (krizaka-internal#8082): 84 px under the bar on a phone, 104 px above 720 px. The bar floats
+/* The home alone gives its hero more air (krizaka-internal#8652): 84 px under the bar on a phone, 60 px above 720 px. The bar floats
    and ends 68 px from the top, so both are counted from there. What follows the hero sets its own space. */
 main[data-landing] {
   --kz-hero-top: 9.5rem;
@@ -39,7 +48,7 @@ main[data-landing] {
 }
 @media (min-width: 721px) {
   main[data-landing] {
-    --kz-hero-top: 10.75rem;
+    --kz-hero-top: 8rem;
   }
 }
 

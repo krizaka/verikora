@@ -3,6 +3,7 @@
 import type { Metadata } from "next";
 
 import { ENGINE_NAME, PRODUCT_NAME } from "./brand";
+import { publicBuild } from "./build-target";
 import { getDictionary, type Locale } from "./i18n";
 import { contactHref, KRIZAKA_URL, type PageId, pagePath, SITE_URL } from "./site";
 
@@ -102,8 +103,8 @@ export function llmsText(): string {
 > A product of Krizaka (Montréal), in development: sign-up is closed. Powered by ${ENGINE_NAME}; every analysis keeps its run id.
 
 ## Key pages
-- [${getDictionary("fr").meta.siteName}](${SITE_URL}/fr) · [${PRODUCT_NAME} (en)](${SITE_URL}/en): who it is for, what it checks, that the applicant agrees first, and one real report recorded as it came back
-- [${getDictionary("fr").docs.title}](${SITE_URL}/fr/docs) · [${en.docs.title} (en)](${SITE_URL}/en/docs): how a check works, the API (OpenAPI at ${SITE_URL}/api/v1/openapi.json), your data
+- [${getDictionary("fr").meta.siteName}](${SITE_URL}/fr) · [${PRODUCT_NAME} (en)](${SITE_URL}/en): who it is for, what it checks and does not check, and three recorded checks of fictional documents: a service contract, an invoice and a residential lease
+- [${getDictionary("fr").docs.title}](${SITE_URL}/fr/docs) · [${en.docs.title} (en)](${SITE_URL}/en/docs): how a check works, ${publicBuild ? "" : `the API (OpenAPI at ${SITE_URL}/api/v1/openapi.json), `}your data
 - [${getDictionary("fr").privacy.title}](${SITE_URL}/fr/privacy) · [${en.privacy.title} (en)](${SITE_URL}/en/privacy)
 - Signed reports are verified by signed-in members the report's owner gave access to; there is no public verification.
 - [${getDictionary("fr").contact.title}](${SITE_URL}/fr/contact) · [${en.contact.title} (en)](${SITE_URL}/en/contact): how to reach the team

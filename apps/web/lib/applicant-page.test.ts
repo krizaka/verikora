@@ -84,12 +84,12 @@ describe("the applicant's page (verikora#341)", () => {
         return row;
       },
       applicantFileState: async () => state(),
-      activeConsents: async () => checked,
+      consentState: async () => ({ active: checked, withdrawals: 1 }),
     };
     const now = new Date("2026-10-25T12:00:00Z");
     const page = await loadApplicantPage("file-token", now, deps);
     expect(page?.state.types).toHaveLength(2);
-    expect(page?.consents).toEqual(checked);
+    expect(page?.consents).toEqual({ active: checked, withdrawals: 1 });
     expect(await loadApplicantPage("a-screening-token", now, deps)).toBeNull();
   });
 
@@ -97,7 +97,7 @@ describe("the applicant's page (verikora#341)", () => {
     const deps = {
       fileByToken: async () => Promise.reject(new Error("db down")),
       applicantFileState: async () => state(),
-      activeConsents: async () => [],
+      consentState: async () => ({ active: [], withdrawals: 0 }),
     };
     await expect(loadApplicantPage("t", new Date(), deps)).rejects.toThrow("db down");
   });

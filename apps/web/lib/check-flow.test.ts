@@ -196,3 +196,19 @@ describe("the stored type is a person's answer, or Verikora's own reading (kriza
     expect(typeNamedByPerson("lease", null)).toBe("other");
   });
 });
+
+describe("a recognised lease with several territories (krizaka-internal#8477)", () => {
+  it("asks the territory: nothing starts, and it is not an unrecognised document", () => {
+    const plan = afterUpload({
+      requested: "auto",
+      insight: { nature: { confidence: "high" }, check: { documentType: "lease" } } as never,
+      jurisdictions: ["QC", "FR"],
+      asOf: "2026-11-03",
+    });
+    expect(plan).toMatchObject({ start: null, confirm: true, askTerritory: true });
+  });
+  it("does not ask the territory for a document whose kind is not known", () => {
+    const plan = afterUpload({ requested: "auto", insight: null, jurisdictions: ["QC", "FR"], asOf: "2026-11-03" });
+    expect(plan.askTerritory).toBeUndefined();
+  });
+});

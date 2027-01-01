@@ -11,7 +11,7 @@ import {
 import { holderOf as documentHolder, storesOf, workingStore } from "@/app/active-store";
 
 import { getAnalysis } from "../analyses";
-import { startCheckUnlocked } from "../checks";
+import { startCheck } from "../checks";
 import { query, withNamedLock } from "../db";
 import { storeDocument } from "../documents";
 import { HttpError, refuse } from "../http";
@@ -257,7 +257,7 @@ async function startItem(
 ): Promise<StartOutcome> {
   for (let attempt = 1; ; attempt++) {
     try {
-      const started = await startCheckUnlocked(account, item.document_id!, item.request!, now, environment);
+      const started = await startCheck(account, item.document_id!, item.request!, now, environment);
       await query("UPDATE batch_items SET analysis_id = $2, state = $3, error = NULL WHERE id = $1", [
         item.id,
         started.analysis.id,

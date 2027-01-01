@@ -8,8 +8,8 @@ import { ProductFooter } from "@/components/SiteFooter";
 import { asLocale, getDictionary } from "@/lib/i18n";
 import { pagePath } from "@/lib/site";
 
-/** The two pages a mailed link lands on (confirm a new address, verify a sign-up): the action is a button (a POST), so a mail scanner cannot spend the link. */
-export type EmailTokenKind = "confirmEmail" | "verifyEmail";
+/** The page a mailed link lands on (confirm a new address): the action is a button (a POST), so a mail scanner cannot spend the link. */
+export type EmailTokenKind = "confirmEmail";
 
 export async function EmailTokenPage({
   params,

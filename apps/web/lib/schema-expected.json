@@ -406,6 +406,7 @@
     "public.screening_provider": ["adapter", "enabled", "id", "label", "note", "poll_max", "poll_minutes", "region"],
     "public.screenings": [
       "closed_at",
+      "consent_withdrawals",
       "consented_at",
       "contest_comment",
       "contested_at",

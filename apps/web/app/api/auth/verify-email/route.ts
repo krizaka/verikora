@@ -1,25 +1,27 @@
 import { randomUUID } from "node:crypto";
 
+import { z } from "zod";
+
 import { audit } from "@/lib/audit";
 import { clientAddress } from "@/lib/client-address";
 import { redeemCreditCode } from "@/lib/coupons/pilot";
-import { query } from "@/lib/db";
-import { env } from "@/lib/env";
-import { codeOf, fieldText, handle, HttpError } from "@/lib/http";
-import { asLocale } from "@/lib/i18n";
+import { transaction } from "@/lib/db";
+import { codeOf, handle, HttpError, readJson, refuse } from "@/lib/http";
 import { limit } from "@/lib/limits";
-import { verifyEmail } from "@/lib/signup";
+import { assertOpen } from "@/lib/settings/guards";
+import { isVerifyToken, openAccountBody, verifyEmail } from "@/lib/signup";
 
-/** The link's button: a form POST (a mail scanner opening the link cannot spend the token). Answers a redirect to the sign-in page. */
+const body = openAccountBody.extend({ token: z.string().refine(isVerifyToken) });
+
+/** The page of a sign-up's link: the password and the acceptance open the account (a POST: a mail scanner opening the link spends nothing). Then the person signs in. */
 export function POST(req: Request) {
   return handle(async () => {
+    await assertOpen({ role: "USER" });
     await limit("verifyEmail", req, null);
-    const form = await req.formData().catch(() => null);
-    const token = fieldText(form, "token");
-    const locale = asLocale(fieldText(form, "locale"));
+    const input = await readJson(req, body);
     const result = await verifyEmail(
       {
-        query,
+        run: transaction,
         // The pilot code typed at sign-up is redeemed now that the address is real. A refusal (the pot ran out meanwhile) leaves the account confirmed and is on the trail.
         redeemPilot: async (accountId, code) => {
           try {
@@ -42,12 +44,13 @@ export function POST(req: Request) {
           }
         },
       },
-      token,
+      input.token,
+      input,
       new Date(),
     );
-    return Response.redirect(
-      `${env().APP_PUBLIC_URL}/${locale}/sign-in?${result === "VERIFIED" ? "verified=1" : "verify=invalid"}`,
-      303,
-    );
+    if (result === "INVALID") {
+      throw refuse(400, "VERIFY_INVALID", "This link is invalid or has expired");
+    }
+    return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
   });
 }

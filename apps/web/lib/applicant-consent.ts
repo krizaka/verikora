@@ -1,4 +1,7 @@
+import type { Query } from "@krizaka/db";
+
 import { APPLICATION_ERASED, CONSENT_PURPOSE, type ConsentPurpose } from "./applicant-file-rules";
+import { withApplicationDocuments } from "./applicant-lock";
 import { audit } from "./audit";
 import { query, transaction } from "./db";
 import { DELETION_RULE, HELD_COLUMNS, type HeldRow, recordDeletionReceipt } from "./deletion-receipt";
@@ -56,14 +59,67 @@ export async function activeConsents(screeningId: string): Promise<ConsentPurpos
   return rows.map((r) => r.purpose);
 }
 
+/** What a page shows and sends back: the purposes active now, and how many withdrawals the applicant asked so far. */
+export interface ConsentState {
+  active: ConsentPurpose[];
+  withdrawals: number;
+}
+
+/** The consents of an application as they stand, read at one instant. */
+export async function consentState(screeningId: string): Promise<ConsentState> {
+  const [row] = await query<ConsentState>(
+    "SELECT s.consent_withdrawals AS withdrawals, ARRAY(SELECT c.purpose FROM application_consents c WHERE c.screening_id = s.id AND c.withdrawn_at IS NULL) AS active FROM screenings s WHERE s.id = $1",
+    [screeningId],
+  );
+  return row!;
+}
+
+/** One change of an application's consents at a time: its row is held until the change is recorded. An erased one is not found. */
+const HOLD_APPLICATION =
+  "SELECT consent_withdrawals AS withdrawals FROM screenings WHERE id = $1 AND status <> $2 FOR NO KEY UPDATE";
+
+/** What is recorded with a consent, and the count of withdrawals its page had read. */
+interface GivenConsent {
+  noticeVersion: string;
+  means: string;
+  priceCents?: number;
+  currency?: string;
+  payer?: string;
+  withdrawalsSeen?: number;
+}
+
+/** Writes the consent once the application is held, so the withdrawals counted are all those recorded before it. */
+async function recordConsent(
+  tx: Query,
+  screeningId: string,
+  purpose: ConsentPurpose,
+  input: GivenConsent,
+  now: Date,
+): Promise<boolean> {
+  const [held] = await tx<{ withdrawals: number }>(HOLD_APPLICATION, [screeningId, APPLICATION_ERASED]);
+  if (!held) {
+    return false;
+  }
+  if (input.withdrawalsSeen !== undefined && held.withdrawals > input.withdrawalsSeen) {
+    throw refuse(409, "CONSENT_OUTDATED", "A consent was withdrawn since this page was read");
+  }
+  const { noticeVersion, means, priceCents = null, currency = null, payer = null } = input;
+  const rows = await tx<{ id: string }>(
+    "INSERT INTO application_consents (screening_id, purpose, notice_version, means, granted_at, price_cents, currency, payer) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (screening_id, purpose) WHERE withdrawn_at IS NULL DO NOTHING RETURNING id",
+    [screeningId, purpose, noticeVersion, means, now, priceCents, currency, payer],
+  );
+  return rows.length > 0;
+}
+
 /**
  * Records a consent. The notice version must be the current one; a repeat of an active consent changes nothing. An erased
- * application takes none: its row is read under a lock, so a consent and an erasure that meet are recorded one after the other.
+ * application takes none. `withdrawalsSeen` is the count the person's page had read (krizaka-internal#8153): a withdrawal
+ * recorded since then is what they asked last, so the consent is refused. A screening's request takes one answer and gives none.
  */
 export async function grantConsent(
   screeningId: string,
   purpose: ConsentPurpose,
-  input: { noticeVersion: string; means: string; priceCents?: number; currency?: string; payer?: string },
+  input: GivenConsent,
   now: Date,
   headers?: Headers,
 ): Promise<boolean> {
@@ -72,21 +128,8 @@ export async function grantConsent(
       noticeVersion: NOTICE_VERSION,
     });
   }
-  const rows = await query<{ id: string }>(
-    "INSERT INTO application_consents (screening_id, purpose, notice_version, means, granted_at, price_cents, currency, payer) SELECT id, $2, $3, $4, $5::timestamptz, $6::integer, $7, $8 FROM screenings WHERE id = $1 AND status <> $9 FOR SHARE ON CONFLICT (screening_id, purpose) WHERE withdrawn_at IS NULL DO NOTHING RETURNING id",
-    [
-      screeningId,
-      purpose,
-      input.noticeVersion,
-      input.means,
-      now,
-      input.priceCents ?? null,
-      input.currency ?? null,
-      input.payer ?? null,
-      APPLICATION_ERASED,
-    ],
-  );
-  if (rows.length) {
+  const granted = await transaction((tx) => recordConsent(tx, screeningId, purpose, input, now));
+  if (granted) {
     await audit({
       action: "consent.granted",
       actorId: null,
@@ -102,12 +145,13 @@ export async function grantConsent(
       headers,
     });
   }
-  return rows.length > 0;
+  return granted;
 }
 
 /**
  * Withdraws a consent: no further check of that purpose runs. A pending request is declined and a result already held for it
- * is deleted (for the check purposes); a document purpose only stops its analyses.
+ * is deleted (for the check purposes); a document purpose only stops its analyses. One that finds nothing active is counted
+ * all the same: a consent sent before it and still under way is refused.
  */
 export async function withdrawConsent(
   screeningId: string,
@@ -115,10 +159,13 @@ export async function withdrawConsent(
   now: Date,
   headers?: Headers,
 ): Promise<boolean> {
-  const rows = await query<{ id: string }>(
-    "UPDATE application_consents SET withdrawn_at = $3 WHERE screening_id = $1 AND purpose = $2 AND withdrawn_at IS NULL RETURNING id",
-    [screeningId, purpose, now],
-  );
+  const rows = await transaction(async (tx) => {
+    await tx("UPDATE screenings SET consent_withdrawals = consent_withdrawals + 1 WHERE id = $1", [screeningId]);
+    return tx<{ id: string }>(
+      "UPDATE application_consents SET withdrawn_at = $3 WHERE screening_id = $1 AND purpose = $2 AND withdrawn_at IS NULL RETURNING id",
+      [screeningId, purpose, now],
+    );
+  });
   if (!rows.length) {
     return false;
   }
@@ -163,8 +210,15 @@ export async function assertUploadForApplication(ownerId: string, screeningId: s
   await requireConsent(screeningId, CONSENT_PURPOSE.DOCUMENT_CHECK);
 }
 
-/** Links an uploaded document to its application, then re-checks the consent: a withdrawal during the upload deletes it. */
-export async function attachToApplication(
+/** Links an uploaded document to its application, as `attachUnderLock`, for a caller that does not hold its documents. */
+export const attachToApplication = (...args: Parameters<typeof attachUnderLock>): Promise<void> =>
+  withApplicationDocuments(args[2], () => attachUnderLock(...args));
+
+/**
+ * Links an uploaded document to its application, then re-checks the consent: a withdrawal or an erasure during the upload
+ * deletes it. Runs inside `withApplicationDocuments`.
+ */
+export async function attachUnderLock(
   ownerId: string,
   documentId: string,
   screeningId: string,
@@ -192,12 +246,17 @@ export async function assertAnalysisAllowed(screeningId: string | null): Promise
 
 /**
  * Erasure, asked by the applicant: every document of the application and its reports are deleted now, the consents are
- * withdrawn, and the application keeps no personal field (name, e-mail, result). The audit line names no one.
+ * withdrawn, and the application keeps no personal field (name, e-mail, result). The audit line names no one. An upload under
+ * way ends first, and its document is deleted with the others; one that comes after is refused.
  */
-export async function eraseApplication(
+export const eraseApplication = (...args: Parameters<typeof eraseUnderLock>): Promise<{ documents: number }> =>
+  withApplicationDocuments(args[0], () => eraseUnderLock(...args));
+
+async function eraseUnderLock(
   screeningId: string,
   ownerId: string,
-  store: DocumentFileStore | undefined,
+  /** The store that holds a document: one that is not kept waits elsewhere than the kept ones. */
+  storeOf: (documentId: string) => Promise<DocumentFileStore | undefined>,
   now: Date,
   headers?: Headers,
 ): Promise<{ documents: number }> {
@@ -207,8 +266,8 @@ export async function eraseApplication(
   ]);
   for (const d of docs) {
     // deleteDocument deletes from the store first and throws when it does not answer: no receipt for an object still there.
-    await deleteDocument(ownerId, d.id, store);
-    await recordDeletionReceipt(query, d, DELETION_RULE.applicantRequest, now);
+    const removal = await deleteDocument(ownerId, d.id, await storeOf(d.id));
+    await recordDeletionReceipt(query, d, DELETION_RULE.applicantRequest, now, removal);
   }
   // The file is marked first, then its consents are withdrawn, as one: a consent that arrives now is withdrawn too, or refused.
   await transaction(async (tx) => {

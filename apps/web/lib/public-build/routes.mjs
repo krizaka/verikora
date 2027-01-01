@@ -18,6 +18,17 @@ export const PUBLIC_ROUTES = PUBLIC_LOCALES.flatMap((locale) =>
 /** Files of `app/` the staged project needs besides the page files (styles, icons): never a route of their own. */
 export const PUBLIC_APP_ASSETS = ["globals.css", "icon.svg", "apple-icon.png"];
 
+/**
+ * What a crawler and a shared link read at the root of the export, and the file of `app/` each is rendered from, at build
+ * (krizaka-internal#8508, #6594). The two route handlers of this list are the only ones the export stages.
+ */
+export const PUBLIC_ROOT_FILES = {
+  "robots.txt": "robots.ts",
+  "sitemap.xml": "sitemap.ts",
+  "llms.txt": join("llms.txt", "route.ts"),
+  "og.png": join("og.png", "route.tsx"),
+};
+
 /** What the staged project links to, unchanged, from `apps/web`: the code the pages import. */
 export const PUBLIC_SHARED_ENTRIES = ["components", "lib", "messages", "content", "package.json", "postcss.config.mjs"];
 
@@ -30,6 +41,7 @@ export const PUBLIC_TARGET = "public";
 /** The files of `app/` the staged project links, relative to it: the locale layout, the page of each exported folder, the assets. */
 export const stagedAppFiles = () => [
   ...PUBLIC_APP_ASSETS,
+  ...Object.values(PUBLIC_ROOT_FILES),
   join("[locale]", "layout.tsx"),
   ...PUBLIC_PAGES.map((page) => join("[locale]", page, "page.tsx")),
 ];

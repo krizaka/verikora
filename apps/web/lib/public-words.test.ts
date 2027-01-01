@@ -6,8 +6,8 @@ import { llmsText, siteJsonLd } from "./seo";
 /** The words of the public pages (krizaka-internal#4148): one sentence, no licence of the code, no promise the product cannot keep. */
 const LOCALES = ["en", "fr"] as const;
 const SENTENCE = {
-  fr: "Faites lire le bail avant la signature",
-  en: "Have the lease read before signing",
+  fr: "Avant de signer",
+  en: "Before you sign",
 } as const;
 const REFUSED =
   /Apache|\bMIT\b|open[- ]source|\blibre\b|audit gratuit|free audit|coming soon|bientôt|lisez avant de signer/i;
@@ -18,8 +18,8 @@ describe("the words of the public pages", () => {
     expect(t.landing.title).toContain(SENTENCE[locale]);
     expect(t.meta.description).toContain(
       locale === "fr"
-        ? "Pour les gestionnaires d’immeubles résidentiels au Québec."
-        : "For residential property managers in Québec.",
+        ? "Pour les travailleurs autonomes et les petites entreprises du Québec."
+        : "For freelancers and small businesses in Québec.",
     );
   });
 

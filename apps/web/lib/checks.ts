@@ -12,9 +12,9 @@ import type {
 import { holderOf as documentHolder, storeForDocument } from "@/app/active-store";
 
 import { overageBiller } from "../app/overage-biller";
-import { assertNotRunning, getAnalysis, startAnalysis } from "./analyses";
+import { alreadyRunning, assertNotRunning, getAnalysis, startAnalysis } from "./analyses";
 import { type AuditVia, releaseAudit, reserveAudit } from "./billing";
-import { query, withBlockingLock } from "./db";
+import { query, withStartLock } from "./db";
 import { blockingSql, documentStatus, isPhotoDocument, rememberDeclaredKind } from "./documents";
 import { resolveStart } from "./flows";
 import { refuse } from "./http";
@@ -32,28 +32,12 @@ import { settingsFor } from "./settings/guards";
  */
 export type StartedCheck = { analysis: Analysis; reused: true } | { analysis: Analysis; reused: false; via: AuditVia };
 
-type StartArgs = [
+export async function startCheck(
   account: { id: string; perspective: Audience | null },
   documentId: string,
   request: StartAnalysis,
   now: Date,
   environment: FlowEnvironment,
-];
-
-/** Two clicks, or two tabs, at the same moment: the second waits for the first, then finds its run (409 ALREADY_RUNNING): one check, one credit (krizaka-internal#8476). */
-export function startCheck(...args: StartArgs): Promise<StartedCheck> {
-  const [, documentId, request] = args;
-  return withBlockingLock(`start-check:${documentId.toLowerCase()}:${request.studio}`, () =>
-    startCheckUnlocked(...args),
-  );
-}
-
-/**
- * The same start for a caller that already holds a lock (a batch being advanced). Locks share a few connections and a holder keeps
- * its own: a second one asked for inside the first could wait for ever, every connection being held by another waiting batch.
- */
-export async function startCheckUnlocked(
-  ...[account, documentId, request, now, environment]: StartArgs
 ): Promise<StartedCheck> {
   if (request.studio === "document-authenticity" && (await isPhotoDocument(account.id, documentId))) {
     throw refuse(422, "PHOTO_AUTHENTICITY", "A document made from photos has no file of its own to examine");
@@ -87,26 +71,24 @@ export async function startCheckUnlocked(
     await purgeIfDone(query, documentId, documentHolder);
     return { analysis, reused: true };
   }
-  // Before anything is reserved: a check already running is said so, never a payment to make.
-  await assertNotRunning(documentId, request.studio);
-  const via = await reserveAudit(query, account.id, now, capsFor(settings, now), documentId, overageBiller());
-  try {
-    return {
-      analysis: await startAnalysis(
-        account.id,
-        documentId,
-        request,
-        flowVersionId,
-        via,
-        await storeForDocument(account.id, documentId),
-      ),
-      reused: false,
-      via,
-    };
-  } catch (error) {
-    await releaseAudit(query, account.id, via, now, documentId, overageBiller());
-    throw error;
+  // One start at a time for a check of a document (krizaka-internal#8167): the running check is looked for before the audit is
+  // reserved, so the second of two starts is told that the check runs, spends nothing and never sees the payment screen.
+  const started = await withStartLock(`check:${account.id}:${documentId.toLowerCase()}:${request.studio}`, async () => {
+    await assertNotRunning(account.id, documentId, request.studio);
+    const via = await reserveAudit(query, account.id, now, capsFor(settings, now), documentId, overageBiller());
+    try {
+      const store = await storeForDocument(account.id, documentId);
+      const analysis = await startAnalysis(account.id, documentId, request, flowVersionId, via, store);
+      return { analysis, reused: false as const, via };
+    } catch (error) {
+      await releaseAudit(query, account.id, via, now, documentId, overageBiller());
+      throw error;
+    }
+  });
+  if (!started) {
+    throw alreadyRunning();
   }
+  return started;
 }
 
 /** One check of the Vérifications list (the UX review's § 4.1): the document it read, what ran, how it ended, and its Sovkora run. */

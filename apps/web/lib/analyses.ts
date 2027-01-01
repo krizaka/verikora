@@ -151,14 +151,21 @@ export function startKey(documentId: string, studio: string, rows: number, input
   return createHash("sha256").update(`${documentId}:${studio}:${rows}:${digest}`).digest("hex");
 }
 
-/** One check of a document per Studio at a time: 409 while one runs. */
-export async function assertNotRunning(documentId: string, studio: StartAnalysis["studio"]): Promise<void> {
+/** The refusal of a start while the same check of the same document runs, or is being started. */
+export const alreadyRunning = () => refuse(409, "ALREADY_RUNNING", "This check is already running");
+
+/** Refuses the start while the owner's document has this check running. */
+export async function assertNotRunning(
+  ownerId: string,
+  documentId: string,
+  studio: StartAnalysis["studio"],
+): Promise<void> {
   const [running] = await query(
-    "SELECT id FROM analyses WHERE document_id = $1 AND studio = $2 AND status = 'running'",
-    [documentId, studio],
+    "SELECT a.id FROM analyses a JOIN documents d ON d.id = a.document_id WHERE d.owner_id = $1 AND a.document_id = $2 AND a.studio = $3 AND a.status = 'running'",
+    [ownerId, documentId, studio],
   );
   if (running) {
-    throw refuse(409, "ALREADY_RUNNING", "This check is already running");
+    throw alreadyRunning();
   }
 }
 
@@ -212,7 +219,7 @@ export async function startAnalysis(
   ) {
     throw refuse(409, "NOT_KEPT", "This document is not kept: only its report stays");
   }
-  await assertNotRunning(documentId, request.studio);
+  await assertNotRunning(ownerId, documentId, request.studio);
   // The text is validated first (NO_TEXT, TEXT_TOO_LONG); only then the kind: a kind with no ruleset in force is said so, and the
   // lease's rules are never the fallback for it (ADR-089).
   const inputs = runInputs(request, {

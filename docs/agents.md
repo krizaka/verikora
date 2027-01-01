@@ -51,7 +51,7 @@ Moved here from AGENTS.md when it took the org template (krizaka/.github `docs/s
   (`numberFindings`), the review note and the contract's non-check as footnotes at the foot of the first page (¹ ²). The folios are not part of the
   signed text; verification checks that each page starts with the folio of its place (a moved page is `ALTERED`).
 - A report is shown as Sovkora returned it (`packages/core` `reportOf`): a shape it did not send is `null`, never a guess.
-  The home's proof shows **the recorded landlord run** (`HERO` in `content/recorded-runs/samples.mjs`); the tenant's is kept beside it: a fictitious sample lease sent to Sovkora's compliance Studio on dev (Québec ruleset), the answer kept exactly as Sovkora returned it in `apps/web/content/recorded-runs/<side>.json` — written by `scripts/record-runs.mjs` (key from the environment, never by hand; re-run it when the ruleset or the Studio changes). `lib/recorded-runs.ts` validates both at build: a page without a recorded run does not build (`lib/recorded-runs.test.ts`). The platform's own showcase (an administrator promotes a check on a sample document, `lib/showcase.ts`, `/api/showcase/*`) stays available but the page no longer depends on it.
+  The home shows **three recorded readings** (`content/home-examples.ts` → `content/pack-proofs/*.json`, read by `lib/public-home.ts`): a service contract, an invoice, a lease; titles, articles, sentences and figures come from the run and its ruleset, and an unfinished run stops the build. The app's sample report is a fictitious sample lease sent to Sovkora's compliance Studio on dev (Québec ruleset), the answer kept exactly as Sovkora returned it in `apps/web/content/recorded-runs/<side>.json` — written by `scripts/record-runs.mjs` (key from the environment, never by hand; re-run it when the ruleset or the Studio changes). `lib/recorded-runs.ts` validates both at build: a page without a recorded run does not build (`lib/recorded-runs.test.ts`). The platform's own showcase (an administrator promotes a check on a sample document, `lib/showcase.ts`, `/api/showcase/*`) stays available but the page no longer depends on it.
 - **E-mail** (verikora#48): every message is a template of `@krizaka/email` in Verikora's brand — `confirmEmail` (sign-up), `passwordReset`, `emailChange` — sent by
   `lib/mailer.ts` through the `MAIL_*` provider; no hand-written text or HTML. One send per link (`mail_intentions`), never to an address the provider reported
   (`mail_suppressions`, fed by `POST /api/webhooks/mail`, signed with `MAIL_WEBHOOK_SIGNING_KEY`), a delivery log that holds a hash of the recipient. A new
@@ -76,10 +76,10 @@ Moved here from AGENTS.md when it took the org template (krizaka/.github `docs/s
 
 - **Sign-up is open for Verikora only (decision of Oussama, 2026-10-21; every other Krizaka product stays closed).** It is
   still closed server-side unless `AUTH_SIGNUP_ENABLED=true` **and** the verification e-mail can be sent (the `MAIL_`
-  variables, `signupOpen()` in `lib/env.ts`): otherwise `/api/auth/sign-up` answers 403 `SIGNUP_CLOSED`. An account is
-  created unverified; a mailed single-use link (24 h, keyed hash) confirms the address (a button, a POST, so a mail scanner
-  cannot spend it); sign-in is refused (`EMAIL_NOT_VERIFIED`) until then. The terms and the privacy notice (Loi 25) must be
-  accepted; their version and date are kept (`terms_version`). Abuse limits: per client address and per e-mail, one free
+  variables, `signupOpen()` in `lib/env.ts`): otherwise `/api/auth/sign-up` answers 403 `SIGNUP_CLOSED`. The
+  form takes an address only. A mailed single-use link (24 h, keyed hash) proves the mailbox, and its page takes the password
+  and the acceptance of the terms and the privacy notice (Loi 25; version and date kept in `terms_version`), sent by a POST,
+  so a mail scanner cannot spend the link; sign-in is refused (`EMAIL_NOT_VERIFIED`) until then. Abuse limits: per client address and per e-mail, one free
   audit per account. `/terms` and the privacy notice are drafts until a member of the Barreau du Québec has read them; the points
   for that reading (refunds, liability, transfers outside Québec) are listed in the `lawyer-review` issues, not in the copy. Every report and page says
   « Vérification informative, ce n'est pas un avis juridique » and never uses « conforme » as a guarantee. The QA accounts of

@@ -8,7 +8,7 @@ import { refresh, startAnalysis } from "./analyses";
 import {
   activeConsents,
   assertUploadForApplication,
-  attachToApplication,
+  attachUnderLock,
   CONSENT_PURPOSE,
   type ConsentPurpose,
   hasConsent,
@@ -22,11 +22,12 @@ import {
   requestedTypes,
   retentionOf,
 } from "./applicant-file-rules";
+import { withApplicationDocuments } from "./applicant-lock";
 import { audit } from "./audit";
 import { releaseAudit, reserveAudit } from "./billing";
-import { query, withBlockingLock } from "./db";
+import { query } from "./db";
 import { DELETION_RULE, HELD_COLUMNS, type HeldRow, recordDeletionReceipt } from "./deletion-receipt";
-import { removeObject } from "./document-objects";
+import { REMOVAL, type Removal, removeObject } from "./document-objects";
 import { type AnalysisRow, inspectUpload, isUuid, type StoragePolicy, storeDocument } from "./documents";
 import { codeOf, HttpError, refuse } from "./http";
 import { EXTERNAL, HOLDS_BYTES, legacyObjectKey, purgeIfDone } from "./retention";
@@ -259,6 +260,14 @@ async function runChecks(
   return { started, skipped };
 }
 
+/** How long the document is held: the manager's rule or the type's own, and kept until the decision only with the applicant's consent. */
+async function keepingOf(link: FileRow, type: DocumentType, ctx: UploadContext) {
+  const keepConsent = hasConsent(await activeConsents(link.id), CONSENT_PURPOSE.DOCUMENT_KEEP);
+  const policy = await policyFor(link.landlord_id, type.id);
+  const retention = retentionOf(policy?.purgeOn ?? type.retentionPolicy, keepConsent);
+  return { retention, keep: retention === "after-decision" && ctx.keepAllowed };
+}
+
 /**
  * The applicant uploads one document of a type the request asked for. The gates run before any byte is stored: the link is
  * open, the type was asked for, the DOCUMENT_CHECK consent stands (a withdrawal during the upload deletes the document), the
@@ -278,16 +287,11 @@ export async function uploadApplicantDocument(
     throw refuse(422, "TYPE_NOT_REQUESTED", "This document was not asked for", { type: typeId });
   }
   const type = await documentTypeOf(typeId);
-  // The consent to the document check comes first (verikora#131): no byte is stored without it.
-  await assertUploadForApplication(link.landlord_id, link.id);
-  const keepConsent = hasConsent(await activeConsents(link.id), CONSENT_PURPOSE.DOCUMENT_KEEP);
-  const retention = retentionOf(
-    (await policyFor(link.landlord_id, typeId))?.purgeOn ?? type.retentionPolicy,
-    keepConsent,
-  );
-  const keep = retention === "after-decision" && ctx.keepAllowed;
 
-  return withBlockingLock(`applicant-file:${link.id}`, async () => {
+  return withApplicationDocuments(link.id, async () => {
+    // The consent to the document check comes first (verikora#131): no byte is stored without it, nor on a file erased meanwhile.
+    await assertUploadForApplication(link.landlord_id, link.id);
+    const { retention, keep } = await keepingOf(link, type, ctx);
     const [count] = await query<{ n: number }>("SELECT count(*)::int AS n FROM documents WHERE screening_id = $1", [
       link.id,
     ]);
@@ -302,7 +306,7 @@ export async function uploadApplicantDocument(
     if (!type.acceptedKinds.includes(fileKind)) {
       throw refuse(415, "FILE_NOT_ACCEPTED", "This document must be sent as a PDF", { type: typeId });
     }
-    const { summary, duplicate } = await storeDocument(
+    const { summary, duplicate, heldBy } = await storeDocument(
       link.landlord_id,
       { name: file.name, type: file.type, size: file.size },
       file.bytes,
@@ -315,7 +319,7 @@ export async function uploadApplicantDocument(
       throw refuse(409, "DUPLICATE_DOCUMENT", "This file was already sent");
     }
     // Linked to the application, then the consent is checked again: a withdrawal during the upload deletes it.
-    await attachToApplication(link.landlord_id, summary.id, link.id, ctx.store);
+    await attachUnderLock(link.landlord_id, summary.id, link.id, heldBy);
     await query("UPDATE documents SET document_type = $2, retention_policy = $3 WHERE id = $1", [
       summary.id,
       typeId,
@@ -404,17 +408,18 @@ export async function purgeApplicationFiles(
     `SELECT ${HELD_COLUMNS}, mime_type, storage_owner FROM documents WHERE owner_id = $1 AND screening_id = $2 AND id <> ALL($3::uuid[]) AND (storage <> 'none' OR ${HOLDS_BYTES} OR text <> '')`,
     [ownerId, screeningId, keepIds],
   );
+  const removals = new Map<string, Removal>();
   for (const d of docs) {
     // A file in the store (ADR-0012) leaves it first; a store that does not answer keeps the file whole.
     if (d.object_key) {
-      if (
-        !(await removeObject(
-          { owner_id: ownerId, storage: d.storage, storage_owner: d.storage_owner, object_key: d.object_key },
-          documentHolder,
-        ))
-      ) {
+      const removal = await removeObject(
+        { owner_id: ownerId, storage: d.storage, storage_owner: d.storage_owner, object_key: d.object_key },
+        documentHolder,
+      );
+      if (!removal) {
         throw refuse(409, "STORAGE_UNAVAILABLE", "The storage that holds these documents is not available");
       }
+      removals.set(d.id, removal);
       continue;
     }
     if (!EXTERNAL.has(d.storage as StorageKind)) {
@@ -443,6 +448,7 @@ export async function purgeApplicationFiles(
       docs.find((d) => d.id === p.id)!,
       DELETION_RULE.afterDecision,
       now,
+      removals.get(p.id) ?? REMOVAL.gone,
     );
   }
   return purged.length;

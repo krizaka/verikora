@@ -1,11 +1,17 @@
 // The export check of the public build (krizaka-internal#4148): the routes against lib/public-build/routes.mjs, then the
 // shared guard of @krizaka/config (`krizaka-export-guard`, krizaka-internal#4623) for everything the pages carry.
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PUBLIC_OUT_DIR, PUBLIC_ROOT_ROUTE, PUBLIC_ROUTES } from "../lib/public-build/routes.mjs";
+import {
+  PUBLIC_ORIGIN,
+  PUBLIC_OUT_DIR,
+  PUBLIC_ROOT_FILES,
+  PUBLIC_ROOT_ROUTE,
+  PUBLIC_ROUTES,
+} from "../lib/public-build/routes.mjs";
 
 /** HTML that is not a route: the static host's 404 page (Next writes it twice). */
 const NOT_ROUTES = new Set(["/404", "/_not-found"]);
@@ -37,6 +43,34 @@ export function checkRoutes(dir) {
   for (const route of found) if (!held.includes(route)) problems.push(`route outside the public list: ${route}`);
   for (const route of held) if (!found.includes(route)) problems.push(`missing public route: ${route}`);
   return problems;
+}
+
+/** The export keeps the files a crawler and a shared link read, and the sitemap lists every public route at the address its page declares, with its slash (krizaka-internal#8508). */
+export function checkSharedFiles(dir) {
+  const problems = Object.keys(PUBLIC_ROOT_FILES)
+    .filter((f) => !existsSync(join(dir, f)) || statSync(join(dir, f)).size === 0)
+    .map((f) => `missing or empty file of the export: ${f}`);
+  if (!existsSync(join(dir, "sitemap.xml"))) return problems;
+  const sitemap = readFileSync(join(dir, "sitemap.xml"), "utf8");
+  const unlisted = PUBLIC_ROUTES.filter((route) => !sitemap.includes(`<loc>${PUBLIC_ORIGIN}${route}/</loc>`));
+  return [...problems, ...unlisted.map((route) => `sitemap.xml does not list ${route}`)];
+}
+
+const OG_IMAGE = /<meta[^>]*property="og:image"[^>]*content="([^"]*)"/g;
+
+/** The path of a picture named for shared links: of the public origin, or never a file of the export. */
+const pictureFile = (src) => (src.startsWith(`${PUBLIC_ORIGIN}/`) ? src.slice(PUBLIC_ORIGIN.length) : src);
+
+/** A page that names a picture for shared links names a file the export holds. */
+export function checkSharedPicture(dir) {
+  return files(dir)
+    .filter((f) => f.endsWith(".html"))
+    .flatMap((f) =>
+      [...readFileSync(f, "utf8").matchAll(OG_IMAGE)]
+        .map((m) => pictureFile(m[1]))
+        .filter((src) => !src.startsWith("/") || !existsSync(join(dir, src)))
+        .map((src) => `og:image is not a file of the export in ${relative(dir, f).replaceAll("\\", "/")}: ${src}`),
+    );
 }
 
 const PRICING_HREF = /href="([^"]*\/(?:pricing|tarifs)(?:[/?#][^"]*)?)"/g;
@@ -136,6 +170,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     ...checkNoCodeAddress(dir),
     ...checkNoOrgRecord(dir, Object.keys(org.CODE_NAMES)),
     ...checkVideoLanguages(dir),
+    ...checkSharedFiles(dir),
+    ...checkSharedPicture(dir),
   ];
   if (problems.length) {
     console.error(problems.map((p) => `✗ ${p}`).join("\n"));

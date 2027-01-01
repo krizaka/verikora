@@ -3,6 +3,7 @@ import { type CloudOwner, STORAGE_OWNER } from "@verikora/core";
 import { defaultStore, providers } from "@/app/storage-providers";
 import { query } from "@/lib/db";
 import type { HeldObject } from "@/lib/document-objects";
+import { isUuid } from "@/lib/documents";
 import { env } from "@/lib/env";
 import { EXTERNAL } from "@/lib/retention";
 import { localStore } from "@/lib/storage/local";
@@ -49,10 +50,13 @@ export async function workingStore(): Promise<DocumentFileStore | null> {
 
 /** The store that holds one document: its owner's cloud or Krizaka's for a kept one, the working store for the rest; undefined when it has none to ask. */
 export async function storeForDocument(ownerId: string, documentId: string): Promise<DocumentFileStore | undefined> {
-  const [row] = await query<{ storage: string; storage_owner: CloudOwner }>(
-    "SELECT storage, storage_owner FROM documents WHERE owner_id = $1 AND id = $2",
-    [ownerId, documentId],
-  ).catch(() => []);
+  // A failed read stays a failure: another store than the document's would answer « deleted » for a file that is still there.
+  const [row] = isUuid(documentId)
+    ? await query<{ storage: string; storage_owner: CloudOwner }>(
+        "SELECT storage, storage_owner FROM documents WHERE owner_id = $1 AND id = $2",
+        [ownerId, documentId],
+      )
+    : [];
   if (row && !EXTERNAL.has(row.storage as never)) return (await workingStore()) ?? undefined;
   const stores = await storesOf(ownerId);
   return stores.of(row?.storage_owner ?? "krizaka") ?? undefined;

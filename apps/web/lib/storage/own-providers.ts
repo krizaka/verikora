@@ -6,7 +6,8 @@ import type { QueryResultRow } from "pg";
 
 import { refuse } from "../http";
 import { documentStoreOver } from "./adapter";
-import type { DocumentFileStore, DocumentStoreDescriptor } from "./port";
+import { cloudDescriptor } from "./disconnected";
+import type { DocumentFileStore } from "./port";
 import { DATA_KIND, MAX_SIGNED_URL_SECONDS } from "./providers";
 import { asDescriptor } from "./where";
 
@@ -234,42 +235,6 @@ export async function cloudBucketStore(
 ): Promise<DocumentFileStore> {
   const objects = await own.service.open(providerId);
   return documentStoreOver(objects, cloudDescriptor(connector), MAX_SIGNED_URL_SECONDS);
-}
-
-const cloudDescriptor = (connector: string): DocumentStoreDescriptor => ({
-  kind: "cloud",
-  endpoint: connector,
-  region: null,
-  residency: "unknown",
-  encrypted: false,
-  owner: "workspace",
-  devOnly: false,
-});
-
-/**
- * What stands in for a cloud the person disconnected: a read says `STORAGE_DISCONNECTED` (409, the page offers to connect again), nothing
- * is written, and a delete is a no-op because the file is in their cloud: an erasure or a purge never waits for a cloud we cannot reach.
- */
-export function disconnectedStore(connector: string): DocumentFileStore {
-  const gone = () =>
-    refuse(
-      409,
-      "STORAGE_DISCONNECTED",
-      "The cloud that holds this document is disconnected: connect it again to read it",
-    );
-  return {
-    async put() {
-      throw gone();
-    },
-    async get() {
-      throw gone();
-    },
-    async signedUrl() {
-      throw gone();
-    },
-    async delete() {},
-    describe: () => cloudDescriptor(connector),
-  };
 }
 
 export interface CloudGrant {
