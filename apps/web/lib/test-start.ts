@@ -46,7 +46,7 @@ async function query(text: string, values: unknown[] = []): Promise<unknown[]> {
   if (text.startsWith("SELECT count(*)::text AS n FROM analyses")) {
     return [{ n: String(held.rows.length) }];
   }
-  if (text.startsWith("SELECT id FROM analyses")) {
+  if (text.startsWith("SELECT a.id FROM analyses")) {
     return held.rows.filter((r) => r.status === ANALYSIS_STATUS.running);
   }
   return text.includes("FROM documents") ? [lease()] : [];
