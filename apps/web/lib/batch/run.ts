@@ -4,7 +4,6 @@ import {
   BATCH_ITEM,
   type BatchItemState,
   type FlowEnvironment,
-  readBatchManifest,
   type StartAnalysis,
 } from "@verikora/core";
 
@@ -22,7 +21,7 @@ import { purgeIfDone } from "../retention";
 import { preflightRulesFrom, type Snapshot } from "../settings/boundary";
 import { notifyFinished } from "./observer";
 import { pausesBatch } from "./pausing";
-import { type BatchFile, PREVIEW_ROW, previewBatch } from "./preview";
+import { type BatchFile, PREVIEW_ROW, previewBatch, readAccountManifest } from "./preview";
 
 /**
  * A batch of checks (verikora#232, part 2): created from the CSV and its files — the refused rows recorded with their reason,
@@ -90,7 +89,7 @@ export async function createBatch(
     rules: preflightRulesFrom(VERIKORA_RULES, settings),
   };
   const byName = new Map(files.map((f) => [f.name.toLowerCase(), f]));
-  const manifestRows = new Map(readBatchManifest(manifestText).rows.map((r) => [r.line, r]));
+  const manifestRows = new Map((await readAccountManifest(account.id, manifestText)).rows.map((r) => [r.line, r]));
   for (const row of preview.rows) {
     const source = manifestRows.get(row.line);
     if (row.state === PREVIEW_ROW.refused || !source?.request) {

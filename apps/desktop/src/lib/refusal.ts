@@ -9,6 +9,8 @@ export function refusalText(refused: Pick<Refused, "reason" | "megabytes">, t: T
   switch (reason) {
     case "paywall":
       return t("check.paywall");
+    case "law":
+      return t("check.law");
     case "feature":
       return t("check.feature");
     case "unreadable":

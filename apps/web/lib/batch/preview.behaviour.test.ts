@@ -20,6 +20,7 @@ interface ReuseLookup {
 }
 
 const world: {
+  territory: string;
   calls: Call[];
   known: Record<string, { id: string }>;
   entitlement: Entitlement;
@@ -28,6 +29,7 @@ const world: {
   inspected: { name: string; type: string; size: number }[];
   refuse: (name: string) => unknown;
 } = {
+  territory: "QC",
   calls: [],
   known: {},
   entitlement: { pro: false, credits: 0, freeAuditUsed: false },
@@ -39,6 +41,9 @@ const world: {
 
 vi.mock("../db", () => ({
   query: async (text: string, values: unknown[] = []) => {
+    if (text.includes("FROM accounts")) {
+      return [{ territory: world.territory }];
+    }
     world.calls.push({ text, values });
     const hit = world.known[String(values[1])];
     return hit ? [hit] : [];
@@ -81,6 +86,7 @@ const file = (name: string, content = name): BatchFile => ({
 });
 
 beforeEach(() => {
+  world.territory = "QC";
   world.calls = [];
   world.known = {};
   world.entitlement = { pro: false, credits: 0, freeAuditUsed: false };
@@ -202,6 +208,25 @@ describe("previewing a batch before anything runs", () => {
   it("does not look for a reusable result for a file never seen", async () => {
     await previewBatch("o", "file,check\nbail.pdf,compliance", [file("bail.pdf")], settings(), NOW);
     expect(world.lookups).toEqual([]);
+  });
+});
+
+describe("a row that names no law", () => {
+  const preview = (territory: string) => {
+    world.territory = territory;
+    world.known = { "sha-bail.pdf": { id: "d1" } };
+    return previewBatch("o", "file,check\nbail.pdf,compliance", [file("bail.pdf")], settings(), NOW);
+  };
+
+  it("is checked under the account's own", async () => {
+    await preview("FR");
+    expect(world.lookups.map((l) => l.jurisdiction)).toEqual(["FR"]);
+  });
+
+  it("is refused when the account has none, and costs nothing", async () => {
+    const { rows, cost } = await preview("ZZ");
+    expect(rows).toMatchObject([{ state: "refused", errors: ["LAW_NOT_NAMED"] }]);
+    expect(cost.audits).toBe(0);
   });
 });
 

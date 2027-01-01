@@ -1,4 +1,11 @@
-import { BATCH_ROW_ERROR, type BatchRow, matchBatchFiles, readBatchManifest } from "@verikora/core";
+import {
+  BATCH_ROW_ERROR,
+  type BatchManifest,
+  type BatchRow,
+  JURISDICTIONS,
+  matchBatchFiles,
+  readBatchManifest,
+} from "@verikora/core";
 
 import { entitlementOf } from "../billing";
 import { query } from "../db";
@@ -45,6 +52,12 @@ export interface BatchFile {
 const preflightCode = (error: unknown) =>
   error instanceof HttpError ? String((error.body as { code?: string })?.code ?? "REFUSED") : "REFUSED";
 
+/** The manifest as this account means it: a row that names no law is read under the account's own. */
+export async function readAccountManifest(ownerId: string, manifestText: string): Promise<BatchManifest> {
+  const [account] = await query<{ territory: string }>("SELECT territory FROM accounts WHERE id = $1", [ownerId]);
+  return readBatchManifest(manifestText, JURISDICTIONS.find((law) => law === account?.territory) ?? null);
+}
+
 export async function previewBatch(
   ownerId: string,
   manifestText: string,
@@ -52,7 +65,7 @@ export async function previewBatch(
   settings: Snapshot,
   now: Date,
 ): Promise<BatchPreview> {
-  const manifest = readBatchManifest(manifestText);
+  const manifest = await readAccountManifest(ownerId, manifestText);
   const maxRows = settings["limits.batchMaxRows"].value as number;
   if (manifest.rows.length > maxRows)
     throw refuse(413, "BATCH_TOO_LARGE", `A batch has at most ${maxRows} rows`, { limit: maxRows });

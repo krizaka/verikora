@@ -215,7 +215,7 @@ export function DocumentView({
       go("document", `?finding=${encodeURIComponent(id)}`);
     },
   };
-  const law = startingLaw(offer.jurisdictions, territory, leaseLawOf(facts.failure));
+  const law = startingLaw(offer.jurisdictions, territory, leaseLawOf(facts.failure ?? latestCompliance ?? null));
   const startProps = { doc, perspective, offer, law, examinable: facts.examinable, running: facts.running };
   const startCards = <StartCards {...startProps} afterFailure={facts.failure !== null && canRetry(facts.failure)} />;
   const placeName = place ? collectionLabel(place.name, place.isDefault, say("organisation.defaultName")) : null;

@@ -7,6 +7,7 @@ import type { Locale, VerikoraApi } from "./api";
 export const keys = defineKeys("verikora", {
   limits: () => [],
   me: () => [],
+  territory: () => [],
   documents: () => [],
   document: (id: string) => [id],
   analysis: (documentId: string, analysisId: string, locale: Locale) => [documentId, analysisId, locale],
@@ -24,6 +25,7 @@ const LIMITS_STALE_MS = 5 * 60_000;
 export function createQueries(api: VerikoraApi) {
   return {
     me: () => queryOptions({ queryKey: keys.me(), queryFn: api.fetchMe }),
+    territory: () => queryOptions({ queryKey: keys.territory(), queryFn: api.fetchTerritory }),
     limits: () => queryOptions({ queryKey: keys.limits(), queryFn: api.fetchLimits, staleTime: LIMITS_STALE_MS }),
     documents: () => queryOptions({ queryKey: keys.documents(), queryFn: api.listDocuments }),
     document: (id: string) => queryOptions({ queryKey: keys.document(id), queryFn: () => api.fetchDocument(id) }),
