@@ -1489,8 +1489,7 @@
       "lead": "This address is yours. Choose your password to open the account.",
       "invalidTitle": "This link no longer works",
       "invalid": "It is invalid, already used or expired.",
-      "again": "Get a new link",
-      "verified": "Your address is confirmed. You can sign in."
+      "again": "Get a new link"
     },
     "paywall": {
       "title": "Your free dossier is used",

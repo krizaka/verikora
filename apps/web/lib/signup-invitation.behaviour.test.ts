@@ -410,21 +410,18 @@ describe("signing up through an invitation", () => {
       if (text.includes("UPDATE signup_invitations")) {
         return [redeemRow()];
       }
-      if (text.includes("FROM accounts")) {
-        return [];
-      }
       if (text.includes("INSERT INTO accounts")) {
-        return [{ id: "acc-1" }];
+        return [{ id: "acc-1", verified: false }];
       }
       return [];
     });
     const result = await signUpWithInvitation(deps(db), base, NOW);
     expect(result).toEqual({ accountId: "acc-1", pilot: false });
-    const [insert] = db.sqlOf("INSERT INTO accounts");
-    expect(insert!.values[0]).toBe("pm@example.com");
-    expect(insert!.values[1]).toBe("en");
-    expect(String(insert!.values[2])).not.toContain(base.password);
-    expect(insert!.values[4]).toBe(NOW);
+    expect(db.sqlOf("INSERT INTO accounts")[0]!.values).toEqual(["pm@example.com", "en"]);
+    const [completed] = db.sqlOf("UPDATE accounts");
+    expect(completed!.values.slice(0, 2)).toEqual(["acc-1", "en"]);
+    expect(String(completed!.values[2])).not.toContain(base.password);
+    expect(completed!.values[4]).toBe(NOW);
     expect(db.sqlOf("UPDATE signup_invitations")[0]!.values).toEqual([`hash:${token}`, "pm@example.com", NOW]);
     expect(redeemed).toEqual([]);
     expect(audited).toEqual([
@@ -442,16 +439,16 @@ describe("signing up through an invitation", () => {
       if (text.includes("UPDATE signup_invitations")) {
         return [redeemRow()];
       }
-      if (text.includes("FROM accounts")) {
+      if (text.includes("INSERT INTO accounts")) {
         return [{ id: "acc-old", verified: false }];
       }
       return [];
     });
     const result = await signUpWithInvitation(deps(db), base, NOW);
     expect(result.accountId).toBe("acc-old");
-    expect(db.sqlOf("INSERT INTO accounts")).toEqual([]);
+    expect(db.sqlOf("INSERT INTO accounts")[0]!.text).toContain("ON CONFLICT (email) DO UPDATE");
     const [update] = db.sqlOf("UPDATE accounts");
-    expect(update!.values[5]).toBe("acc-old");
+    expect(update!.values[0]).toBe("acc-old");
     expect(update!.values[4]).toBe(NOW);
   });
 
@@ -460,7 +457,7 @@ describe("signing up through an invitation", () => {
       if (text.includes("UPDATE signup_invitations")) {
         return [redeemRow()];
       }
-      if (text.includes("FROM accounts")) {
+      if (text.includes("INSERT INTO accounts")) {
         return [{ id: "acc-old", verified: true }];
       }
       return [];
@@ -491,7 +488,7 @@ describe("signing up through an invitation", () => {
         return [redeemRow({ grant_kind: "coupon", grant_ref: "PILOT-A" })];
       }
       if (text.includes("INSERT INTO accounts")) {
-        return [{ id: "acc-1" }];
+        return [{ id: "acc-1", verified: false }];
       }
       return [];
     });
@@ -512,7 +509,7 @@ describe("signing up through an invitation", () => {
         return [redeemRow({ grant_kind: "coupon", grant_ref: "PILOT-A" })];
       }
       if (text.includes("INSERT INTO accounts")) {
-        return [{ id: "acc-1" }];
+        return [{ id: "acc-1", verified: false }];
       }
       return [];
     });
@@ -533,7 +530,7 @@ describe("signing up through an invitation", () => {
         return [redeemRow({ grant_kind: "coupon", grant_ref: "PILOT-A" })];
       }
       if (text.includes("INSERT INTO accounts")) {
-        return [{ id: "acc-1" }];
+        return [{ id: "acc-1", verified: false }];
       }
       return [];
     });
