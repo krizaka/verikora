@@ -13,6 +13,9 @@ const generated = [".public-build/**", "out-public/**"];
 const database = ["**/*.integration.test.ts", "lib/applicant-consent.test.ts", "lib/applicant-erasure.test.ts"];
 const limitsInMemory = ["./lib/limits-test-setup.ts"];
 
+// An absent APP_ACCESS closes every door (lib/access/access.ts): the suites run an open product, the closed ones say so themselves.
+const env = { APP_ACCESS: "open" };
+
 export default defineConfig({
   test: {
     projects: [
@@ -20,6 +23,7 @@ export default defineConfig({
         resolve: { alias },
         test: {
           name: "unit",
+          env,
           include,
           exclude: [...database, ...generated],
           environment: "node",
@@ -31,6 +35,7 @@ export default defineConfig({
         resolve: { alias },
         test: {
           name: "database",
+          env,
           include: database,
           exclude: generated,
           environment: "node",

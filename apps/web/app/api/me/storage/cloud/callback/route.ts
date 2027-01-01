@@ -3,6 +3,7 @@ import { STORAGE_MODE } from "@verikora/core";
 import { cloudFlow } from "@/app/cloud-flow";
 import { providers } from "@/app/storage-providers";
 import { requireSession } from "@/lib/access";
+import { assertAccess, DOOR } from "@/lib/access/access";
 import { audit } from "@/lib/audit";
 import { query } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -24,6 +25,7 @@ export const dynamic = "force-dynamic";
 /** Where the provider sends the person back: the code is exchanged, the connection tested in the registry, then the person lands on Settings → Storage. A refusal (denied, expired, red test) lands there too, with its code, never a blank page. */
 export const GET = (req: Request) =>
   handle(async () => {
+    assertAccess(DOOR.oauthCallback);
     const session = await requireSession(req);
     const url = new URL(req.url);
     const back = (result: string) =>

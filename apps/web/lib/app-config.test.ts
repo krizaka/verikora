@@ -46,7 +46,7 @@ function conforms(payload: Record<string, unknown>): string[] {
 
 beforeEach(() => {
   state.values = defaults();
-  state.mail = { MAIL_PROVIDER: "resend", MAIL_API_KEY: "k", MAIL_DOMAIN: "verikora.test" };
+  state.mail = { APP_ACCESS: "open", MAIL_PROVIDER: "resend", MAIL_API_KEY: "k", MAIL_DOMAIN: "verikora.test" };
 });
 
 describe("GET /api/app-config", () => {
@@ -73,7 +73,7 @@ describe("GET /api/app-config", () => {
 
   it("stays false when the setting is on but no e-mail can be sent (the one function the sign-up route uses)", async () => {
     state.values["signup.open"] = true;
-    state.mail = {};
+    state.mail = { APP_ACCESS: "open" };
     const body = (await (await call()).json()) as { flags: { signupOpen: boolean } };
     expect(body.flags.signupOpen).toBe(false);
   });

@@ -5,7 +5,7 @@ import { z } from "zod";
 import data from "@/content/public-footer.json";
 import { getDictionary, type Locale, type MessageKey, translator } from "@/lib/i18n";
 import { isListed } from "@/lib/listed";
-import { PUBLIC_PAGES } from "@/lib/public-build/routes.mjs";
+import { PUBLIC_PAGES } from "@/lib/public-routes.mjs";
 import { KRIZAKA_URL, type PageId, pagePath, PAGES } from "@/lib/site";
 
 /** The site's own addresses a footer link may name: the publisher, never the code (krizaka-internal#8044). Never a typed URL in the data. */

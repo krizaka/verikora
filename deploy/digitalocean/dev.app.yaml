@@ -60,6 +60,7 @@ services:
       - { key: DATABASE_DIRECT_URL, scope: RUN_TIME, type: SECRET, value: "__DATABASE_DIRECT_URL__" }
       - { key: DATABASE_CA_CERT, scope: RUN_TIME, type: SECRET, value: "__DATABASE_CA_CERT__" }
       - { key: AUTH_SESSION_SECRET, scope: RUN_TIME, type: SECRET, value: "__AUTH_SESSION_SECRET__" }
+      # Retired: no code reads it (APP_ACCESS decides). It stays until the apply can drop a live variable; without it the whole file is refused.
       - { key: AUTH_SIGNUP_ENABLED, scope: RUN_TIME, value: "false" }
       - { key: AUTH_ALLOWED_IPS, scope: RUN_TIME, type: SECRET, value: "__AUTH_ALLOWED_IPS__" }
       - { key: ABUSE_CLIENT_IP_HEADER, scope: RUN_TIME, value: "do-connecting-ip" }

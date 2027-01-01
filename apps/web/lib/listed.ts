@@ -6,7 +6,7 @@ import type { PageId } from "./site";
  * Whether a page is shown anywhere — the bar, the footer, the sitemap, llms.txt. `/download` is parked while it has no app to download and no video (verikora#389). One answer for every surface.
  */
 export function isListed(page: PageId): boolean {
-  // The public export holds the pages of lib/public-build/routes.mjs: no download page, no terms (a draft, waiting for the lawyer).
+  // The public export holds the pages of lib/public-routes.mjs: no download page, no terms (a draft, waiting for the lawyer).
   if (publicBuild && (page === "download" || page === "terms")) {
     return false;
   }

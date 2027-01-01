@@ -7,8 +7,8 @@ import { describe, expect, it } from "vitest";
 import { SiteHeader } from "@/components/SiteChrome";
 import { ExportFooter } from "@/components/SiteFooter";
 import { type Locale, LOCALES } from "@/lib/i18n";
-import { PUBLIC_ROUTES } from "@/lib/public-build/routes.mjs";
 import { PUBLIC_FOOTER, publicFooter, type PublicFooterData } from "@/lib/public-footer";
+import { PUBLIC_ROUTES } from "@/lib/public-routes.mjs";
 
 const internal = (href: string) => href.startsWith("/");
 const footerHtml = (locale: Locale) => renderToStaticMarkup(<ExportFooter locale={locale} />);

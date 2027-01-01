@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 
 import { hostAllowed } from "@/lib/access";
+import { assertAccess, DOOR } from "@/lib/access/access";
 import { checkPassword } from "@/lib/accounts";
 import { clientAddress } from "@/lib/client-address";
 import { query } from "@/lib/db";
@@ -19,6 +20,7 @@ const body = z.object({
 /** E-mail and password → a session cookie (`client: "native"`: the token in the answer, for a bearer). 10 tries per address and 30 per IP every 15 minutes. */
 export function POST(req: Request) {
   return handle(async () => {
+    assertAccess(DOOR.signIn);
     if (!hostAllowed(req.headers)) throw refuse(403, "IP_NOT_ALLOWED", "This address may not use the administration");
     const { email, password, client } = await readJson(req, body);
     await limit("signIn", req, email);

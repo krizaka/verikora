@@ -75,8 +75,8 @@ Moved here from AGENTS.md when it took the org template (krizaka/.github `docs/s
 ## 4. Security of the dev environment
 
 - **Sign-up is open for Verikora only (decision of Oussama, 2026-10-21; every other Krizaka product stays closed).** It is
-  still closed server-side unless `AUTH_SIGNUP_ENABLED=true` **and** the verification e-mail can be sent (the `MAIL_`
-  variables, `signupOpen()` in `lib/env.ts`): otherwise `/api/auth/sign-up` answers 403 `SIGNUP_CLOSED`. The
+  still closed server-side unless `APP_ACCESS=open`, the setting `signup.open` is on **and** the verification e-mail can be sent (the `MAIL_`
+  variables, `signupOpenNow` in `lib/settings/signup.ts`): otherwise `/api/auth/sign-up` answers 403 `SIGNUP_CLOSED`. The
   form takes an address only. A mailed single-use link (24 h, keyed hash) proves the mailbox, and its page takes the password
   and the acceptance of the terms and the privacy notice (Loi 25; version and date kept in `terms_version`), sent by a POST,
   so a mail scanner cannot spend the link; sign-in is refused (`EMAIL_NOT_VERIFIED`) until then. Abuse limits: per client address and per e-mail, one free
@@ -84,7 +84,8 @@ Moved here from AGENTS.md when it took the org template (krizaka/.github `docs/s
   for that reading (refunds, liability, transfers outside Québec) are listed in the `lawyer-review` issues, not in the copy. Every report and page says
   « Vérification informative, ce n'est pas un avis juridique » and never uses « conforme » as a guarantee. The QA accounts of
   `company/QA.md` still exist (`apps/web/scripts/qa-accounts.mjs`, passwords from the environment, never printed).
-- **Sign-up is a setting, not an environment variable** (krizaka-internal#2405): `signup.open` (admin switch « Inscription ouverte », audited) is read through `signupOpenNow` (`lib/settings/signup.ts`) by the sign-up page, the sign-up route, `/api/me` and `GET /api/app-config` (the `@krizaka/app-config` contract: `flags.signupOpen`, `min`/`latest` version and maintenance from the `app.*` settings). `AUTH_SIGNUP_ENABLED` only seeds the setting once at start (`instrumentation-node.ts`); `no-signup-env-in-route` refuses it in a route or a page.
+- **Sign-up is a setting, not an environment variable** (krizaka-internal#2405): `signup.open` (admin switch « Inscription ouverte », audited) is read through `signupOpenNow` (`lib/settings/signup.ts`) by the sign-up page, the sign-up route, `/api/me` and `GET /api/app-config` (the `@krizaka/app-config` contract: `flags.signupOpen`, `min`/`latest` version and maintenance from the `app.*` settings). It only narrows `APP_ACCESS`; `no-signup-env-in-route` refuses the old `AUTH_SIGNUP_ENABLED` in a route or a page.
+- **Who may come in is `APP_ACCESS`** (krizaka-internal#8043, `lib/access/access.ts`): `closed` (also absent or misspelt), `invitation`, `open`. Two locks: `proxy.ts` serves only the exact addresses of `lib/public-routes.mjs` when closed, and every way in calls `assertAccess(DOOR.…)` first (403 `ACCESS_CLOSED`, an administrator too). A new route that lets somebody in without `requireSession` or `requireApiKey` calls it itself; `lib/access/access-lock.test.ts` holds the census.
 - The administration lives on **admin.verikora.com** (same app, host-routed by `proxy.ts`/`lib/host.ts` to `app/[locale]/(admin)/console`, never indexed; 404 on dev.verikora.com) and `/api/admin/*`; it needs a session, the ADMIN role **and** an address of
   `AUTH_ALLOWED_IPS` (empty in production = nobody); a failed lock is a 404 on pages, a 403 on the API.
 - The audit trail is `@krizaka/audit` (`lib/audit.ts`, table `audit.entry`, migration 0037; `audit_log` stays one release as a view, dropped in a follow-up). An action id is `[a-z0-9_]` segments joined by dots (`applicant_file.closed`, never a hyphen); `audit()` never throws, `auditIn(tx, …)` joins the caller's transaction.

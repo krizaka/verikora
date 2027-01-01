@@ -260,5 +260,19 @@
     "video": true,
     "budgetSeconds": 60,
     "tags": ["critical"]
+  },
+  {
+    "id": "access-closed",
+    "promise": "While the product is closed, Eric reads the public pages and gets no further, account or not: every door says « Closed for now »",
+    "persona": "eric",
+    "platforms": ["web"],
+    "steps": [
+      "open the home: it says closed for now, with no form and no « Sign in »",
+      "open sign-in, sign-up, an invitation, the password reset and the app: the closed page",
+      "ask every other page and API address: refused"
+    ],
+    "video": false,
+    "budgetSeconds": 90,
+    "tags": ["critical"]
   }
 ]
