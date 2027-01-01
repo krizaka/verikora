@@ -170,10 +170,10 @@ describe.runIf(enabled)("settings at the server boundary", () => {
   it("legacy environment values are written once at start, only when they differ from the default and nobody set them since", async () => {
     await query("DELETE FROM app_settings");
     const service = postgresVerikoraSettings({ query, cacheMs: 0 });
-    expect(await seedLegacyValues(service, { signupOpen: true, purgeAfterHours: 24 }, NOW)).toEqual(["signup.open"]);
-    expect(await service.get("signup.open")).toBe(true);
-    await service.set(ADMIN, GLOBAL, "signup.open", false, NOW);
-    expect(await seedLegacyValues(service, { signupOpen: true, purgeAfterHours: 24 }, NOW)).toEqual([]);
-    expect(await service.get("signup.open")).toBe(false);
+    expect(await seedLegacyValues(service, { purgeAfterHours: 48 }, NOW)).toEqual(["limits.purgeAfterHours"]);
+    expect(await service.get("limits.purgeAfterHours")).toBe(48);
+    await service.set(ADMIN, GLOBAL, "limits.purgeAfterHours", 24, NOW);
+    expect(await seedLegacyValues(service, { purgeAfterHours: 48 }, NOW)).toEqual([]);
+    expect(await service.get("limits.purgeAfterHours")).toBe(24);
   });
 });

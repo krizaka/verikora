@@ -29,6 +29,8 @@ docker run -d --name e2e-pg -p 5432:5432 -e POSTGRES_USER=verikora_db -e POSTGRE
 for _ in $(seq 1 60); do docker exec e2e-pg pg_isready -U verikora_db >/dev/null 2>&1 && break; sleep 1; done
 
 export APP_ENVIRONMENT=dev
+# Who may come in: absent, every door is shut (apps/web/lib/access/access.ts).
+export APP_ACCESS=open
 export APP_SEARCH_INDEXING=off
 # The installation's tenant id: the app refuses to start without it (krizaka-internal#3638); a CI-only tenant, never a real one.
 export MEDIA_DOCUMENTS_TENANT=verikora-ci

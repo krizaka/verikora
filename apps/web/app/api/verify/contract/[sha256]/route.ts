@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { assertAccess, DOOR } from "@/lib/access/access";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { verifySeal } from "@/lib/contracts/seal";
 import { sealedBySha } from "@/lib/contracts/store";
@@ -18,6 +19,7 @@ const sha256Of = (bytes: Buffer) => createHash("sha256").update(bytes).digest("h
  */
 export function GET(req: Request, { params }: { params: Promise<{ sha256: string }> }) {
   return handle(async () => {
+    assertAccess(DOOR.guest);
     await limit("verifyContract", req, null);
     const { sha256 } = await params;
     const row = /^[0-9a-f]{64}$/.test(sha256) ? await sealedBySha(sha256) : null;
