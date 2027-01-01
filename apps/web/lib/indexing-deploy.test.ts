@@ -16,11 +16,11 @@ describe("www.verikora.com is indexed (krizaka-com AGENTS §2.4); dev. and admin
     expect(spec).toMatch(/- domain: dev\.verikora\.com\n\s+type: PRIMARY/);
     expect(spec).toMatch(/- domain: admin\.verikora\.com\n\s+type: ALIAS/);
     expect(spec).not.toMatch(/- domain: (www\.)?verikora\.com\n/);
-    expect(spec).toMatch(/key: APP_PUBLIC_URL, scope: RUN_AND_BUILD_TIME, value: "https:\/\/dev\.verikora\.com"/);
+    expect(spec).toMatch(/key: APP_PUBLIC_URL, scope: RUN_TIME, value: "https:\/\/dev\.verikora\.com"/);
   });
 
-  it("the dev app spec sets the stage to dev, at build too (the pages are static); no production spec says otherwise (verikora#364)", () => {
-    expect(spec).toMatch(/key: APP_ENVIRONMENT, scope: RUN_AND_BUILD_TIME, value: "dev"/);
+  it("the dev app spec sets the stage to dev, read at each request; no production spec says otherwise (verikora#364)", () => {
+    expect(spec).toMatch(/key: APP_ENVIRONMENT, scope: RUN_TIME, value: "dev"/);
     // No production spec exists yet: the day one does, it must say `prod`, which hides the notice.
     expect(readdirSync(join(__dirname, "../../../deploy/digitalocean")).filter((f) => f.startsWith("prod"))).toEqual(
       [],
