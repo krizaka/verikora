@@ -369,6 +369,16 @@ describe("the document on DetailLayout (the UX review's Y5)", () => {
     nav.search = "";
     expect(readable(render(document([]), "rapport", "en"))).toContain(en.console.reportFace.notChecked);
   });
+
+  it("a lease a person named is offered its check when the reading places it elsewhere; a type nobody named is not (krizaka-internal#8164)", () => {
+    const understanding = { ...insight.understanding, check: null };
+    const elsewhere = { insight: { ...insight, understanding }, status: "stored" };
+    const noCheck = fr.console.insight.noCheck;
+    expect(readable(render(document([], elsewhere)))).toContain(noCheck);
+    const named = readable(render(document([], { ...elsewhere, kindNamed: true })));
+    expect(named).not.toContain(noCheck);
+    expect(named).toContain(fr.console.analysis.complianceText);
+  });
 });
 
 describe("a check the account is not offered (krizaka-internal#3979)", () => {
