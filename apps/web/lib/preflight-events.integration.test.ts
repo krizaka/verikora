@@ -1,7 +1,9 @@
+import { localDay } from "@krizaka/intl";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { migrate, query } from "./db";
 import { findReusableAnalysis, preflightMetrics, recordPreflight } from "./preflight-events";
+import { LAW_TIME_ZONE } from "./rulesets";
 
 /** Reuse and metrics against a real PostgreSQL (skipped without DATABASE_IT=1 and DATABASE_URL). */
 const enabled = process.env.DATABASE_IT === "1" && !!process.env.DATABASE_URL;
@@ -26,17 +28,21 @@ describe.runIf(enabled)("pre-flight: reuse and metrics", () => {
         [owner, sha],
       )
     )[0]!.id;
-  const run = async (doc: string, version: string, inputs: object, status = "succeeded") =>
-    (
+  // A run is made for its own day unless a date was chosen: the day of the law, as `runInputs` records it.
+  const today = () => localDay(new Date(), LAW_TIME_ZONE);
+  const run = async (doc: string, version: string, given: object, status = "succeeded") => {
+    const inputs = { asOf: today(), ...given };
+    return (
       await query<{ id: string }>(
         "INSERT INTO analyses (document_id, studio, status, run_id, blueprint_version, inputs) VALUES ($1, 'compliance-check', $2, $3, $4, $5) RETURNING id",
         [doc, status, `run-${Math.random()}`, version, JSON.stringify(inputs)],
       )
     )[0]!.id;
+  };
   const ask = (
     owner: string,
     documentId: string,
-    over: Partial<{ jurisdiction: string; ruleset: string | null }> = {},
+    over: Partial<{ jurisdiction: string; ruleset: string | null; asOf: string | null }> = {},
   ) =>
     findReusableAnalysis(query, {
       reuseDays: 365,
@@ -47,6 +53,7 @@ describe.runIf(enabled)("pre-flight: reuse and metrics", () => {
       jurisdiction: "QC",
       ruleset: null,
       expectedIssuer: null,
+      asOf: null,
       ...over,
     });
 
@@ -96,18 +103,46 @@ describe.runIf(enabled)("pre-flight: reuse and metrics", () => {
     const base = {
       ownerId: o,
       documentId: d,
-      studio: "compliance-check",
+      studio: "compliance-check" as const,
       jurisdiction: "QC",
       ruleset: null,
       expectedIssuer: null,
+      asOf: null,
       now: new Date(),
     };
     expect(await findReusableAnalysis(query, { ...base, reuseDays: 365 })).toBe(id);
     expect(await findReusableAnalysis(query, { ...base, reuseDays: 0 })).toBeNull();
     // The Studio version in force is the newest run's: keep it this one while the run under test ages.
     await run(await document(o, `w2-${o}`), "1.2.0", { jurisdiction: "FR" });
-    await query("UPDATE analyses SET created_at = now() - interval '40 days' WHERE id = $1", [id]);
+    // A run made for its own day 40 days ago carries that day as `asOf` (the day of its `created_at` in the law's time zone).
+    await query(
+      `UPDATE analyses
+          SET created_at = now() - interval '40 days',
+              inputs = jsonb_set(inputs, '{asOf}', to_jsonb(to_char((now() - interval '40 days') AT TIME ZONE $2, 'YYYY-MM-DD')))
+        WHERE id = $1`,
+      [id, LAW_TIME_ZONE],
+    );
     expect(await findReusableAnalysis(query, { ...base, reuseDays: 30 })).toBeNull();
     expect(await findReusableAnalysis(query, { ...base, reuseDays: 60 })).toBe(id);
+  });
+
+  it("the same date is reused", async () => {
+    const o = await tenant();
+    const d = await document(o, `sd-${o}`);
+    const first = await run(d, version(), { jurisdiction: "QC", asOf: "2026-03-01" });
+    expect(await ask(o, d, { asOf: "2026-03-01" })).toBe(first);
+  });
+  it("another date is never answered by an old run", async () => {
+    const o = await tenant();
+    const d = await document(o, `ad-${o}`);
+    await run(d, version(), { jurisdiction: "QC" }); // checked for today
+    expect(await ask(o, d, { asOf: "2026-03-01" })).toBeNull();
+    expect(await ask(o, d, { asOf: "2026-03-02" })).toBeNull();
+  });
+  it("a run at a chosen date never answers for today", async () => {
+    const o = await tenant();
+    const d = await document(o, `cd-${o}`);
+    await run(d, version(), { jurisdiction: "QC", asOf: "2026-03-01" });
+    expect(await ask(o, d)).toBeNull();
   });
 });
