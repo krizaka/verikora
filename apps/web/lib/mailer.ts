@@ -7,7 +7,7 @@ import { BRAND_ID, PRODUCT_NAME } from "@/lib/brand";
 import { currentProductName } from "@/lib/settings/display-name";
 
 import { pgIdempotency, pgSuppression } from "./mail/store";
-import { assertMayMail, settingTestAddresses } from "./mail/test-addresses";
+import { assertMayMail } from "./mail/test-addresses";
 
 /**
  * Verikora's e-mail (verikora#48): every message is a template of `@krizaka/email` in Verikora's brand (never hand-written HTML), sent
@@ -145,13 +145,12 @@ export interface MailerDeps {
 export const mailerFor =
   (e: MailConfig, deps: MailerDeps = {}): Mailer =>
   async (mail) => {
-    const live = e.APP_ENVIRONMENT === "prod";
-    if (!live) await assertMayMail(mail.to, deps.testAddresses ?? settingTestAddresses);
+    await assertMayMail(e.APP_ENVIRONMENT, mail.to, deps.testAddresses);
     const name = await currentProductName();
     const options = {
       to: mail.to,
       locale: mail.locale,
-      env: mailEnvOf(e, live ? name : `${name} test`),
+      env: mailEnvOf(e, e.APP_ENVIRONMENT === "prod" ? name : `${name} test`),
       idempotencyKey: intentionOf(mail),
       log: deps.log ?? consoleLog(),
       suppression: deps.suppression ?? pgSuppression,
