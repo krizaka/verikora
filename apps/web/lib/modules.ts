@@ -7,6 +7,7 @@ import type { ComposedModule } from "@krizaka/db";
 import { workspaceSchema } from "@krizaka/organize";
 import { paymentsSchema } from "@krizaka/payments";
 import { privacySchema } from "@krizaka/privacy";
+import { rateLimitSchema } from "@krizaka/rate-limit";
 import { pricesSchema, settingsSchema } from "@krizaka/settings";
 import { storageSchema } from "@krizaka/storage/provider-admin";
 import { webhooksSchema } from "@krizaka/webhooks";
@@ -29,7 +30,7 @@ export const ADOPTED: readonly ComposedModule[] = [
   { schema: workspaceSchema(WORKSPACE), context: { tables: {} } },
 ];
 
-/** The modules whose tables this product created through `emitMigration` (committed in its own sequence): `audit` (0037, verikora#259), `credits` (0050, verikora#261), `privacy` (0051, verikora#264), `payments` and `coupons` (0052, verikora#262), `storage` (0058, verikora#523: the admin's providers), `auth_signup_invitations` (0004, krizaka-internal#3230: the admin's invitations to a closed sign-up). */
+/** The modules whose tables this product created through `emitMigration` (committed in its own sequence): `audit` (0037, verikora#259), `credits` (0050, verikora#261), `privacy` (0051, verikora#264), `payments` and `coupons` (0052, verikora#262), `storage` (0058, verikora#523: the admin's providers), `auth_signup_invitations` (0004, krizaka-internal#3230: the admin's invitations to a closed sign-up), `rate_limit` (0013, krizaka-internal#7768: the windows of the action limits). */
 export const EMITTED: readonly ComposedModule[] = [
   { schema: auditSchema, context: { tables: { owner: "accounts" } } },
   { schema: creditsSchema, context: { tables: { owner: "accounts" } } },
@@ -38,6 +39,7 @@ export const EMITTED: readonly ComposedModule[] = [
   { schema: couponsSchema, context: { tables: { owner: "accounts" } } },
   { schema: storageSchema, context: { tables: {} } },
   { schema: signupInvitationsSchema, context: { tables: {} } },
+  { schema: rateLimitSchema, context: { tables: {} } },
 ];
 
 export const MODULES: readonly ComposedModule[] = [...ADOPTED, ...EMITTED];
