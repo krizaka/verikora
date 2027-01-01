@@ -27,7 +27,7 @@ describe("readCheckForm (verikora#202)", () => {
     const read = await readCheckForm(post(form));
     expect(read.files.map((f) => f.name)).toEqual(["bail A.pdf"]);
     expect(read.name).toBe("R-12");
-    expect(readBatchManifest(read.manifest).rows).toMatchObject([
+    expect(readBatchManifest(read.manifest, "QC").rows).toMatchObject([
       { line: 2, file: "bail A.pdf", reference: "R-12", errors: [] },
     ]);
   });
@@ -38,7 +38,7 @@ describe("readCheckForm (verikora#202)", () => {
     form.set("check", "authenticity");
     form.set("reference", 'A "1"\r\nB');
     const read = await readCheckForm(post(form));
-    const [row] = readBatchManifest(read.manifest).rows;
+    const [row] = readBatchManifest(read.manifest, "QC").rows;
     expect(row).toMatchObject({ file: 'bail, "Laurier"; 2.pdf', reference: 'A "1"\r\nB', errors: [] });
   });
 
@@ -65,7 +65,9 @@ describe("readCheckForm (verikora#202)", () => {
     const form = new FormData();
     form.set("file", pdf("a.pdf"));
     form.set("check", "magic");
-    expect(readBatchManifest((await readCheckForm(post(form))).manifest).rows[0]?.errors).toEqual(["UNKNOWN_CHECK"]);
+    expect(readBatchManifest((await readCheckForm(post(form))).manifest, "QC").rows[0]?.errors).toEqual([
+      "UNKNOWN_CHECK",
+    ]);
   });
 });
 

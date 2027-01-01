@@ -7,7 +7,7 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 
 import { ArrivalSignal } from "@/components/ArrivalSignal";
-import { StageNotice } from "@/components/StageNotice";
+import { deploymentStage, StageNotice } from "@/components/StageNotice";
 import { getDictionary, type Locale, LOCALES } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/site";
 
@@ -46,7 +46,7 @@ export default async function LocaleLayout({
       </head>
       <body className="min-h-screen bg-surface-0 text-fg antialiased selection:bg-accent selection:text-on-accent">
         <ThemeProvider>
-          <StageNotice locale={locale as Locale} />
+          <StageNotice locale={locale as Locale} stage={await deploymentStage()} />
           <PageTransition>{children}</PageTransition>
           <MotionObserver />
           <ArrivalSignal />

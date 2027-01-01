@@ -19,7 +19,7 @@ describe("displayNow", () => {
   it("never freezes production: the real instant, and the setting is a startup problem", () => {
     const prod = { APP_ENVIRONMENT: "prod", APP_VISUAL_NOW: FROZEN };
     expect(displayNow(REAL, "prod", FROZEN)).toBe(REAL);
-    expect(productionProblems(readEnv({ ...prod, NODE_ENV: "production" })).join()).toMatch(/APP_VISUAL_NOW/);
+    expect(productionProblems({ ...prod, NODE_ENV: "production" }).join()).toMatch(/APP_VISUAL_NOW/);
   });
 });
 

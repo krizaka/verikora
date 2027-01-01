@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { KrizakaQueryProvider } from "@krizaka/query";
-import { JURISDICTIONS } from "@verikora/core";
+import { type Jurisdiction, JURISDICTIONS } from "@verikora/core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -58,6 +58,24 @@ const failedUnder = (jurisdiction: string, ruleset?: string) => ({
   finishedAt: "2026-10-23T12:00:04.000Z",
 });
 
+/** The same lease checked to the end: its report is shown, and the form waits behind « check again ». */
+const checkedUnder = (jurisdiction: string) => ({
+  ...failedUnder(jurisdiction),
+  status: "succeeded",
+  blueprintVersion: "1.4.0",
+  error: null,
+  report: {
+    rulesetId: "fr-residential-lease",
+    rulesetVersion: "2026-06-20",
+    jurisdiction,
+    asOf: "2026-10-23",
+    summary: { byVerdict: { PASS: 1 }, blockingFailures: 0, rulesEvaluated: 1 },
+    findings: [
+      { ruleId: "FR-1", title: "Durée", severity: "INFO", verdict: "PASS", explanation: "ok", method: "DETERMINISTIC" },
+    ],
+  },
+});
+
 let root: Root | null = null;
 let host: HTMLElement;
 const sent: unknown[] = [];
@@ -78,7 +96,8 @@ beforeEach(() => {
       if (init?.method === "POST") {
         sent.push(JSON.parse(init.body ?? "{}"));
       }
-      return Response.json({ document: lease }, { status: 200 });
+      // The grants and requests are the sharing panel's, shown beside a finished report.
+      return Response.json({ document: lease, grants: [], requests: [] }, { status: 200 });
     }),
   );
 });
@@ -89,7 +108,11 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-const open = async (territory: string, extra: Partial<typeof lease> = {}) => {
+const open = async (
+  territory: string,
+  extra: Partial<typeof lease> = {},
+  jurisdictions: readonly Jurisdiction[] = JURISDICTIONS,
+) => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -104,7 +127,7 @@ const open = async (territory: string, extra: Partial<typeof lease> = {}) => {
             territory={territory}
             offer={{
               studios: ["compliance-check"],
-              jurisdictions: JURISDICTIONS,
+              jurisdictions,
               rulesets: ["qc-residential-lease", "qc-invoice"],
             }}
           />
@@ -174,5 +197,27 @@ describe("the law the new-check form starts on (krizaka-internal#8168)", () => {
     expect(law()).toBeNull();
     await run();
     expect(sent).toEqual([expect.objectContaining({ ruleset: expect.stringContaining("qc-invoice") })]);
+  });
+
+  it("another date keeps the law of the report", async () => {
+    await open("QC", { analyses: [checkedUnder("FR")] });
+    const again = [...host.querySelectorAll("button")].find((b) => b.textContent === fr.console.reportFace.recheck)!;
+    await act(async () => again.click());
+    expect(document.querySelector<HTMLSelectElement>('select[name="jurisdiction"]')?.value).toBe("FR");
+  });
+
+  it("a later check that failed and read no law leaves the report's own", async () => {
+    const authenticity = { ...failedUnder("QC"), id: "a2", studio: "document-authenticity", inputs: {} };
+    await open("QC", { analyses: [authenticity, checkedUnder("FR")] });
+    const again = [...host.querySelectorAll("button")].find((b) => b.textContent === fr.console.reportFace.recheck);
+    await act(async () => again?.click());
+    expect(document.querySelector<HTMLSelectElement>('select[name="jurisdiction"]')?.value).toBe("FR");
+  });
+
+  it("a law no longer offered is asked again", async () => {
+    await open("QC", { analyses: [failedUnder("FR")] }, ["QC", "BE-WAL"]);
+    expect(law().value).toBe("");
+    await run();
+    expect(sent).toEqual([]);
   });
 });

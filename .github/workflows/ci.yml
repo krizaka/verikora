@@ -37,9 +37,8 @@ jobs:
       container-dockerfile: deploy/docker/Dockerfile
       container-image: app:ci
       container-smoke: scripts/ci-container-smoke.sh # the photo stack (sharp, HEIC, Tesseract) runs inside the image, at 512 MB
-      # What App Platform passes as build arguments: indexing off (a dev build), a placeholder commit.
+      # What App Platform passes as build arguments: the commit alone (a placeholder here).
       container-build-args: |
-        APP_SEARCH_INDEXING=off
         APP_COMMIT_SHA=ci
       duplication: true # jscpd + dup-ratchet.json: duplicated lines may only go down
       package-manager: pnpm

@@ -17,7 +17,11 @@
     "unsupportedType": "Verikora reads PDFs and text files."
   },
   "check": {
-    "compliance": "Compliance with Québec law",
+    "complianceUnder": {
+      "QC": "Compliance with Québec law",
+      "FR": "Compliance with French law",
+      "BE-WAL": "Compliance with Walloon law"
+    },
     "authenticity": "File authenticity",
     "start": "Start the check",
     "run": "Sovkora check {runId}"

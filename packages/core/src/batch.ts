@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { startAnalysis, type StartAnalysis } from "./index";
+import { type Jurisdiction, startAnalysis, type StartAnalysis } from "./index";
 import { DOCUMENT_KINDS } from "./vocabulary";
 
 /**
@@ -50,6 +50,7 @@ export const BATCH_ROW_ERROR = {
   missingFile: "MISSING_FILE",
   unknownCheck: "UNKNOWN_CHECK",
   invalidOptions: "INVALID_OPTIONS",
+  lawNotNamed: "LAW_NOT_NAMED",
   unknownDocumentType: "UNKNOWN_DOCUMENT_TYPE",
   duplicateRow: "DUPLICATE_ROW",
   fileNotSent: "FILE_NOT_SENT",
@@ -152,13 +153,17 @@ const cell = (s: string | undefined) => (s ?? "").trim() || null;
 
 type CellReader = (c: BatchColumn) => string | null;
 
+/** The law of a row: the one it names, Québec's for a named ruleset (they are all Québec's), else the account's; null when none says it. */
+const lawOf = (get: CellReader, own: Jurisdiction | null): string | null =>
+  get("jurisdiction")?.toUpperCase() ?? (get("ruleset") ? "QC" : own);
+
 /** The request a row asks for, once its check is known: the same options a single check sends. */
-function requestOf(studio: string, get: CellReader): StartAnalysis | null {
+function requestOf(studio: string, get: CellReader, law: string | null): StartAnalysis | null {
   const parsed = startAnalysis.safeParse(
     studio === BATCH_CHECKS.compliance
       ? {
           studio,
-          jurisdiction: (get("jurisdiction") ?? "QC").toUpperCase(),
+          jurisdiction: law,
           ...(get("ruleset") ? { ruleset: get("ruleset") } : {}),
         }
       : { studio, ...(get("expectedIssuer") ? { expectedIssuer: get("expectedIssuer") } : {}) },
@@ -172,6 +177,7 @@ function readBatchRow(
   columns: (BatchColumn | null)[],
   n: number,
   seen: Map<string, number>,
+  own: Jurisdiction | null,
 ): BatchRow {
   const get: CellReader = (c) => cell(fields[columns.indexOf(c)]);
   const errors: BatchRowError[] = [];
@@ -181,8 +187,9 @@ function readBatchRow(
   let request: StartAnalysis | null = null;
   if (!studio) errors.push(BATCH_ROW_ERROR.unknownCheck);
   else {
-    request = requestOf(studio, get);
-    if (!request) errors.push(BATCH_ROW_ERROR.invalidOptions);
+    const law = lawOf(get, own);
+    request = requestOf(studio, get, law);
+    if (!request) errors.push(law ? BATCH_ROW_ERROR.invalidOptions : BATCH_ROW_ERROR.lawNotNamed);
   }
   const kind = get("documentType")?.toLowerCase() ?? null;
   const unknownKind = !!kind && !(DOCUMENT_KINDS as readonly string[]).includes(kind);
@@ -203,8 +210,11 @@ function readBatchRow(
   };
 }
 
-/** The manifest from the CSV's text: its header read by name, every row checked against the single-check rules. */
-export function readBatchManifest(text: string): BatchManifest {
+/**
+ * The manifest from the CSV's text: its header read by name, every row checked against the single-check rules. A compliance row that
+ * names no law takes `own`, the account's; with none (`null`) it is refused, never read under a guessed law.
+ */
+export function readBatchManifest(text: string, own: Jurisdiction | null): BatchManifest {
   const [header = [], ...body] = parseCsv(text);
   const columns = header.map((h) => COLUMN_OF.get(norm(h)) ?? null);
   const unknownColumns = header
@@ -213,7 +223,7 @@ export function readBatchManifest(text: string): BatchManifest {
     .filter(Boolean);
   const missingColumns = REQUIRED.filter((c) => !columns.includes(c));
   const seen = new Map<string, number>();
-  const rows = body.map((fields, n) => readBatchRow(fields, columns, n, seen));
+  const rows = body.map((fields, n) => readBatchRow(fields, columns, n, seen, own));
   return { rows, missingColumns, unknownColumns };
 }
 
