@@ -33,6 +33,16 @@ describe.runIf(enabled)("the action limits in the database", () => {
     });
   });
 
+  it("a stored window never shows who it counts, and a very long address is counted too", async () => {
+    const counter = `named-${randomUUID()}`;
+    const address = `${"a".repeat(310)}@example.test`;
+    const attempt = () => limitWith(counter, request, address, 10, 1, WINDOW_SECONDS);
+    await attempt();
+    await expect(attempt()).rejects.toMatchObject({ status: 429 });
+    const keys = await query<{ key: string }>("SELECT key FROM rate_limit.bucket WHERE key LIKE $1", [`${counter}:%`]);
+    expect(keys.some(({ key }) => key.includes("example.test"))).toBe(false);
+  });
+
   it("the sweep deletes the ended windows and keeps the open ones", async () => {
     const [ended, open] = [`ended-${randomUUID()}`, `open-${randomUUID()}`];
     await hit(limitWith, ended);

@@ -8,6 +8,7 @@ import {
 } from "@krizaka/rate-limit";
 import { limitsFromSettings } from "@krizaka/rate-limit/settings";
 
+import { limitSubject } from "../app/limit-subject";
 import { systemClock } from "../app/system-clock";
 import { clientAddress } from "./client-address";
 import { query } from "./db";
@@ -61,7 +62,7 @@ function refusal(error: unknown): unknown {
 
 async function enforce(limiter: Limiter, counter: string, req: { headers: Headers }, subject: string | null) {
   try {
-    await limiter.enforce(counter, { ip: clientAddress(req.headers), subject });
+    await limiter.enforce(counter, { ip: clientAddress(req.headers), subject: subject && limitSubject(subject) });
   } catch (error) {
     throw refusal(error);
   }
