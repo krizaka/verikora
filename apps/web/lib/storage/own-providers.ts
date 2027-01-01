@@ -1,6 +1,13 @@
 import { createHash } from "node:crypto";
 
-import { describeStore, type LocalKeys, openEnvelope, sealEnvelope, StorageError } from "@krizaka/storage";
+import {
+  describeStore,
+  type LocalKeys,
+  type ObjectStore,
+  openEnvelope,
+  sealEnvelope,
+  StorageError,
+} from "@krizaka/storage";
 import type { Actor, ProviderService, ProviderStore } from "@krizaka/storage/provider-admin";
 import type { QueryResultRow } from "pg";
 
@@ -75,12 +82,19 @@ async function verifiedDefault(
   actor: Actor,
   id: string,
   scope: ReturnType<typeof userScope>,
+  accept: () => Promise<void> = async () => undefined,
 ): Promise<string> {
   const tested = await own.service.test(actor, id);
   const outcome: string = tested.status;
   if (outcome !== "verified") {
     await own.service.disable(actor, id).catch(() => undefined);
     throw refuse(422, "CONNECTION_FAILED", "The connection test failed", { steps: tested.lastTest?.steps ?? [] });
+  }
+  try {
+    await accept();
+  } catch (error) {
+    await own.service.disable(actor, id).catch(() => undefined);
+    throw error;
   }
   await own.service.setDefault(actor, id, scope, DATA_KIND.documents);
   return id;
@@ -237,6 +251,16 @@ export async function cloudBucketStore(
   return documentStoreOver(objects, cloudDescriptor(connector), MAX_SIGNED_URL_SECONDS);
 }
 
+/** True when the store has at least one of these files. */
+async function holdsOneOf(objects: ObjectStore, keys: readonly string[]): Promise<boolean> {
+  for (const key of keys) {
+    if (await objects.head(key)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export interface CloudGrant {
   connector: string;
   clientId: string;
@@ -244,12 +268,17 @@ export interface CloudGrant {
   refreshToken: string;
 }
 
-/** Registers a connected cloud in the registry's user scope: created (the grant sealed), tested by the registry (a probe object written, read, deleted), made the default of their documents. A red test leaves nothing in use. */
+/**
+ * Registers a connected cloud in the registry's user scope: created (the grant sealed), tested by the registry (a probe object written, read, deleted), made the default of their documents. A red test
+ * leaves nothing in use. `holding` are keys of documents already in their cloud: an account that has none of them is another one, where a
+ * deletion would answer « deleted » for a file that stays in the first, so it is refused (krizaka-internal#8153).
+ */
 export async function registerCloud(
   own: Pick<OwnProviders, "service">,
   actor: Actor,
   owner: string,
   grant: CloudGrant,
+  holding: readonly string[] = [],
 ): Promise<string> {
   const scope = userScope(owner);
   const created = await own.service.create(actor, {
@@ -262,7 +291,11 @@ export async function registerCloud(
       ...(grant.clientSecret ? { clientSecret: grant.clientSecret } : {}),
     },
   });
-  return verifiedDefault(own, actor, created.id, scope);
+  return verifiedDefault(own, actor, created.id, scope, async () => {
+    if (holding.length > 0 && !(await holdsOneOf(await own.service.open(created.id), holding))) {
+      throw refuse(409, "STORAGE_IN_USE", "Your documents are kept in another account of this cloud");
+    }
+  });
 }
 
 /** The grant of a connected cloud, opened to be revoked at the provider (never sent to a browser). Null when none is stored. */

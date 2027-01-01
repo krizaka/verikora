@@ -179,7 +179,7 @@ export const receiptView = (result: ReceiptVerification): DeletionReceiptView =>
 export type Query = <T extends QueryResultRow>(text: string, values?: unknown[]) => Promise<T[]>;
 
 /** What a row holds, read BEFORE it is emptied: the columns every deletion path selects (the file's hash, the text's hash, where it lives). */
-export const HELD_COLUMNS = `id, owner_id, screening_id, storage, object_key, sha256,
+export const HELD_COLUMNS = `id, owner_id, screening_id, storage, object_key, sha256, source_sha256,
   (object_key IS NOT NULL OR octet_length(content) > 0) AS has_file,
   (text <> '') AS has_text,
   encode(sha256(convert_to(text, 'UTF8')), 'hex') AS text_sha256`;
@@ -191,6 +191,8 @@ export interface HeldRow {
   storage: string;
   object_key: string | null;
   sha256: string;
+  /** Set when the reading replaced the file received by a richer one: with `sha256`, it says which file the row names. */
+  source_sha256: string | null;
   has_file: boolean;
   has_text: boolean;
   text_sha256: string;
