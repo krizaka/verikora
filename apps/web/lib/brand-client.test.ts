@@ -16,14 +16,20 @@ const EXTENSIONS = ["", ".ts", ".tsx", ".mjs", "/index.ts", "/index.tsx"];
 const filesOf = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) return filesOf(path);
+    if (statSync(path).isDirectory()) {
+      return filesOf(path);
+    }
     return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
   });
 
 const isTypeOnly = (node: ts.ImportDeclaration | ts.ExportDeclaration): boolean => {
-  if (ts.isExportDeclaration(node)) return node.isTypeOnly;
+  if (ts.isExportDeclaration(node)) {
+    return node.isTypeOnly;
+  }
   const clause = node.importClause;
-  if (!clause) return false;
+  if (!clause) {
+    return false;
+  }
   const names = clause.namedBindings;
   const onlyTypes = !!names && ts.isNamedImports(names) && names.elements.every((e) => e.isTypeOnly);
   return clause.isTypeOnly || (!clause.name && onlyTypes);
@@ -33,7 +39,9 @@ const known = new Map<string, string[]>();
 /** What a file imports at run time: its static imports and re-exports, and its `import("…")`. */
 const importsOf = (path: string): string[] => {
   const before = known.get(path);
-  if (before) return before;
+  if (before) {
+    return before;
+  }
   const source = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
   const found: string[] = [];
   const visit = (node: ts.Node): void => {
@@ -43,7 +51,9 @@ const importsOf = (path: string): string[] => {
     }
     if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
       const [target] = node.arguments;
-      if (target && ts.isStringLiteral(target)) found.push(target.text);
+      if (target && ts.isStringLiteral(target)) {
+        found.push(target.text);
+      }
     }
     ts.forEachChild(node, visit);
   };
@@ -56,9 +66,13 @@ const FAMILY = /^(@krizaka\/[\w-]+)(\/.+)?$/;
 /** The file of one of our packages a specifier names, by the package's own `exports`: a package may bring the record too. */
 const packageFile = (specifier: string): string | null => {
   const [, name, entry = ""] = FAMILY.exec(specifier) ?? [];
-  if (!name) return null;
+  if (!name) {
+    return null;
+  }
   const folder = join(ROOT, "node_modules", name);
-  if (!existsSync(folder)) return null;
+  if (!existsSync(folder)) {
+    return null;
+  }
   const { exports } = JSON.parse(readFileSync(join(folder, "package.json"), "utf8")) as {
     exports?: Record<string, { import?: string } | string>;
   };
@@ -68,7 +82,9 @@ const packageFile = (specifier: string): string | null => {
 };
 
 const fileOf = (from: string, specifier: string): string | null => {
-  if (FAMILY.test(specifier)) return packageFile(specifier);
+  if (FAMILY.test(specifier)) {
+    return packageFile(specifier);
+  }
   const base = specifier.startsWith("@/")
     ? join(ROOT, specifier.slice(2))
     : specifier.startsWith(".")
@@ -89,9 +105,13 @@ function wayToRecord(start: string): string[] | null {
   for (let chain = queue.shift(); chain; chain = queue.shift()) {
     const file = chain.at(-1)!;
     for (const specifier of importsOf(file)) {
-      if (specifier === RECORD || specifier.startsWith(`${RECORD}/`)) return [...chain, specifier];
+      if (specifier === RECORD || specifier.startsWith(`${RECORD}/`)) {
+        return [...chain, specifier];
+      }
       const next = fileOf(file, specifier);
-      if (!next || seen.has(next) || !/\.(?:tsx?|m?js)$/.test(next) || staysOnServer(next)) continue;
+      if (!next || seen.has(next) || !/\.(?:tsx?|m?js)$/.test(next) || staysOnServer(next)) {
+        continue;
+      }
       seen.add(next);
       queue.push([...chain, next]);
     }

@@ -40,8 +40,16 @@ export function checkRoutes(dir) {
     .filter((r) => !NOT_ROUTES.has(r));
   const problems = [];
   const held = [PUBLIC_ROOT_ROUTE, ...PUBLIC_ROUTES];
-  for (const route of found) if (!held.includes(route)) problems.push(`route outside the public list: ${route}`);
-  for (const route of held) if (!found.includes(route)) problems.push(`missing public route: ${route}`);
+  for (const route of found) {
+    if (!held.includes(route)) {
+      problems.push(`route outside the public list: ${route}`);
+    }
+  }
+  for (const route of held) {
+    if (!found.includes(route)) {
+      problems.push(`missing public route: ${route}`);
+    }
+  }
   return problems;
 }
 
@@ -50,7 +58,9 @@ export function checkSharedFiles(dir) {
   const problems = Object.keys(PUBLIC_ROOT_FILES)
     .filter((f) => !existsSync(join(dir, f)) || statSync(join(dir, f)).size === 0)
     .map((f) => `missing or empty file of the export: ${f}`);
-  if (!existsSync(join(dir, "sitemap.xml"))) return problems;
+  if (!existsSync(join(dir, "sitemap.xml"))) {
+    return problems;
+  }
   const sitemap = readFileSync(join(dir, "sitemap.xml"), "utf8");
   const unlisted = PUBLIC_ROUTES.filter((route) => !sitemap.includes(`<loc>${PUBLIC_ORIGIN}${route}/</loc>`));
   return [...problems, ...unlisted.map((route) => `sitemap.xml does not list ${route}`)];
@@ -128,10 +138,15 @@ export function checkVideoLanguages(dir) {
   for (const file of files(dir).filter((f) => f.endsWith(".html"))) {
     const rel = relative(dir, file).replaceAll("\\", "/");
     const language = LANGUAGES.find((l) => rel.startsWith(`${l}/`) || rel === `${l}.html`);
-    if (!language) continue;
+    if (!language) {
+      continue;
+    }
     const stems = new Set([...readFileSync(file, "utf8").matchAll(VIDEO_SRC)].map((m) => m[1]));
-    for (const stem of stems)
-      if (!stem.endsWith(`-${language}`)) problems.push(`video not in the page language in ${rel}: ${stem}`);
+    for (const stem of stems) {
+      if (!stem.endsWith(`-${language}`)) {
+        problems.push(`video not in the page language in ${rel}: ${stem}`);
+      }
+    }
   }
   return problems;
 }
@@ -140,7 +155,9 @@ export function checkVideoLanguages(dir) {
 export function exportDirOf(arg, appDir) {
   const dir = resolve(appDir, arg ?? PUBLIC_OUT_DIR);
   const rel = relative(appDir, dir);
-  if (rel.startsWith("..") || isAbsolute(rel)) throw new Error(`export folder outside the app: ${arg}`);
+  if (rel.startsWith("..") || isAbsolute(rel)) {
+    throw new Error(`export folder outside the app: ${arg}`);
+  }
   return dir;
 }
 
@@ -153,9 +170,13 @@ export const GUARD_BIN = resolve(
 /** The argv of `krizaka-export-guard` for Verikora: its status and retired code names come from @krizaka/org (the bin cannot import that ESM-only package itself). */
 export function guardArgs(dir, orgModule) {
   // The folder is a path inside the app, never an option: only path characters, and `./` in front so a name never reads as a flag.
-  if (!/^[\w.][\w.-]*(?:\/[\w.-]+)*$/.test(dir)) throw new Error(`export folder is not a plain relative path: ${dir}`);
+  if (!/^[\w.][\w.-]*(?:\/[\w.-]+)*$/.test(dir)) {
+    throw new Error(`export folder is not a plain relative path: ${dir}`);
+  }
   const status = orgModule.org.products.find((p) => p.id === "verikora")?.status;
-  if (!status) throw new Error("verikora has no status in @krizaka/org");
+  if (!status) {
+    throw new Error("verikora has no status in @krizaka/org");
+  }
   const codeNames = Object.keys(orgModule.CODE_NAMES).flatMap((name) => ["--code-name", name]);
   return [`./${dir}`, "--product", "verikora", "--status", status, ...codeNames];
 }
