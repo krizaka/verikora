@@ -719,6 +719,25 @@ function storeForBytes(policy: StoragePolicy | undefined, where: StorageKind): D
   return target;
 }
 
+/** What a new drop holds and how it is named by its hash. Deferred (the upload route): its text is still to read, an isolated worker reads it after the answer (verikora#21). */
+async function readDrop(
+  drop: { mimeType: AcceptedType; bytes: Uint8Array; sha256: string; pages: number | null },
+  deferred: boolean,
+  textOf?: TextReader,
+) {
+  const { mimeType, bytes, sha256, pages } = drop;
+  const received = { content: bytes, sha256, sourceSha256: null };
+  if (deferred) return { ...received, read: { text: "", pages }, source: null };
+  const { read, source, file } = await readNewDocument(mimeType, bytes, pages, textOf);
+  if (!file) return { ...received, read, source };
+  // The file kept is the one received, unless the reader made a richer one of it (photos: with their words as an invisible text layer).
+  return { content: file, sha256: createHash("sha256").update(file).digest("hex"), sourceSha256: sha256, read, source };
+}
+
+/** The stores a former copy may be in: the policy's own, or the one store of a call without a policy. */
+const storesOf = (policy: StoragePolicy | undefined, target: DocumentFileStore) =>
+  policy ? (policy.storeOf ?? noStore) : async () => target;
+
 export async function storeDocument(
   ownerId: string,
   file: { name: string; type: string; size: number },
@@ -752,23 +771,14 @@ export async function storeDocument(
   }
   const filename = safeFilename(file.name);
   const deadline = where === "none" && policy ? purgeDeadline(policy.now, policy.purgeAfterHours) : null;
-  // Deferred (the upload route): the row is saved at once with its text still to read — an isolated worker reads it after the answer (verikora#21).
   const deferred = options.defer === true;
-  const {
-    read,
-    source,
-    file: kept,
-  } = deferred
-    ? { read: { text: "", pages }, source: null, file: undefined }
-    : await readNewDocument(mimeType, bytes, pages, textOf);
-  // The file kept is the one received, unless the reader made a richer one of it (photos: with their words as an invisible text layer).
-  const content = kept ?? bytes;
+  const { read, source, content, ...hashes } = await readDrop({ mimeType, bytes, sha256, pages }, deferred, textOf);
   const kind = chooseKind(requested, deferred, read);
   // The row first, with the key its bytes will have, then the bytes: no object is ever unowned (ADR-0012). They stay until the check has run, or the person's choice ends.
   const id = existing?.id ?? randomUUID();
   const key = objectKey(policy?.tenant ?? DEV_TENANT, ownerId, id, mimeType);
   if (existing) {
-    await removeFormerCopy(ownerId, id, policy ? (policy.storeOf ?? noStore) : async () => target);
+    await removeFormerCopy(ownerId, id, storesOf(policy, target));
   }
   const row = await saveDocumentRow({
     ownerId,
@@ -779,8 +789,7 @@ export async function storeDocument(
       mimeType,
       kind,
       kindNamed: namesKind(requested),
-      sha256: kept ? createHash("sha256").update(kept).digest("hex") : sha256,
-      sourceSha256: kept ? sha256 : null,
+      ...hashes,
       pages: read.pages,
       sizeBytes: content.length,
     },
