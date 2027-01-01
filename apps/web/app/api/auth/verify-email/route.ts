@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { z } from "zod";
 
+import { assertAccess, DOOR } from "@/lib/access/access";
 import { audit } from "@/lib/audit";
 import { clientAddress } from "@/lib/client-address";
 import { redeemCreditCode } from "@/lib/coupons/pilot";
@@ -16,6 +17,7 @@ const body = openAccountBody.extend({ token: z.string().refine(isVerifyToken) })
 /** The page of a sign-up's link: the password and the acceptance open the account (a POST: a mail scanner opening the link spends nothing). Then the person signs in. */
 export function POST(req: Request) {
   return handle(async () => {
+    assertAccess(DOOR.emailVerification);
     await assertOpen({ role: "USER" });
     await limit("verifyEmail", req, null);
     const input = await readJson(req, body);

@@ -45,12 +45,9 @@ const NOT_DECLARED: Record<string, string> = {
   APP_SETTINGS_ENCRYPTION_KEY:
     "optional: without it a workspace's own S3 credentials cannot be stored; the vault key is the way (ADR-005)",
   ABUSE_TRUSTED_PROXY_HOPS: "has a default (1), right for App Platform",
-  MAIL_PROVIDER: "mail is off on dev: sign-up stays closed; declared the day it is turned on",
-  MAIL_API_KEY: "mail is off on dev; see MAIL_PROVIDER",
-  MAIL_DOMAIN: "mail is off on dev; see MAIL_PROVIDER",
-  MAIL_API_URL: "has a default (Mailgun US); only with MAIL_PROVIDER",
-  MAIL_FROM: "mail is off on dev; see MAIL_PROVIDER",
-  MAIL_WEBHOOK_SIGNING_KEY: "optional: unset = the webhook route answers 404; mail is off on dev",
+  MAIL_API_URL: "has a default (Mailgun US), the region of the mail domain",
+  MAIL_FROM: "optional: the sender is the product's name an administrator sets, at MAIL_DOMAIN (lib/mailer.ts)",
+  MAIL_WEBHOOK_SIGNING_KEY: "optional: unset = the webhook route answers 404; bounces are read at the provider",
   MEDIA_CLOUD_DROPBOX_CLIENT_ID: "optional: a cloud without its client id is not offered (verikora#530)",
   MEDIA_CLOUD_DROPBOX_CLIENT_SECRET: "optional: see MEDIA_CLOUD_DROPBOX_CLIENT_ID",
   MEDIA_CLOUD_GOOGLE_CLIENT_ID: "optional: a cloud without its client id is not offered (verikora#530)",
@@ -60,6 +57,11 @@ const NOT_DECLARED: Record<string, string> = {
   MEDIA_DOCUMENTS_PREFIX: "has a default (verikora): the object-key prefix",
   MEDIA_DOCUMENTS_ENCRYPTION_KEY:
     "optional: bootstrap of an already-used provider only; the vault key seals what is stored now",
+  BACKUP_S3_ENDPOINT: "optional: the destination of the nightly backup job, which comes with production; dev has none",
+  BACKUP_S3_REGION: "optional: see BACKUP_S3_ENDPOINT",
+  BACKUP_S3_BUCKET: "optional: see BACKUP_S3_ENDPOINT",
+  BACKUP_S3_ACCESS_KEY_ID: "optional: see BACKUP_S3_ENDPOINT",
+  BACKUP_S3_SECRET_ACCESS_KEY: "optional: see BACKUP_S3_ENDPOINT",
   MEDIA_S3_ENDPOINT: "optional: bootstrap of an S3 provider only; dev uses bunny",
   MEDIA_S3_REGION: "optional: see MEDIA_S3_ENDPOINT",
   MEDIA_S3_BUCKET: "optional: see MEDIA_S3_ENDPOINT",
@@ -99,6 +101,12 @@ describe("the dev app spec declares every variable the app reads (krizaka-intern
         expect(value, `${key} is a SECRET: its value is the placeholder`).toBe(`__${key}__`);
       }
     }
+  });
+
+  it("dev sends its mails from the one domain of the mail plan, and its key is never in the file", () => {
+    expect(specKeys.get("MAIL_PROVIDER")?.value).toBe("mailgun");
+    expect(specKeys.get("MAIL_DOMAIN")?.value).toBe("mg.krizaka.com");
+    expect(specKeys.get("MAIL_API_KEY")).toEqual({ secret: true, value: "__MAIL_API_KEY__" });
   });
 
   it("declares the vault key as a SECRET", () => {

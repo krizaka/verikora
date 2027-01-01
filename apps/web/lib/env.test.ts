@@ -36,10 +36,8 @@ describe("env", () => {
     });
   });
 
-  it("closes sign-up unless AUTH_SIGNUP_ENABLED is exactly true", () => {
-    expect(readEnv({}).AUTH_SIGNUP_ENABLED).toBe(false);
-    expect(readEnv({ AUTH_SIGNUP_ENABLED: "yes" }).AUTH_SIGNUP_ENABLED).toBe(false);
-    expect(readEnv({ AUTH_SIGNUP_ENABLED: "TRUE" }).AUTH_SIGNUP_ENABLED).toBe(true);
+  it("has no switch of its own for sign-up: APP_ACCESS, then the setting (krizaka-internal#8043)", () => {
+    expect(Object.keys(envSchema.shape)).not.toContain("AUTH_SIGNUP_ENABLED");
   });
 
   it("runs the analyses on Sovkora only", () => {

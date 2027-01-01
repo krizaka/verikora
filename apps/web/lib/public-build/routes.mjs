@@ -1,19 +1,11 @@
 import { join } from "node:path";
 
+import { PUBLIC_PAGES } from "../public-routes.mjs";
+
 /**
- * The public export of Verikora (krizaka-internal#4148): the pages a visitor may read on www.verikora.com while the product has no
- * accounts there. One list, read by the build script (which stages exactly these page files), the export check and its test.
- * A page is added here AND reviewed for server parts: nothing else is ever exported.
+ * The public export of Verikora (krizaka-internal#4148): how the build script stages and writes the public pages (the list is
+ * `lib/public-routes.mjs`): nothing else is ever exported.
  */
-export const PUBLIC_LOCALES = ["fr", "en"];
-
-/** The page folders under `app/[locale]/` that are exported ("" is the home). */
-export const PUBLIC_PAGES = ["", "docs", "contact", "privacy"];
-
-/** The routes the export holds, as the check reads them in the output folder (`/fr`, `/fr/docs`, …). */
-export const PUBLIC_ROUTES = PUBLIC_LOCALES.flatMap((locale) =>
-  PUBLIC_PAGES.map((page) => (page ? `/${locale}/${page}` : `/${locale}`)),
-);
 
 /** Files of `app/` the staged project needs besides the page files (styles, icons): never a route of their own. */
 export const PUBLIC_APP_ASSETS = ["globals.css", "icon.svg", "apple-icon.png"];

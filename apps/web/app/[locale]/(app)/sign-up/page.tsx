@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import { OpenAccountForm, type SignUpInvitation } from "@/components/console/OpenAccountForm";
 import { SignUpForm } from "@/components/console/SignUpForm";
 import { pageSession } from "@/lib/access";
+import { productClosed } from "@/lib/access/access";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { query } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -25,9 +26,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t.console.signUp.title, robots: { index: false, follow: false } };
 }
 
-/** The invitation of `?invite=`, read on the server (rate-limited per address): the token and its address, or `"invalid"` for a link that opens nothing. */
+/** The invitation of `?invite=`, read on the server (rate-limited per address): the token and its address, or `"invalid"` for a link that opens nothing. Not read at all while the product is closed. */
 async function invitationOf(token: string | undefined): Promise<SignUpInvitation | "invalid" | null> {
-  if (token === undefined) {
+  if (token === undefined || productClosed()) {
     return null;
   }
   try {

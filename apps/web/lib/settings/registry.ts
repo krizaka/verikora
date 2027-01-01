@@ -70,6 +70,8 @@ export const SETTINGS = {
   "payments.enabled": flag(GROUP.general, true, WORKSPACE),
   "payments.display": choice(GROUP.general, [PAYMENT_DISPLAY.test, PAYMENT_DISPLAY.live], PAYMENT_DISPLAY.test),
   "audit.freeFirst": flag(GROUP.general, true, WORKSPACE),
+  // Who a deployment that is not production may mail (ADR-033, decision 8), separated by commas; production ignores it. Our two internal test addresses by default.
+  "mail.testAddresses": text(GROUP.general, "test@krizaka.com, bonjour@krizaka.com", { max: 500, empty: true }),
   // The promo code the pricing page announces (a coupon the administrator created at /config/coupons; empty = no announcement). The offer itself (percent, months, plans, dates) is the coupon's.
   "pricing.announcedCode": text(GROUP.general, "", { max: 40, empty: true }),
   // The TAL's published rent-adjustment percentage of the year (verikora#554), as DATA the administrator edits: Section G's check compares a lease with it.

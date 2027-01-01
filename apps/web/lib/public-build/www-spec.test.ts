@@ -9,7 +9,8 @@ import { z } from "zod";
 
 import { PublicHome } from "@/components/home/PublicHome";
 
-import { PUBLIC_OUT_DIR, PUBLIC_ROOT_LOCALE, PUBLIC_ROUTES, rootPageFromHome } from "./routes.mjs";
+import { PUBLIC_ROUTES } from "../public-routes.mjs";
+import { PUBLIC_OUT_DIR, PUBLIC_ROOT_LOCALE, rootPageFromHome } from "./routes.mjs";
 
 /**
  * The App Platform spec of www.verikora.com (krizaka-internal#4624) is held to the export it serves: it builds this repository's

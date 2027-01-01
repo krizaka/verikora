@@ -93,7 +93,7 @@
       "outsideQuebec": true,
       "outsideCanada": null,
       "env": ["MAIL_PROVIDER", "MAIL_API_KEY", "MAIL_DOMAIN", "MAIL_API_URL", "MAIL_FROM", "MAIL_WEBHOOK_SIGNING_KEY"],
-      "hosts": ["api.mailgun.net"],
+      "hosts": ["api.mailgun.net", "mg.krizaka.com"],
       "retention": null,
       "agreement": null
     },

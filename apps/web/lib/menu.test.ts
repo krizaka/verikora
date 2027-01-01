@@ -12,7 +12,7 @@ import config from "../next.config.mjs";
 import { downloadPageOpen } from "./downloads";
 import { isListed } from "./listed";
 import { HOME_ANCHORS, MENU, menuHref, signInPath } from "./nav";
-import { PUBLIC_ROUTES } from "./public-build/routes.mjs";
+import { PUBLIC_ROUTES } from "./public-routes.mjs";
 import { ALIAS_RULES, OLD_AUDIENCE_SLUGS, PARKED_PAGES, redirectRules } from "./removed-urls.mjs";
 import { pagePath, PAGES } from "./site";
 

@@ -901,6 +901,7 @@
       "RESET_INVALID": "Ce lien est invalide ou a expiré. Demandez-en un nouveau.",
       "VERIFY_INVALID": "Ce lien est invalide ou a expiré. Inscrivez-vous de nouveau pour en recevoir un autre.",
       "MAIL_OFF": "L'envoi de courriels n'est pas encore disponible.",
+      "MAIL_TEST_ONLY": "Ce site de test n'écrit qu'aux adresses de test. Un administrateur peut ajouter la vôtre.",
       "CANCEL_SUBSCRIPTION_FIRST": "Annulez d'abord votre abonnement dans le portail de facturation.",
       "EMAIL_MISMATCH": "L'adresse tapée n'est pas celle du compte.",
       "ENDPOINT_INVALID": "Cette adresse n'est pas valable : il faut une adresse https qui répond.",
@@ -1992,6 +1993,12 @@
               "label": "Taux du TAL : inscrit le",
               "hint": "Le jour de l'inscription (AAAA-MM-JJ)."
             }
+          }
+        },
+        "mail": {
+          "testAddresses": {
+            "label": "Adresses de test des courriels",
+            "hint": "Les seules adresses à qui un site qui n'est pas la production peut écrire, séparées par des virgules. La production n'en tient pas compte."
           }
         },
         "pricing": {

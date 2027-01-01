@@ -4,6 +4,8 @@
 # PostgreSQL is the workflow's `postgres` service. Dev data only: the seed refuses anything but APP_ENVIRONMENT=dev.
 set -euo pipefail
 export APP_ENVIRONMENT=dev
+# Who may come in: absent, every door is shut (apps/web/lib/access/access.ts).
+export APP_ACCESS=open
 export APP_SEARCH_INDEXING=off
 # The installation's tenant id: the app refuses to start without it (krizaka-internal#3638); a CI-only tenant, never a real one.
 export MEDIA_DOCUMENTS_TENANT=verikora-ci

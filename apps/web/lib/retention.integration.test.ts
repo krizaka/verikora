@@ -378,6 +378,30 @@ describe.runIf(enabled)("a failed check, and the same file dropped again (krizak
     expect(other.reused).toBe(false);
   });
 
+  it("a check asked at another date runs at that date, and the same date asked again costs nothing (krizaka-internal#8534)", async () => {
+    const { id: owner } = await account();
+    const { summary } = await drop(owner, "dated", { keep: true });
+    await end(owner, summary.id, "SUCCEEDED");
+    const ask = () =>
+      startCheck(
+        { id: owner, perspective: null },
+        summary.id,
+        { ...COMPLIANCE, asOf: "2026-03-01" },
+        new Date(),
+        "dev",
+      );
+    const { analysis, reused } = await ask();
+    expect(reused).toBe(false);
+    expect(await query("SELECT inputs->>'asOf' AS as_of FROM analyses WHERE id = $1", [analysis.id])).toEqual([
+      { as_of: "2026-03-01" },
+    ]);
+    runs.set(analysis.runId!, "SUCCEEDED");
+    await getAnalysis(owner, summary.id, analysis.id);
+    const spent = await entitlementOf(query, owner, new Date());
+    expect(await ask()).toMatchObject({ reused: true, analysis: { id: analysis.id } });
+    expect(await entitlementOf(query, owner, new Date())).toEqual(spent);
+  });
+
   it("a report shared with someone stays theirs once its file is dropped again", async () => {
     const owner = await account();
     const guest = await account();

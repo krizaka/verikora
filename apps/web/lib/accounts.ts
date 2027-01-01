@@ -6,8 +6,8 @@ import { query } from "./db";
 import { refuse } from "./http";
 
 /**
- * Accounts are provisioned by an operator (scripts/qa-accounts.mjs): nobody signs up while AUTH_SIGNUP_ENABLED is not
- * `true`. A wrong address and a wrong password get the same 401 after the same work; a suspended account is refused
+ * Accounts are provisioned by an operator (scripts/qa-accounts.mjs): nobody signs up by themselves unless
+ * `APP_ACCESS` is `open`. A wrong address and a wrong password get the same 401 after the same work; a suspended account is refused
  * only once its password is right, so the refusal tells strangers nothing.
  */
 export async function checkPassword(
