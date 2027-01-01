@@ -43,3 +43,21 @@ describe("migration versions", () => {
     expect(migrationProblems([{ version: "0003_a" }, { version: "0002_b" }])).toHaveLength(1);
   });
 });
+
+describe("the foreign-key index entry (krizaka-internal#7573)", () => {
+  const entry = MIGRATIONS.find((m) => m.version === "0014_foreign_key_indexes");
+
+  it("the index entry is idempotent", () => {
+    const statements = (entry?.sql ?? "")
+      .split(";")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    expect(statements.length).toBeGreaterThan(0);
+    expect(statements.filter((s) => !/^CREATE INDEX IF NOT EXISTS \w+ ON [\w.]+ \([\w, ]+\)$/.test(s))).toEqual([]);
+  });
+
+  it("never names an index twice", () => {
+    const names = [...(entry?.sql ?? "").matchAll(/IF NOT EXISTS (\w+)/g)].map((m) => m[1]);
+    expect(new Set(names).size).toBe(names.length);
+  });
+});

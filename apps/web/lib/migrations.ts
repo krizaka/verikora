@@ -2112,4 +2112,49 @@ INSERT INTO public.krizaka_module_versions (module, version, checksum) VALUES
   ('rate_limit', 1, 'bc01c8c8d3e2f8bc88a27440ddecdaf473fd2ec9f787cfae329d980b65fe29a0')
 ON CONFLICT (module, version) DO NOTHING;`,
   },
+  {
+    // krizaka-internal#7573: every foreign key column leads an index (the delete of a parent row, an erasure, never scans a child table).
+    // Left out on purpose: documents(document_type) and documents(retention_policy), see fk-indexes.integration.test.ts.
+    version: "0014_foreign_key_indexes",
+    sql: `CREATE INDEX IF NOT EXISTS coupon_created_by_fk_idx ON coupons.coupon (created_by);
+CREATE INDEX IF NOT EXISTS partner_created_by_fk_idx ON coupons.partner (created_by);
+CREATE INDEX IF NOT EXISTS redemption_account_id_fk_idx ON coupons.redemption (account_id);
+CREATE INDEX IF NOT EXISTS redemption_coupon_id_fk_idx ON coupons.redemption (coupon_id);
+CREATE INDEX IF NOT EXISTS applicant_file_status_changed_by_fk_idx ON organize.applicant_file_status (changed_by);
+CREATE INDEX IF NOT EXISTS applicant_file_tag_tag_id_kind_fk_idx ON organize.applicant_file_tag (tag_id, kind);
+CREATE INDEX IF NOT EXISTS document_status_changed_by_fk_idx ON organize.document_status (changed_by);
+CREATE INDEX IF NOT EXISTS document_tag_tag_id_kind_fk_idx ON organize.document_tag (tag_id, kind);
+CREATE INDEX IF NOT EXISTS collection_tag_tag_id_kind_fk_idx ON organize.collection_tag (tag_id, kind);
+CREATE INDEX IF NOT EXISTS folder_tag_tag_id_kind_fk_idx ON organize.folder_tag (tag_id, kind);
+CREATE INDEX IF NOT EXISTS collection_status_changed_by_fk_idx ON organize.collection_status (changed_by);
+CREATE INDEX IF NOT EXISTS folder_status_changed_by_fk_idx ON organize.folder_status (changed_by);
+CREATE INDEX IF NOT EXISTS kind_config_updated_by_fk_idx ON organize.kind_config (updated_by);
+CREATE INDEX IF NOT EXISTS view_author_id_fk_idx ON organize.view (author_id);
+CREATE INDEX IF NOT EXISTS analyses_flow_version_id_fk_idx ON public.analyses (flow_version_id);
+CREATE INDEX IF NOT EXISTS api_keys_rotated_from_id_fk_idx ON public.api_keys (rotated_from_id);
+CREATE INDEX IF NOT EXISTS batch_items_analysis_id_fk_idx ON public.batch_items (analysis_id);
+CREATE INDEX IF NOT EXISTS batch_items_document_id_fk_idx ON public.batch_items (document_id);
+CREATE INDEX IF NOT EXISTS check_type_provider_id_fk_idx ON public.check_type (provider_id);
+CREATE INDEX IF NOT EXISTS collections_tags_tag_id_fk_idx ON public.collections_tags (tag_id);
+CREATE INDEX IF NOT EXISTS collections_library_id_owner_id_fk_idx ON public.collections (library_id, owner_id);
+CREATE INDEX IF NOT EXISTS document_types_retention_policy_fk_idx ON public.document_types (retention_policy);
+CREATE INDEX IF NOT EXISTS documents_folder_id_fk_idx ON public.documents (folder_id);
+CREATE INDEX IF NOT EXISTS email_changes_account_id_fk_idx ON public.email_changes (account_id);
+CREATE INDEX IF NOT EXISTS file_report_shares_landlord_id_fk_idx ON public.file_report_shares (landlord_id);
+CREATE INDEX IF NOT EXISTS flow_versions_created_by_fk_idx ON public.flow_versions (created_by);
+CREATE INDEX IF NOT EXISTS flows_current_version_id_fk_idx ON public.flows (current_version_id);
+CREATE INDEX IF NOT EXISTS folder_tags_tag_id_fk_idx ON public.folder_tags (tag_id);
+CREATE INDEX IF NOT EXISTS password_resets_account_id_fk_idx ON public.password_resets (account_id);
+CREATE INDEX IF NOT EXISTS report_access_requests_requester_id_fk_idx ON public.report_access_requests (requester_id);
+CREATE INDEX IF NOT EXISTS application_consents_screening_id_fk_idx ON public.application_consents (screening_id);
+CREATE INDEX IF NOT EXISTS consents_account_id_fk_idx ON public.consents (account_id);
+CREATE INDEX IF NOT EXISTS report_access_requests_analysis_id_fk_idx ON public.report_access_requests (analysis_id);
+CREATE INDEX IF NOT EXISTS report_grants_analysis_id_fk_idx ON public.report_grants (analysis_id);
+CREATE INDEX IF NOT EXISTS report_grants_granted_by_fk_idx ON public.report_grants (granted_by);
+CREATE INDEX IF NOT EXISTS retention_rule_policy_id_fk_idx ON public.retention_rule (policy_id);
+CREATE INDEX IF NOT EXISTS screening_charge_check_type_fk_idx ON public.screening_charge (check_type);
+CREATE INDEX IF NOT EXISTS screening_checks_check_type_fk_idx ON public.screening_checks (check_type);
+CREATE INDEX IF NOT EXISTS tenant_check_setting_check_type_fk_idx ON public.tenant_check_setting (check_type);
+CREATE INDEX IF NOT EXISTS default_provider_provider_id_fk_idx ON storage.default_provider (provider_id);`,
+  },
 ];
