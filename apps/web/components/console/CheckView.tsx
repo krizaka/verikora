@@ -323,7 +323,13 @@ export function CheckView({
       stored.current.set(document.id, document.kind);
       return;
     }
-    void follow(document.id, requested);
+    void followLanded(document, requested);
+  };
+  /** A file erased since its last check comes back with the type a person named then: it is not asked twice (krizaka-internal#3981). */
+  const followLanded = async (document: DocumentSummary, requested: DocumentKind | "auto") => {
+    const held = requested === "auto" && document.kind !== "other";
+    const named = held ? await namedTypeOf(document.id, document.kind) : document.kind;
+    await follow(document.id, kindOnReupload(requested, { duplicate: held, kind: named }));
   };
   const recheck = async (row: CheckRow) => {
     const kind = stored.current.get(row.id);

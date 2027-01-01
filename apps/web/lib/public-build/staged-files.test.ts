@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { stagedAppFiles } from "./routes.mjs";
+import { PUBLIC_ROOT_FILES, stagedAppFiles } from "./routes.mjs";
 
 const APP = join(__dirname, "..", "..", "app");
 const OUT_OF_LIST =
@@ -17,8 +17,12 @@ describe("the files the public export is built from", () => {
     }
   });
 
-  it("hold no sign-in, no API, no download, no terms, no token page, no route handler", () => {
-    for (const file of stagedAppFiles()) {
+  // No sign-in, no API, no download, no terms, no token page; the two handlers are `force-static`, written to files at build.
+  it("links the robots, sitemap, llms.txt and og.png files, and no other route handler", () => {
+    const rootFiles = ["robots.ts", "sitemap.ts", join("llms.txt", "route.ts"), join("og.png", "route.tsx")];
+    expect(Object.values(PUBLIC_ROOT_FILES)).toEqual(rootFiles);
+    expect(stagedAppFiles()).toEqual(expect.arrayContaining(rootFiles));
+    for (const file of stagedAppFiles().filter((f) => !rootFiles.includes(f))) {
       expect(file).not.toMatch(OUT_OF_LIST);
     }
   });

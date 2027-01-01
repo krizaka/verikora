@@ -6,11 +6,14 @@ import { dirname, join, relative } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
+  checkAppScripts,
   checkNoCodeAddress,
   checkNoOrgRecord,
   checkNoPricingLinks,
-  checkVideoLanguages,
   checkRoutes,
+  checkSharedFiles,
+  checkSharedPicture,
+  checkVideoLanguages,
   exportDirOf,
   GUARD_BIN,
   guardArgs,
@@ -26,10 +29,17 @@ const put = (file: string, text = "<html></html>") => {
 };
 const HOME =
   '<html lang="en"><head><link rel="canonical" href="https://www.verikora.com/en"></head><body></body></html>';
+const PICTURE = '<html><head><meta property="og:image" content="https://www.verikora.com/og.png"/></head></html>';
+const sitemapOf = (routes: string[]) =>
+  routes.map((route) => `<url><loc>https://www.verikora.com${route}/</loc></url>`).join("");
 const cleanExport = () => {
   for (const route of PUBLIC_ROUTES) {
-    put(`${route.slice(1)}/index.html`);
+    put(`${route.slice(1)}/index.html`, PICTURE);
   }
+  put("robots.txt", "User-Agent: *");
+  put("sitemap.xml", sitemapOf(PUBLIC_ROUTES));
+  put("og.png", "png");
+  put("llms.txt", "# Verikora");
   put("index.html", rootPageFromHome(HOME));
   put("404.html");
   put("_not-found/index.html");
@@ -137,6 +147,16 @@ describe("the org record check", () => {
     expect(checkNoOrgRecord(dir, ["yomizaka"])).toEqual([]);
   });
 
+  it("a retired code name in a signed-in script is refused", () => {
+    expect(() => checkAppScripts(dir, ["yomizaka"])).toThrow(/run the build first/);
+    put(".next/static/media/mark.svg", "<svg/>");
+    expect(() => checkAppScripts(dir, ["yomizaka"])).toThrow(/run the build first/);
+    put(".next/static/chunks/app/page.js", 'let e={yomizaka:"folioviv"};');
+    expect(checkAppScripts(dir, ["yomizaka"])).toEqual(["organisation record in chunks/app/page.js: yomizaka"]);
+    put(".next/static/chunks/app/page.js", "let e={};");
+    expect(checkAppScripts(dir, ["yomizaka"])).toEqual([]);
+  });
+
   it("refuses to judge without a code name to look for", () => {
     cleanExport();
     expect(() => checkNoOrgRecord(dir, [])).toThrow(/code name/);
@@ -222,5 +242,32 @@ describe("the root page of the export", () => {
     cleanExport();
     rmSync(join(dir, "index.html"));
     expect(checkRoutes(dir)).toEqual(["missing public route: /"]);
+  });
+});
+
+describe("the files a search engine and a shared link read", () => {
+  it("the export keeps its robots, sitemap, picture and llms.txt", () => {
+    cleanExport();
+    expect(checkSharedFiles(dir)).toEqual([]);
+    for (const file of ["robots.txt", "sitemap.xml", "og.png", "llms.txt"]) {
+      rmSync(join(dir, file));
+      expect(checkSharedFiles(dir)).toContain(`missing or empty file of the export: ${file}`);
+      put(file, "");
+      expect(checkSharedFiles(dir)).toContain(`missing or empty file of the export: ${file}`);
+      cleanExport();
+    }
+  });
+
+  it("the sitemap lists every public route in both languages", () => {
+    cleanExport();
+    put("sitemap.xml", sitemapOf(PUBLIC_ROUTES.filter((route) => route !== "/fr/docs")));
+    expect(checkSharedFiles(dir)).toEqual(["sitemap.xml does not list /fr/docs"]);
+  });
+
+  it("a shared picture must exist", () => {
+    cleanExport();
+    expect(checkSharedPicture(dir)).toEqual([]);
+    rmSync(join(dir, "og.png"));
+    expect(checkSharedPicture(dir)).toContain("og:image is not a file of the export in en/index.html: /og.png");
   });
 });

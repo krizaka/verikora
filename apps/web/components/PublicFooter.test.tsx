@@ -110,11 +110,14 @@ describe("the public export's footer (krizaka-internal#4634)", () => {
   });
 
   it("the legal line is the publisher's identity from @krizaka/org, never typed", () => {
-    const config = publicFooter("fr");
-    expect(config.legal.legalName).toBe(org.company.legalName);
-    expect(config.legal.neq).toBe(org.company.neq);
-    expect(config.legal.city).toBe(`${org.company.city} (${org.company.region})`);
-    expect(config.legal.city).toBe("Montréal (Québec)");
+    for (const locale of LOCALES) {
+      const { legal } = publicFooter(locale);
+      expect(legal.legalName).toBe(org.company.legalName);
+      expect(legal.neq).toBeUndefined();
+      expect(legal.city).toBe(`${org.company.city} (${org.company.region})`);
+      expect(footerHtml(locale)).toContain("Technologies Krizaka Inc. · Montréal (Québec)");
+      expect(footerHtml(locale)).not.toContain("NEQ");
+    }
   });
 
   it("the data passes the footer rules of @krizaka/ui (no duplicate, no empty column, no development address)", () => {

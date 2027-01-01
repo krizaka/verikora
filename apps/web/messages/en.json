@@ -23,7 +23,6 @@
       "privacy": "privacy notice",
       "signUpLink": "Create an account",
       "verifiedNotice": "Your address is confirmed. You can sign in.",
-      "invalidNotice": "This confirmation link is invalid or has expired.",
       "proofOne": "Every finding cites its rule and the line it rests on.",
       "proofTwo": "By default, a document is deleted once checked: only the report stays.",
       "proofThree": "Reports are written in French, the language of their rules.",
@@ -541,6 +540,7 @@
       "authenticityTitle": "Signs of editing",
       "authenticityText": "The PDF file itself: producer, dates, successive saves.",
       "jurisdiction": "Jurisdiction",
+      "jurisdictionPick": "Choose the law to apply",
       "documentType": "What the document is",
       "documentTypes": {
         "lease": "A residential lease",
@@ -893,12 +893,13 @@
       "STATE_IN_USE": "Files still hold this state: move them first.",
       "NOT_EMPTY": "Move or delete its collections first.",
       "LAST_LIBRARY": "The last library cannot be deleted.",
-      "NOT_KEPT": "This document is not kept: only its report stays. Upload it again with “Keep my documents” to check it again.",
+      "NOT_KEPT": "This document is no longer here: it is not kept. Drop it again to check it.",
       "STORAGE_UNAVAILABLE": "The storage that keeps documents did not answer.",
       "WRONG_PASSWORD": "The password is not right.",
       "PASSWORD_TOO_SHORT": "The password must be at least 12 characters.",
       "PASSWORD_TOO_LONG": "The password is too long.",
       "RESET_INVALID": "This link is invalid or has expired. Ask for a new one.",
+      "VERIFY_INVALID": "This link is invalid or has expired. Sign up again to get another one.",
       "MAIL_OFF": "E-mail sending is not available yet.",
       "CANCEL_SUBSCRIPTION_FIRST": "Cancel your subscription in the billing portal first.",
       "EMAIL_MISMATCH": "The address you typed is not the account's.",
@@ -1017,6 +1018,7 @@
       "SIGNAL_NOT_FOUND": "This trace is no longer in the file.",
       "LINK_USED": "This link was already used.",
       "LIVE_PRICES_ARE_THE_OWNERS": "Live prices are changed by the owner only.",
+      "CONSENT_OUTDATED": "A consent was withdrawn since you opened this page. This is what is recorded: you can choose again.",
       "NOTICE_CHANGED": "The notice changed since you read it. Read it again.",
       "NOT_A_DRAFT": "Only a draft can be changed.",
       "NOT_A_LEASE": "This document does not look like a lease.",
@@ -1463,7 +1465,7 @@
       "privacyLink": "privacy notice",
       "submit": "Create my account",
       "sentTitle": "Check your mail",
-      "sent": "If this address can receive a message, a confirmation link is on its way (valid 24 hours). Open it to activate your account.",
+      "sent": "If this address can receive a message, a link is on its way (valid for 24 hours). Open it to choose your password.",
       "closedTitle": "Sign-up is not open yet.",
       "closed": "Verikora is not accepting new accounts at the moment.",
       "haveAccount": "Already have an account? Sign in",
@@ -1476,15 +1478,19 @@
       "inviteInvalid": "The link has expired, was already used or was replaced. Ask for a new invitation.",
       "readyTitle": "Your account is ready",
       "ready": "Your address is confirmed.",
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "tooShort": "At least 12 characters.",
+      "submitEmail": "Send me the link",
+      "emailUse": "This address is used to send you the link. You choose the password next, on the link's page.",
+      "privacyNotice": "Privacy notice"
     },
     "verifyEmail": {
-      "title": "Confirm your address",
-      "lead": "One click to activate your account.",
-      "button": "Confirm my address",
-      "invalid": "This link is invalid or has expired. Sign up again to get a new one.",
-      "verified": "Your address is confirmed. You can sign in.",
-      "invalidBanner": "This confirmation link is invalid or has expired."
+      "title": "Open your account",
+      "lead": "This address is yours. Choose your password to open the account.",
+      "invalidTitle": "This link no longer works",
+      "invalid": "It is invalid, already used or expired.",
+      "again": "Get a new link",
+      "verified": "Your address is confirmed. You can sign in."
     },
     "paywall": {
       "title": "Your free dossier is used",
@@ -3605,6 +3611,14 @@
         "REPORT_SCHEMA": "The result did not have the shape we require, so we did not show it. Try again.",
         "REPORT_CITATION": "The result quoted a passage that is not in your document, so we did not show it. Try again.",
         "REPORT_WORDING": "The result used a verdict word that we do not allow (we give signals, never a verdict), so we did not show it. Try again."
+      },
+      "dropAgain": "Drop the document again",
+      "erased": {
+        "unreadable": "We could not read this document well enough to check it. If you can, use a clearer copy or a PDF you can select text in.",
+        "refused": "This document is not in a form we can check. If you can, save it as a PDF first.",
+        "interrupted": "The check stopped before the end, through no fault of your document.",
+        "unreliable": "The result was not reliable, so we did not show it.",
+        "gone": "The document is not kept: it was erased, as announced. Drop it again to start a new check."
       }
     },
     "welcome": {
@@ -4205,6 +4219,7 @@
     "error": {
       "CONSENT_REQUIRED": "No document is checked without your consent for this purpose.",
       "NOTICE_CHANGED": "The notice changed since you read it. Read it again, then consent.",
+      "CONSENT_OUTDATED": "A consent was withdrawn since you opened this page. This is what is recorded: you can choose again.",
       "APPLICATION_ERASED": "This application was erased."
     }
   },
@@ -4457,7 +4472,8 @@
       },
       "results": {
         "deleted": "deleted from the store",
-        "cleared": "emptied from the database"
+        "cleared": "emptied from the database",
+        "left-in-owner-cloud": "left in the manager's own cloud, which they disconnected: Verikora can no longer reach it"
       },
       "rules": {
         "after-check": "Deleted after its checks",
@@ -4506,14 +4522,14 @@
   "meta": {
     "siteName": "Verikora",
     "titleTemplate": "{title} · Verikora",
-    "description": "For residential property managers in Québec. Before signing, Verikora shows the lease clause or item to review, with its article."
+    "description": "For freelancers and small businesses in Québec. Before you sign or pay, Verikora shows the sentence to look at again in a contract, an invoice or a lease, with its article."
   },
   "chrome": {
     "brandHome": "Verikora, home",
     "skip": "Skip to content",
     "navLabel": "Main",
     "nav": {
-      "bail": "Sample lease",
+      "limites": "Its limits",
       "documents": "Your documents"
     },
     "signIn": "Sign in",
@@ -4548,7 +4564,7 @@
     }
   },
   "landing": {
-    "title": "Have the lease read before signing",
+    "title": "Before you sign",
     "status": {
       "label": "Status",
       "development": "In development. Access is by invitation; sign-up will open when our goal is reached."
@@ -4561,46 +4577,82 @@
   "publicHome": {
     "contact": "Contact us",
     "hero": {
-      "title1": "Have the lease read.",
-      "title2": "See the clause to review.",
-      "lead": "For residential property managers in Québec. Before signing, each finding names its rule and its article.",
-      "figure": "A clause of a fictional lease and the finding the reading returned",
-      "caption": "Fictional lease. The finding is the one returned by the reading recorded on {date}, on the development version."
-    },
-    "pair": {
-      "given": "Given",
-      "received": "Received",
-      "document": "Fictional lease, excerpt",
-      "absent": "No passage to quote: the item is not in the lease.",
-      "languageNote": "The sample lease is in French, and so is the explanation of each finding.",
-      "lawyer": "Rule written from the law, awaiting a lawyer’s review."
+      "title": "Before you",
+      "lead": "Verikora reads your contract, your invoice or your lease, and shows you the sentence to look at again.",
+      "audience": "For freelancers and small businesses in Québec."
     },
     "example": {
-      "title": "It also flags what is missing.",
-      "lead": "On this fictional lease, the reading flags {failed} requirements not met: {absent} on mandatory items that are missing, {quoted} on a clause of the text.",
-      "picker": "Findings of the reading",
-      "withQuote": "Clause quoted",
-      "withoutQuote": "Item missing",
-      "caption": "Reading recorded on {date} on a fictional lease, development version. Articles are cited by number, without the dated text of the law."
+      "label": "Three fictional documents and what the reading returned",
+      "given": "Given",
+      "received": "Received",
+      "respected": "Nothing to review",
+      "toReview": "{count} to review",
+      "met": {
+        "one": "{count} met",
+        "other": "{count} met"
+      },
+      "count": "out of {total} rules",
+      "more": {
+        "one": "And {count} other in the report.",
+        "other": "And {count} others in the report."
+      },
+      "unsigned": "Signature: none in the text"
     },
+    "examples": {
+      "contract": {
+        "tab": "Contract",
+        "word": "sign.",
+        "detail": "Fictional service contract, excerpt",
+        "caption": "Example. Fictional contract. Reading recorded on {date}, development version."
+      },
+      "invoice": {
+        "tab": "Invoice",
+        "word": "pay.",
+        "detail": "Fictional invoice, excerpt",
+        "caption": "Example. Fictional invoice, in French and English. Reading recorded on {date}, development version."
+      },
+      "lease": {
+        "tab": "Lease",
+        "word": "sign.",
+        "detail": "Fictional lease, excerpt",
+        "caption": "Example. Fictional lease, in French; Verikora explains in English. Reading recorded on {date}, development version."
+      }
+    },
+    "limits": {
+      "title": "It says what it does not check.",
+      "checks": "It checks",
+      "checksNot": "It does not check",
+      "contract": {
+        "label": "rules for a service contract",
+        "does": "Late-payment interest, the assignment of copyright and the signature.",
+        "doesNot": "The Québec Civil Code: ending the contract, penalties, non-competition."
+      },
+      "invoice": {
+        "label": "rules for an invoice",
+        "does": "The date, the total, the taxes, the payment terms and the format of the GST and QST numbers.",
+        "doesNot": "That the amounts are right, or that these numbers really exist."
+      },
+      "lease": {
+        "label": "rules for a residential lease",
+        "does": "Mandatory items and clauses with no effect, such as a security deposit.",
+        "doesNot": "Special clauses (pets, parking, upkeep), or that both sides signed."
+      },
+      "unreviewed": "No professional has reviewed our rules yet."
+    },
+    "legalAdvice": "Verikora replaces neither a lawyer nor an accountant.",
     "documents": {
-      "title": "Your leases stay on your devices.",
-      "lead": "Only what a check needs is sent. By default it is erased once the check has run: only the report stays.",
-      "web": "Web",
-      "web1": "Choose the check, drop the lease as a PDF, a Word file or a photo: the reading starts.",
-      "web2": "The rules applied are Québec’s rules in force today. A lease already checked can be checked again at another date.",
-      "report": "The report",
-      "report1": "You give access to the report to an e-mail address, for a set time or until you take it back.",
-      "mac": "macOS",
-      "mac1": "Check one document or a whole folder. The signed report is saved beside the file.",
-      "mac2": "A folder is watched only if you ask for it. What is already in it is not sent.",
-      "phone": "Phone",
-      "phone1": "Photograph or scan a document, have it checked, find its result.",
-      "note": "Mac and phone apps in development: they are not distributed yet."
+      "title": "The report stays.",
+      "report": {
+        "title": "The report stays",
+        "text": "You find it again whenever you want."
+      },
+      "access": {
+        "title": "An access you take back",
+        "text": "You open it to an e-mail address, then you close it."
+      }
     },
-    "legalAdvice": "Verikora does not replace a lawyer’s legal advice.",
     "closing": {
-      "title": "What do you reread by hand before every signing?"
+      "title": "What do you reread by hand before you sign?"
     }
   }
 }

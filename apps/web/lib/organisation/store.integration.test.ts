@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { migrate, query } from "../db";
+import { deleteDocument } from "../documents";
 import { KIND, OWNER_ROLE } from "../workspace/decl";
 import { seedWorkspace, workspaceFor } from "../workspace/service";
 import * as org from "./store";
@@ -194,9 +195,9 @@ describe.runIf(enabled)("organisation (ADR-0007)", () => {
     const d2 = await doc(owner);
     await org.placeDocument(query, owner, d1, { collectionId: c.id, folderId: f1.id });
     await org.placeDocument(query, owner, d2, { collectionId: c.id, folderId: f2.id });
-    await org.deleteFolder(query, owner, f1.id, { files: "move", to: null });
+    await org.deleteFolder(query, owner, f1.id, { files: "move", to: null }, deleteDocument);
     expect(await where(d1)).toEqual({ collection_id: c.id, folder_id: null });
-    await org.deleteFolder(query, owner, f2.id, { files: "delete" });
+    await org.deleteFolder(query, owner, f2.id, { files: "delete" }, deleteDocument);
     expect(await query("SELECT 1 FROM documents WHERE id = $1", [d2])).toHaveLength(0);
   });
 
@@ -211,11 +212,11 @@ describe.runIf(enabled)("organisation (ADR-0007)", () => {
     const d2 = await doc(owner);
     await org.placeDocument(query, owner, d1, { collectionId: c1.id, folderId: f.id });
     await org.placeDocument(query, owner, d2, { collectionId: c3.id, folderId: null });
-    await org.deleteCollection(query, owner, c1.id, { files: "move", to: c2.id });
+    await org.deleteCollection(query, owner, c1.id, { files: "move", to: c2.id }, deleteDocument);
     expect(await where(d1)).toEqual({ collection_id: c2.id, folder_id: null });
-    await org.deleteCollection(query, owner, c3.id, { files: "move", to: null });
+    await org.deleteCollection(query, owner, c3.id, { files: "move", to: null }, deleteDocument);
     expect(await where(d2)).toEqual({ collection_id: await org.defaultCollectionId(query, owner), folder_id: null });
-    await org.deleteCollection(query, owner, c2.id, { files: "delete" });
+    await org.deleteCollection(query, owner, c2.id, { files: "delete" }, deleteDocument);
     expect(await query("SELECT 1 FROM documents WHERE id = $1", [d1])).toHaveLength(0);
   });
 

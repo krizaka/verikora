@@ -11,7 +11,7 @@ import { chromium } from "playwright-core";
 
 import { auditPage, auditContext, loadSettled } from "@krizaka/page-audit";
 
-// The most the home leaves between the bar's bottom and the top of its hero: 84 px on a phone, 104 px above 720 px (`--kz-hero-top` in
+// The most the home leaves between the bar's bottom and the top of its hero: 84 px on a phone, 60 px above 720 px (`--kz-hero-top` in
 // globals.css); more is a void.
 export const GAP_MAX_PX = 112;
 export const VIEWPORTS = [

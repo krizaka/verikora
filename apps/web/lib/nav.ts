@@ -6,7 +6,7 @@ import { type PageId, pagePath } from "./site";
  * No price (krizaka-internal#7637).
  */
 export const MENU = [
-  { id: "bail", page: "home", hash: "#bail" },
+  { id: "limites", page: "home", hash: "#limites" },
   { id: "documents", page: "home", hash: "#documents" },
 ] as const satisfies readonly { id: string; page: PageId; hash: string }[];
 

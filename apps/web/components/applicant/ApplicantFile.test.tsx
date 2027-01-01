@@ -31,7 +31,7 @@ const pageOf = (file = state(), consents: Purpose[] = [], locale: "en" | "fr" = 
     <ApplicantFile
       token={"t".repeat(30)}
       initial={{ ...file, documents: file.documents.map((d) => ({ signals: [], ...d })) } as never}
-      consents={consents}
+      consents={{ active: consents, withdrawals: 0 }}
       noticeVersion="2026-10-30.1"
       words={{
         applicant: t.applicant,
@@ -173,18 +173,24 @@ describe("the applicant's page, as drawn (verikora#341)", () => {
  */
 function applicantRoute(given: Purpose[], file = state()) {
   const active = new Set<string>(given);
+  let withdrawals = 0;
+  const based: number[] = [];
   const waiting: { body: { action: string; purpose?: Purpose }; settle: (lost: boolean) => void }[] = [];
   const sent: string[] = [];
   let status: string = file.status;
+  let erased = false;
+  const ERASED = Response.json({ code: "APPLICATION_ERASED", error: "This application was erased" }, { status: 410 });
   const answerTo = ({ action, purpose }: { action: string; purpose?: Purpose }) => {
     if (action === "grant") {
       active.add(purpose!);
     }
     if (action === "withdraw") {
+      withdrawals += 1;
       active.delete(purpose!);
     }
     if (action === "erase") {
       active.clear();
+      erased = true;
       return { erased: true };
     }
     if (action === "submit") {
@@ -193,6 +199,7 @@ function applicantRoute(given: Purpose[], file = state()) {
     }
     return {
       purposes: ["DOCUMENT_CHECK", "DOCUMENT_KEEP"].map((p) => ({ purpose: p, granted: active.has(p) })),
+      withdrawals,
       file: { ...file, status, documents: file.documents.map((d) => ({ signals: [], ...d })) },
     };
   };
@@ -202,7 +209,13 @@ function applicantRoute(given: Purpose[], file = state()) {
       new Promise<Response>((resolve, reject) => {
         const body = JSON.parse(init.body);
         sent.push(body.action);
+        if (body.action === "grant") {
+          based.push(body.withdrawals);
+        }
         const settle = (lost: boolean) => {
+          if (erased) {
+            return resolve(ERASED);
+          }
           const answer = answerTo(body);
           return lost ? reject(new TypeError("connection lost")) : resolve(Response.json(answer));
         };
@@ -214,7 +227,7 @@ function applicantRoute(given: Purpose[], file = state()) {
       waiting.shift()!.settle(lost);
       await new Promise((done) => setTimeout(done, 0));
     });
-  return { sent, active, answer: () => answerNext(false), loseTheAnswer: () => answerNext(true) };
+  return { sent, active, based, answer: () => answerNext(false), loseTheAnswer: () => answerNext(true) };
 }
 
 describe("what the person last chose is what is recorded (krizaka-internal#8145)", () => {
@@ -239,6 +252,11 @@ describe("what the person last chose is what is recorded (krizaka-internal#8145)
   };
   const box = (purpose: Purpose) => host.querySelector<HTMLButtonElement>(`#consent-${purpose}`)!;
   const isOn = (purpose: Purpose) => box(purpose).getAttribute("aria-checked") === "true";
+  /** The box waits for an answer: it takes no choice, and keeps the focus (a disabled one loses it). */
+  const waits = (purpose: Purpose) => {
+    expect(box(purpose).disabled).toBe(false);
+    return box(purpose).getAttribute("aria-disabled") === "true";
+  };
   const click = (element: HTMLElement) => act(async () => element.click());
   const submit = () => host.querySelector<HTMLButtonElement>('[data-testid="submit-file"]')!;
 
@@ -256,12 +274,22 @@ describe("what the person last chose is what is recorded (krizaka-internal#8145)
     const route = await open(["DOCUMENT_CHECK"]);
     await click(box("DOCUMENT_KEEP"));
     await route.answer();
-    expect(box("DOCUMENT_KEEP").disabled, "the choice is recorded, the box takes the next one").toBe(false);
+    expect(waits("DOCUMENT_KEEP"), "the choice is recorded, the box takes the next one").toBe(false);
     await click(box("DOCUMENT_KEEP"));
     await route.answer();
     expect(route.sent).toEqual(["grant", "withdraw"]);
     expect([...route.active]).toEqual(["DOCUMENT_CHECK"]);
     expect(isOn("DOCUMENT_KEEP")).toBe(false);
+  });
+
+  it("a consent says which state it is based on, so the server refuses one that arrives late (krizaka-internal#8153)", async () => {
+    const route = await open([]);
+    for (let n = 0; n < 3; n += 1) {
+      await click(box("DOCUMENT_KEEP"));
+      await route.answer();
+    }
+    expect(route.sent).toEqual(["grant", "withdraw", "grant"]);
+    expect(route.based).toEqual([0, 1]);
   });
 
   it("the page stays busy until the new state is shown", async () => {
@@ -270,10 +298,10 @@ describe("what the person last chose is what is recorded (krizaka-internal#8145)
     await route.answer();
     expect(route.sent).toEqual(["submit", "view"]);
     expect(submit().disabled).toBe(true);
-    expect(box("DOCUMENT_CHECK").disabled).toBe(true);
+    expect(waits("DOCUMENT_CHECK")).toBe(true);
     await route.answer();
     expect(host.textContent).toContain(en.applicantFile.submitted);
-    expect(box("DOCUMENT_CHECK").disabled, "a consent can still be withdrawn").toBe(false);
+    expect(waits("DOCUMENT_CHECK"), "a consent can still be withdrawn").toBe(false);
   });
 
   it.each([
@@ -296,7 +324,7 @@ describe("what the person last chose is what is recorded (krizaka-internal#8145)
     const route = await open(["DOCUMENT_CHECK"]);
     await click(box("DOCUMENT_KEEP"));
     await route.loseTheAnswer();
-    expect(box("DOCUMENT_KEEP").disabled).toBe(true);
+    expect(waits("DOCUMENT_KEEP")).toBe(true);
     await route.answer();
     expect(isOn("DOCUMENT_KEEP")).toBe(true);
     expect(host.querySelector('[role="alert"]'), "the failure stays said").not.toBeNull();
@@ -318,10 +346,10 @@ describe("what the person last chose is what is recorded (krizaka-internal#8145)
     expect(route.sent).toEqual(["grant"]);
     await route.answer();
     expect(route.sent).toEqual(["grant", "view"]);
-    expect(box("DOCUMENT_KEEP").disabled).toBe(true);
+    expect(waits("DOCUMENT_KEEP")).toBe(true);
     await route.answer();
     expect(isOn("DOCUMENT_KEEP")).toBe(true);
-    expect(box("DOCUMENT_KEEP").disabled).toBe(false);
+    expect(waits("DOCUMENT_KEEP")).toBe(false);
   });
 
   it("an erasure keeps the page busy, then says the file is gone", async () => {
@@ -330,8 +358,54 @@ describe("what the person last chose is what is recorded (krizaka-internal#8145)
     await click(erase());
     await click(erase());
     expect(route.sent).toEqual(["erase"]);
-    expect(box("DOCUMENT_CHECK").disabled).toBe(true);
+    expect(waits("DOCUMENT_CHECK")).toBe(true);
     await route.answer();
     expect(host.textContent).toContain(en.applicant.erased);
+  });
+
+  /** What a browser does with the space bar: the button that has the focus is clicked, unless it is disabled. */
+  const pressSpace = () =>
+    act(async () => {
+      const focused = document.activeElement as HTMLButtonElement;
+      if (!focused.disabled) {
+        focused.click();
+      }
+    });
+
+  it("the focus stays on the consent box while it records", async () => {
+    const route = await open([]);
+    box("DOCUMENT_CHECK").focus();
+    await pressSpace();
+    expect(waits("DOCUMENT_CHECK")).toBe(true);
+    expect(document.activeElement).toBe(box("DOCUMENT_CHECK"));
+    await pressSpace();
+    expect(route.sent, "a box that waits takes no choice").toEqual(["grant"]);
+    await route.answer();
+    expect(waits("DOCUMENT_CHECK")).toBe(false);
+    expect(document.activeElement).toBe(box("DOCUMENT_CHECK"));
+  });
+
+  it("the keyboard gives and withdraws a consent", async () => {
+    const route = await open([]);
+    box("DOCUMENT_CHECK").focus();
+    await pressSpace();
+    await route.answer();
+    await pressSpace();
+    await route.answer();
+    expect(route.sent).toEqual(["grant", "withdraw"]);
+    expect(isOn("DOCUMENT_CHECK")).toBe(false);
+  });
+
+  it("an erasure whose answer was lost is shown as erased", async () => {
+    const route = await open(["DOCUMENT_CHECK"], RECEIVED);
+    const erase = () => host.querySelector<HTMLButtonElement>('[data-testid="applicant-erase"] button')!;
+    await click(erase());
+    await click(erase());
+    await route.loseTheAnswer();
+    await route.answer();
+    expect(route.sent).toEqual(["erase", "view"]);
+    expect(host.textContent).toContain(en.applicant.erased);
+    expect(host.querySelector('[data-testid="applicant-erase"]')).toBeNull();
+    expect(document.activeElement).toBe(host.querySelector("h1"));
   });
 });

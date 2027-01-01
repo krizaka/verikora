@@ -1,6 +1,7 @@
 "use client";
 
 import { krizakaFetch, useMutation, useQuery, useQueryClient } from "@krizaka/query";
+import type { Scope } from "@krizaka/settings";
 import { Alert } from "@krizaka/ui/alert";
 import { Badge } from "@krizaka/ui/badge";
 import { Button } from "@krizaka/ui/button";
@@ -17,12 +18,13 @@ import { errorKey } from "@/lib/client";
 import { formI18n } from "@/lib/form-i18n";
 import { useSay } from "@/lib/i18n-client";
 import type { AdminSettingDescription } from "@/lib/settings/describe";
-import { type Group, KIND, SCOPE, type Scope } from "@/lib/settings/registry";
+import { KIND_NAME, SCOPE_NAME } from "@/lib/settings/names";
+import type { Group } from "@/lib/settings/registry";
 import type { AuditEntry } from "@/lib/settings/service";
 
 type Lang = ReturnType<typeof useSay>["locale"];
 
-const sourceOf = z.enum(["default", SCOPE.global, SCOPE.workspace, SCOPE.user]);
+const sourceOf = z.enum(["default", SCOPE_NAME.global, SCOPE_NAME.workspace, SCOPE_NAME.user]);
 const settingsAnswer = z.object({
   definitions: z.array(z.custom<AdminSettingDescription>()),
   overrides: z.record(z.string(), z.unknown()),
@@ -156,7 +158,7 @@ export function SettingRow(props: Readonly<RowProps>) {
 
 function Control({ def, override, effective, say, onSet }: Readonly<RowProps>) {
   const current = override !== undefined ? override : (effective?.value ?? def.default);
-  if (def.kind === KIND.flag)
+  if (def.kind === KIND_NAME.flag)
     return (
       <Switch
         label={say(`adminConfig.settings.${def.key}.label`)}
@@ -164,7 +166,7 @@ function Control({ def, override, effective, say, onSet }: Readonly<RowProps>) {
         onCheckedChange={(v: boolean) => void onSet(v)}
       />
     );
-  if (def.kind === KIND.choice) {
+  if (def.kind === KIND_NAME.choice) {
     return (
       // @ephemeral: the value of a setting being edited (saved by onSet), not a view selection
       <RadioGroup.Root
@@ -181,7 +183,7 @@ function Control({ def, override, effective, say, onSet }: Readonly<RowProps>) {
       </RadioGroup.Root>
     );
   }
-  if (def.kind === KIND.subset) {
+  if (def.kind === KIND_NAME.subset) {
     return (
       <TagSelector
         label={say(`adminConfig.settings.${def.key}.label`)}
@@ -191,7 +193,7 @@ function Control({ def, override, effective, say, onSet }: Readonly<RowProps>) {
       />
     );
   }
-  if (def.kind === KIND.integer)
+  if (def.kind === KIND_NAME.integer)
     return <IntegerControl def={def} current={current as number} say={say} onSet={onSet} />;
   return <BilingualControl current={current as { fr: string; en: string }} say={say} onSet={onSet} />;
 }

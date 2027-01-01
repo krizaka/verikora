@@ -11,7 +11,8 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { includedFor, onSale, soldEntry, subscriptionEntry } from "./prices/plan";
-import { DEFAULT_SUBSCRIPTION, LIMIT, PRICE, PRICES, SOLD, SOLD_KINDS } from "./pricing";
+import { PRICES } from "./pricing";
+import { DEFAULT_SUBSCRIPTION, LIMIT, PRICE, SOLD, SOLD_KINDS } from "./sold";
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const processor = read("../../../deploy/payments-catalogue.json") as {

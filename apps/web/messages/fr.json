@@ -23,7 +23,6 @@
       "privacy": "avis de confidentialité",
       "signUpLink": "Créer un compte",
       "verifiedNotice": "Votre adresse est confirmée. Vous pouvez vous connecter.",
-      "invalidNotice": "Ce lien de confirmation est invalide ou a expiré.",
       "proofOne": "Chaque constat cite sa règle et la ligne sur laquelle il repose.",
       "proofTwo": "Par défaut, le document est supprimé après sa vérification : seul le rapport reste.",
       "proofThree": "Les rapports sont rédigés en français, la langue de leurs règles.",
@@ -541,6 +540,7 @@
       "authenticityTitle": "Traces de modification",
       "authenticityText": "Le fichier PDF lui-même : producteur, dates, enregistrements successifs.",
       "jurisdiction": "Juridiction",
+      "jurisdictionPick": "Choisissez la loi à appliquer",
       "documentType": "Nature du document",
       "documentTypes": {
         "lease": "Un bail de logement",
@@ -893,12 +893,13 @@
       "STATE_IN_USE": "Des dossiers sont encore dans cet état : déplacez-les d'abord.",
       "NOT_EMPTY": "Déplacez ou supprimez d'abord ses collections.",
       "LAST_LIBRARY": "La dernière bibliothèque ne peut pas être supprimée.",
-      "NOT_KEPT": "Ce document n'est pas conservé : seul son rapport reste. Déposez-le de nouveau avec « Conserver mes documents » pour le revérifier.",
+      "NOT_KEPT": "Ce document n'est plus là : il n'est pas conservé. Déposez-le de nouveau pour le vérifier.",
       "STORAGE_UNAVAILABLE": "Le stockage des documents n'a pas répondu.",
       "WRONG_PASSWORD": "Le mot de passe n'est pas le bon.",
       "PASSWORD_TOO_SHORT": "Le mot de passe doit faire au moins 12 caractères.",
       "PASSWORD_TOO_LONG": "Le mot de passe est trop long.",
       "RESET_INVALID": "Ce lien est invalide ou a expiré. Demandez-en un nouveau.",
+      "VERIFY_INVALID": "Ce lien est invalide ou a expiré. Inscrivez-vous de nouveau pour en recevoir un autre.",
       "MAIL_OFF": "L'envoi de courriels n'est pas encore disponible.",
       "CANCEL_SUBSCRIPTION_FIRST": "Annulez d'abord votre abonnement dans le portail de facturation.",
       "EMAIL_MISMATCH": "L'adresse tapée n'est pas celle du compte.",
@@ -1017,6 +1018,7 @@
       "SIGNAL_NOT_FOUND": "Cette trace n'est plus dans le dossier.",
       "LINK_USED": "Ce lien a déjà été utilisé.",
       "LIVE_PRICES_ARE_THE_OWNERS": "Seul le propriétaire change les prix en vigueur.",
+      "CONSENT_OUTDATED": "Un consentement a été retiré depuis l'ouverture de cette page. Voici ce qui est enregistré : vous pouvez choisir de nouveau.",
       "NOTICE_CHANGED": "L'avis a changé depuis votre lecture. Lisez-le de nouveau.",
       "NOT_A_DRAFT": "Seul un brouillon peut être modifié.",
       "NOT_A_LEASE": "Ce document ne ressemble pas à un bail.",
@@ -1463,7 +1465,7 @@
       "privacyLink": "avis de confidentialité",
       "submit": "Créer mon compte",
       "sentTitle": "Vérifiez vos courriels",
-      "sent": "Si cette adresse peut recevoir un message, un lien de confirmation est en route (valide 24 heures). Ouvrez-le pour activer votre compte.",
+      "sent": "Si cette adresse peut recevoir un message, un lien est en route (valide 24 heures). Ouvrez-le pour choisir votre mot de passe.",
       "closedTitle": "L’inscription n’est pas encore ouverte.",
       "closed": "Verikora n’accepte pas de nouveaux comptes pour le moment.",
       "haveAccount": "Vous avez déjà un compte? Connectez-vous",
@@ -1476,15 +1478,19 @@
       "inviteInvalid": "Le lien a expiré, a déjà servi ou a été remplacé. Demandez une nouvelle invitation.",
       "readyTitle": "Votre compte est prêt",
       "ready": "Votre adresse est confirmée.",
-      "signIn": "Se connecter"
+      "signIn": "Se connecter",
+      "tooShort": "Au moins 12 caractères.",
+      "submitEmail": "Recevoir le lien",
+      "emailUse": "Cette adresse sert à vous envoyer le lien. Le mot de passe se choisit ensuite, sur la page du lien.",
+      "privacyNotice": "Avis de confidentialité"
     },
     "verifyEmail": {
-      "title": "Confirmer votre adresse",
-      "lead": "Un clic pour activer votre compte.",
-      "button": "Confirmer mon adresse",
-      "invalid": "Ce lien est invalide ou a expiré. Inscrivez-vous de nouveau pour en recevoir un autre.",
-      "verified": "Votre adresse est confirmée. Vous pouvez vous connecter.",
-      "invalidBanner": "Ce lien de confirmation est invalide ou a expiré."
+      "title": "Ouvrir votre compte",
+      "lead": "Ce lien prouve que cette adresse est la vôtre. Choisissez votre mot de passe pour ouvrir le compte.",
+      "invalidTitle": "Ce lien ne fonctionne plus",
+      "invalid": "Il est invalide, déjà utilisé ou expiré.",
+      "again": "Recevoir un nouveau lien",
+      "verified": "Votre adresse est confirmée. Vous pouvez vous connecter."
     },
     "paywall": {
       "title": "Votre dossier gratuit est utilisé",
@@ -3605,6 +3611,14 @@
         "REPORT_SCHEMA": "Le résultat n'avait pas la forme exigée, nous ne l'avons donc pas affiché. Réessayez.",
         "REPORT_CITATION": "Le résultat citait un passage absent de votre document, nous ne l'avons donc pas affiché. Réessayez.",
         "REPORT_WORDING": "Le résultat employait un mot de verdict que nous refusons (nous donnons des signaux, jamais un verdict), nous ne l'avons donc pas affiché. Réessayez."
+      },
+      "dropAgain": "Déposer le document de nouveau",
+      "erased": {
+        "unreadable": "Nous n'avons pas pu lire ce document assez bien pour le vérifier. Si vous le pouvez, prenez une copie plus nette ou un PDF dont on peut sélectionner le texte.",
+        "refused": "Ce document n'est pas sous une forme que nous pouvons vérifier. Si vous le pouvez, enregistrez-le d'abord en PDF.",
+        "interrupted": "La vérification s'est arrêtée avant la fin, sans faute de votre document.",
+        "unreliable": "Le résultat n'était pas fiable, nous ne l'avons donc pas affiché.",
+        "gone": "Le document n'est pas conservé : il a été effacé, comme annoncé. Déposez-le de nouveau pour relancer la vérification."
       }
     },
     "welcome": {
@@ -4205,6 +4219,7 @@
     "error": {
       "CONSENT_REQUIRED": "Aucun document n'est vérifié sans votre consentement pour cette finalité.",
       "NOTICE_CHANGED": "L'avis a changé depuis votre lecture. Relisez-le, puis consentez.",
+      "CONSENT_OUTDATED": "Un consentement a été retiré depuis l'ouverture de cette page. Voici ce qui est enregistré : vous pouvez choisir de nouveau.",
       "APPLICATION_ERASED": "Cette demande a été supprimée."
     }
   },
@@ -4457,7 +4472,8 @@
       },
       "results": {
         "deleted": "effacé du stockage",
-        "cleared": "vidé de la base de données"
+        "cleared": "vidé de la base de données",
+        "left-in-owner-cloud": "resté dans le nuage du gestionnaire, qu’il a déconnecté : Verikora n’y a plus accès"
       },
       "rules": {
         "after-check": "Effacé après ses vérifications",
@@ -4506,14 +4522,14 @@
   "meta": {
     "siteName": "Verikora",
     "titleTemplate": "{title} · Verikora",
-    "description": "Pour les gestionnaires d’immeubles résidentiels au Québec. Avant la signature, Verikora montre la clause ou la mention du bail à revoir, avec son article."
+    "description": "Pour les travailleurs autonomes et les petites entreprises du Québec. Avant de signer ou de payer, Verikora montre la phrase à revoir dans un contrat, une facture ou un bail, avec son article."
   },
   "chrome": {
     "brandHome": "Verikora, accueil",
     "skip": "Aller au contenu",
     "navLabel": "Principale",
     "nav": {
-      "bail": "Exemple de bail",
+      "limites": "Ses limites",
       "documents": "Vos documents"
     },
     "signIn": "Se connecter",
@@ -4548,7 +4564,7 @@
     }
   },
   "landing": {
-    "title": "Faites lire le bail avant la signature",
+    "title": "Avant de signer",
     "status": {
       "label": "Statut",
       "development": "En développement. L’accès se fait sur invitation ; les inscriptions ouvriront quand notre objectif sera atteint."
@@ -4561,46 +4577,82 @@
   "publicHome": {
     "contact": "Nous contacter",
     "hero": {
-      "title1": "Faites lire le bail.",
-      "title2": "Voyez la clause à revoir.",
-      "lead": "Pour les gestionnaires d’immeubles résidentiels au Québec. Avant la signature, chaque constat nomme sa règle et son article.",
-      "figure": "Une clause d’un bail fictif et le constat que la lecture a rendu",
-      "caption": "Bail fictif. Le constat est celui qu’a rendu la lecture enregistrée le {date}, sur la version de développement."
-    },
-    "pair": {
-      "given": "Donné",
-      "received": "Reçu",
-      "document": "Bail fictif, extrait",
-      "absent": "Aucun passage à citer : la mention est absente du bail.",
-      "languageNote": "Le bail d’exemple est en français, comme l’explication de chaque constat.",
-      "lawyer": "Règle écrite à partir de la loi, en attente de la revue d’un avocat."
+      "title": "Avant de",
+      "lead": "Verikora lit votre contrat, votre facture ou votre bail, et vous montre la phrase à revoir.",
+      "audience": "Pour les travailleurs autonomes et les petites entreprises du Québec."
     },
     "example": {
-      "title": "Il relève aussi ce qui manque.",
-      "lead": "Sur ce bail fictif, la lecture relève {failed} points non respectés : {absent} sur des mentions obligatoires absentes, {quoted} sur une clause du texte.",
-      "picker": "Constats de la lecture",
-      "withQuote": "Clause citée",
-      "withoutQuote": "Mention absente",
-      "caption": "Lecture enregistrée le {date} sur un bail fictif, version de développement. Les articles sont cités par leur numéro, sans le texte de loi daté."
+      "label": "Trois documents fictifs et ce que la lecture a rendu",
+      "given": "Donné",
+      "received": "Reçu",
+      "respected": "Rien à revoir",
+      "toReview": "{count} à revoir",
+      "met": {
+        "one": "{count} respectée",
+        "other": "{count} respectées"
+      },
+      "count": "sur {total} règles",
+      "more": {
+        "one": "Et {count} autre dans le rapport.",
+        "other": "Et {count} autres dans le rapport."
+      },
+      "unsigned": "Signature : aucune dans le texte"
     },
+    "examples": {
+      "contract": {
+        "tab": "Contrat",
+        "word": "signer.",
+        "detail": "Contrat de service fictif, extrait",
+        "caption": "Exemple. Contrat fictif, en anglais ; Verikora explique en français. Lecture enregistrée le {date}, version de développement."
+      },
+      "invoice": {
+        "tab": "Facture",
+        "word": "payer.",
+        "detail": "Facture fictive, extrait",
+        "caption": "Exemple. Facture fictive. Lecture enregistrée le {date}, version de développement."
+      },
+      "lease": {
+        "tab": "Bail",
+        "word": "signer.",
+        "detail": "Bail fictif, extrait",
+        "caption": "Exemple. Bail fictif. Lecture enregistrée le {date}, version de développement."
+      }
+    },
+    "limits": {
+      "title": "Il dit ce qu’il ne vérifie pas.",
+      "checks": "Il vérifie",
+      "checksNot": "Il ne vérifie pas",
+      "contract": {
+        "label": "règles pour un contrat de service",
+        "does": "L’intérêt de retard, la cession des droits d’auteur et la signature.",
+        "doesNot": "Le Code civil du Québec : la fin du contrat, les pénalités, la non-concurrence."
+      },
+      "invoice": {
+        "label": "règles pour une facture",
+        "does": "La date, le total, les taxes, les conditions de paiement et le format des numéros de TPS et de TVQ.",
+        "doesNot": "Que les montants sont justes, ni que ces numéros existent vraiment."
+      },
+      "lease": {
+        "label": "règles pour un bail résidentiel",
+        "does": "Des mentions obligatoires et des clauses sans effet, comme un dépôt de garantie.",
+        "doesNot": "Les clauses particulières (animaux, stationnement, entretien), ni la signature des deux parties."
+      },
+      "unreviewed": "Aucun professionnel n’a encore relu nos règles."
+    },
+    "legalAdvice": "Verikora ne remplace ni un avocat ni un comptable.",
     "documents": {
-      "title": "Vos baux restent sur vos appareils.",
-      "lead": "Seul ce qu’une vérification demande est envoyé. Par défaut, il est effacé dès la vérification faite : seul le rapport reste.",
-      "web": "Web",
-      "web1": "Choisissez la vérification, déposez le bail en PDF, en Word ou en photo : la lecture commence.",
-      "web2": "Les règles appliquées sont celles du Québec en vigueur aujourd’hui. Un bail déjà vérifié peut l’être à une autre date.",
-      "report": "Le rapport",
-      "report1": "Vous donnez accès au rapport à une adresse courriel, pour un temps ou jusqu’à ce que vous le retiriez.",
-      "mac": "macOS",
-      "mac1": "Vérifiez un document ou tout un dossier. Le rapport signé se range à côté du fichier.",
-      "mac2": "Un dossier n’est surveillé que si vous le demandez. Ce qui s’y trouve déjà n’est pas envoyé.",
-      "phone": "Téléphone",
-      "phone1": "Photographiez ou numérisez un document, faites-le vérifier, retrouvez son résultat.",
-      "note": "Apps Mac et téléphone en développement : elles ne sont pas encore distribuées."
+      "title": "Le rapport reste.",
+      "report": {
+        "title": "Le rapport reste",
+        "text": "Vous le retrouvez quand vous voulez."
+      },
+      "access": {
+        "title": "Un accès que vous retirez",
+        "text": "Vous l’ouvrez à une adresse courriel, puis vous le fermez."
+      }
     },
-    "legalAdvice": "Verikora ne remplace pas l’avis juridique d’un avocat.",
     "closing": {
-      "title": "Que relisez-vous à la main avant chaque signature ?"
+      "title": "Que relisez-vous à la main avant de signer ?"
     }
   }
 }

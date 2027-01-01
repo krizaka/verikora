@@ -372,6 +372,7 @@ export const PAGES_ACCESS: Record<string, PageAccess> = {
   "[locale]/(app)/reset-password": P,
   "[locale]/(app)/sign-in": P,
   "[locale]/(app)/sign-up": P,
+  "[locale]/(app)/verify-email": P,
   "[locale]/[...rest]": P,
   "[locale]/confirm-email": P,
   "[locale]/contact": P,
@@ -382,5 +383,4 @@ export const PAGES_ACCESS: Record<string, PageAccess> = {
   "[locale]/rapport/[token]": P,
   "[locale]/screening/[token]": P,
   "[locale]/terms": P,
-  "[locale]/verify-email": P,
 };

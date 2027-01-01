@@ -6,18 +6,18 @@ import { storesOf } from "@/app/active-store";
 import { systemClock } from "@/app/system-clock";
 import { DocumentView } from "@/components/console/DocumentView";
 import { pageSession } from "@/lib/access";
+import { rolesByKind } from "@/lib/check-offer";
 import { isDocumentTab, movedDocumentHref, searchOf } from "@/lib/console-nav";
 import { query } from "@/lib/db";
 import { documentStorage, getDocument } from "@/lib/documents";
 import { appEnvironment } from "@/lib/env";
-import { rolesByKind } from "@/lib/check-offer";
 import { availableFlows, offerFor, rolesOffering } from "@/lib/flows";
-import { LAW_TIME_ZONE } from "@/lib/rulesets";
 import { HttpError } from "@/lib/http";
 import { asLocale, getDictionary } from "@/lib/i18n";
 import { leaseBundle } from "@/lib/lease-bundle";
 import { placeOf } from "@/lib/organisation/store";
 import { registries, registryReport } from "@/lib/registries";
+import { LAW_TIME_ZONE } from "@/lib/rulesets";
 import { withFeatures } from "@/lib/settings/boundary";
 import { insightFeatures } from "@/lib/settings/guards";
 import { answersOf } from "@/lib/signal-answers";
@@ -78,6 +78,7 @@ export default async function DocumentTabPage({
       registry={registry}
       place={await placeOf(query, session.account.id, id)}
       perspective={session.account.perspective}
+      territory={session.account.territory}
       answers={Object.fromEntries((await answersOf([id])).get(id) ?? [])}
       offer={{
         ...offerFor(flows, session.account.perspective),
