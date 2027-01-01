@@ -58,6 +58,7 @@ interface DocumentRow {
   filename: string;
   mime_type: AcceptedType;
   kind: DocumentKind;
+  kind_named: boolean;
   size_bytes: number;
   pages: number | null;
   has_text: boolean;
@@ -116,7 +117,7 @@ export function documentStatus(latest: LatestAnalysis[]): DocumentStatus {
 }
 
 // A reading that was queued or running and never ended (the process restarted) is shown as failed after a few minutes, never as an endless wait.
-const SUMMARY_COLUMNS = `d.id, d.title, d.filename, d.mime_type, d.kind, d.size_bytes, d.pages, d.text <> '' AS has_text, d.created_at,
+const SUMMARY_COLUMNS = `d.id, d.title, d.filename, d.mime_type, d.kind, d.kind_named, d.size_bytes, d.pages, d.text <> '' AS has_text, d.created_at,
   CASE WHEN d.extraction IN ('queued', 'running') AND d.extraction_at < now() - interval '3 minutes' THEN 'failed' ELSE d.extraction END AS extraction,
   d.text_source->'reading' AS reading,
   (SELECT json_agg(json_build_object('studio', l.studio, 'status', l.status, 'attention', l.attention, 'blocking', l.blocking))
@@ -130,6 +131,7 @@ function summary(row: DocumentRow): DocumentSummary {
     filename: row.filename,
     mimeType: row.mime_type,
     kind: row.kind,
+    kindNamed: row.kind_named,
     sizeBytes: row.size_bytes,
     pages: row.pages,
     hasText: row.has_text,
@@ -216,9 +218,37 @@ export async function isPhotoDocument(ownerId: string, id: string): Promise<bool
   return row?.photo ?? false;
 }
 
-/** The person's answer to « Quel document ? » is kept on a document that holds none yet, so the same file dropped again does not ask twice (krizaka-internal#3981). */
-export async function rememberDeclaredKind(ownerId: string, id: string, kind: DocumentKind): Promise<void> {
-  await query("UPDATE documents SET kind = $3 WHERE owner_id = $1 AND id = $2 AND kind = 'other'", [ownerId, id, kind]);
+/**
+ * The person's answer to « Quel document ? » is kept, and wins over the type the reading wrote: the same file dropped again does not
+ * ask twice (krizaka-internal#3981, #8164). `named` false is a check whose request does not say who chose its type (the phone, a
+ * recognised file started on its drop): it answers only for a document that holds no type, which a reading never starts.
+ */
+export async function rememberDeclaredKind(
+  ownerId: string,
+  id: string,
+  kind: DocumentKind,
+  named: boolean,
+): Promise<void> {
+  await query(
+    "UPDATE documents SET kind = $3, kind_named = true WHERE owner_id = $1 AND id = $2 AND ($4 OR kind = 'other')",
+    [ownerId, id, kind, named],
+  );
+}
+
+/** Whether an upload names its document's type: « other » says that nobody did. */
+const namesKind = (requested: DocumentKind | "auto"): boolean => requested !== "auto" && requested !== "other";
+
+/** A file already there, sent again with its type: the person's answer replaces the one the reading wrote. */
+async function nameDuplicate(
+  ownerId: string,
+  row: DocumentRow,
+  requested: DocumentKind | "auto",
+): Promise<DocumentRow> {
+  if (requested === "auto" || requested === "other") {
+    return row;
+  }
+  await rememberDeclaredKind(ownerId, row.id, requested, true);
+  return { ...row, kind: requested, kind_named: true };
 }
 
 /** The kind declared on a document (« Quel document ? »): the compliance check never falls back to a lease's rules for `other`. */
@@ -500,6 +530,7 @@ async function saveDocumentRow(args: {
     filename: string;
     mimeType: AcceptedType;
     kind: DocumentKind;
+    kindNamed: boolean;
     sha256: string;
     sourceSha256: string | null;
     pages: number | null;
@@ -515,13 +546,26 @@ async function saveDocumentRow(args: {
   const { ownerId, id, existing, file, key, text, where, deadline, source, extraction } = args;
   const [row] = existing
     ? await query<DocumentRow>(
-        `WITH d AS (UPDATE documents SET content = ''::bytea, object_key = $3, text = $4, storage = $5, retain_until = $6, keep_consent_at = NULL, text_source = $7, extraction = $8, extraction_error = NULL, extraction_at = now(), sha256 = $9, source_sha256 = $10 WHERE owner_id = $1 AND id = $2 RETURNING *) SELECT ${SUMMARY_COLUMNS} FROM d`,
-        [ownerId, id, key, text, where, deadline, source, extraction, file.sha256, file.sourceSha256],
+        `WITH d AS (UPDATE documents SET content = ''::bytea, object_key = $3, text = $4, storage = $5, retain_until = $6, keep_consent_at = NULL, text_source = $7, extraction = $8, extraction_error = NULL, extraction_at = now(), sha256 = $9, source_sha256 = $10, kind = CASE WHEN $12 THEN $11 ELSE kind END, kind_named = kind_named OR $12 WHERE owner_id = $1 AND id = $2 RETURNING *) SELECT ${SUMMARY_COLUMNS} FROM d`,
+        [
+          ownerId,
+          id,
+          key,
+          text,
+          where,
+          deadline,
+          source,
+          extraction,
+          file.sha256,
+          file.sourceSha256,
+          file.kind,
+          file.kindNamed,
+        ],
       )
     : await query<DocumentRow>(
         `WITH d AS (
-           INSERT INTO documents (id, owner_id, title, filename, mime_type, kind, size_bytes, sha256, pages, content, object_key, text, storage, retain_until, text_source, extraction, source_sha256)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, ''::bytea, $10, $11, $12, $13, $14, $15, $16) RETURNING *)
+           INSERT INTO documents (id, owner_id, title, filename, mime_type, kind, size_bytes, sha256, pages, content, object_key, text, storage, retain_until, text_source, extraction, source_sha256, kind_named)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, ''::bytea, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING *)
          SELECT ${SUMMARY_COLUMNS} FROM d`,
         [
           id,
@@ -540,6 +584,7 @@ async function saveDocumentRow(args: {
           source,
           extraction,
           file.sourceSha256,
+          file.kindNamed,
         ],
       );
   return row!;
@@ -626,7 +671,9 @@ export async function storeDocument(
   );
   // The same file again: reused while it is there. Once erased it is restored below, with this drop's choice and its reports still attached (krizaka-internal#8476); one whose reading failed is read again.
   const restored = existing?.purged === true && (where !== "none" || options.restoreErased !== false);
-  if (existing && existing.extraction !== "failed" && !restored) return { summary: summary(existing), duplicate: true };
+  if (existing && existing.extraction !== "failed" && !restored) {
+    return { summary: summary(await nameDuplicate(ownerId, existing, requested)), duplicate: true };
+  }
   const filename = safeFilename(file.name);
   const deadline = where === "none" && policy ? purgeDeadline(policy.now, policy.purgeAfterHours) : null;
   // Deferred (the upload route): the row is saved at once with its text still to read — an isolated worker reads it after the answer (verikora#21).
@@ -652,6 +699,7 @@ export async function storeDocument(
       filename,
       mimeType,
       kind,
+      kindNamed: namesKind(requested),
       sha256: kept ? createHash("sha256").update(kept).digest("hex") : sha256,
       sourceSha256: kept ? sha256 : null,
       pages: read.pages,
@@ -774,9 +822,9 @@ export async function finishExtraction(args: {
       requested === "auto"
         ? kindFromNature(understanding.understand(read.text, { pages: read.pages }).nature?.id ?? null)
         : requested;
-    // A document purged during the reading keeps no text: only the reading ends.
+    // A document purged during the reading keeps no text: only the reading ends. A type a person named, before or meanwhile, is never read over.
     await query(
-      `UPDATE documents SET text = CASE WHEN ${HOLDS_BYTES} THEN $3 ELSE text END, pages = $4, kind = CASE WHEN $8 AND kind <> 'other' THEN kind ELSE $5 END, title = CASE WHEN $9 OR NOT ${HOLDS_BYTES} THEN title ELSE $6 END, text_source = COALESCE($7, text_source), extraction = 'done', extraction_error = NULL, extraction_at = now() WHERE owner_id = $1 AND id = $2 AND extraction IN ('queued', 'running')`,
+      `UPDATE documents SET text = CASE WHEN ${HOLDS_BYTES} THEN $3 ELSE text END, pages = $4, kind = CASE WHEN kind_named OR ($8 AND kind <> 'other') THEN kind ELSE $5 END, title = CASE WHEN $9 OR NOT ${HOLDS_BYTES} THEN title ELSE $6 END, text_source = COALESCE($7, text_source), extraction = 'done', extraction_error = NULL, extraction_at = now() WHERE owner_id = $1 AND id = $2 AND extraction IN ('queued', 'running')`,
       [
         ownerId,
         id,

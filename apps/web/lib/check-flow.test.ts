@@ -51,7 +51,13 @@ describe("the check flow (the UX review's Y4)", () => {
 
   it("starts the check on the drop when the person named the kind, and lands on the report", () => {
     expect(afterUpload({ requested: "invoice", insight: null, asOf: DAY })).toEqual({
-      start: { studio: "compliance-check", jurisdiction: "QC", ruleset: "qc-invoice", asOf: DAY },
+      start: {
+        studio: "compliance-check",
+        jurisdiction: "QC",
+        ruleset: "qc-invoice",
+        asOf: DAY,
+        documentType: "invoice",
+      },
       confirm: false,
       tab: "verifications",
       mismatch: null,
@@ -64,6 +70,7 @@ describe("the check flow (the UX review's Y4)", () => {
       studio: "compliance-check",
       jurisdiction: "FR",
       asOf: DAY,
+      documentType: "lease",
     });
     expect(
       afterUpload({ requested: "lease", insight: null, jurisdictions: ["QC", "FR", "BE-WAL"], asOf: DAY }),
@@ -77,6 +84,7 @@ describe("the check flow (the UX review's Y4)", () => {
       jurisdiction: "QC",
       ruleset: "qc-invoice",
       asOf: DAY,
+      documentType: "invoice",
     });
   });
 
@@ -185,15 +193,29 @@ describe("the date picks the ruleset version", () => {
   });
 });
 
-describe("the stored type is a person's answer, or Verikora's own reading (krizaka-internal#7664)", () => {
-  it("is the person's when Verikora could not place the text, or read another kind", () => {
-    expect(typeNamedByPerson("lease", insight(null, "unknown"))).toBe("lease");
-    expect(typeNamedByPerson("lease", insight("invoice", "medium"))).toBe("lease");
+describe("the stored type is a person's answer, or Verikora's own reading (krizaka-internal#8164)", () => {
+  it("is the person's only when the document says so: a type of before nobody can vouch for is asked", () => {
+    expect(typeNamedByPerson({ kind: "lease", kindNamed: true })).toBe("lease");
+    expect(typeNamedByPerson({ kind: "lease", kindNamed: false })).toBe("other");
+    expect(typeNamedByPerson({ kind: "lease" })).toBe("other");
   });
-  it("is not known to be when it equals the reading, whatever its confidence, or when no reading is shown", () => {
-    expect(typeNamedByPerson("lease", insight("lease", "medium"))).toBe("other");
-    expect(typeNamedByPerson("invoice", insight("invoice", "high"))).toBe("other");
-    expect(typeNamedByPerson("lease", null)).toBe("other");
+  it("the request says the type a person named, never the one Verikora read alone", () => {
+    const plan = (requested: "auto" | "lease") =>
+      afterUpload({ requested, insight: insight("lease", "high"), jurisdictions: ["FR"], asOf: DAY }).start;
+    expect(plan("lease")).toEqual({
+      studio: "compliance-check",
+      jurisdiction: "FR",
+      asOf: DAY,
+      documentType: "lease",
+    });
+    expect(plan("auto")).toEqual({ studio: "compliance-check", jurisdiction: "FR", asOf: DAY });
+  });
+  it("a batch row marked « other » starts nothing", () => {
+    expect(afterUpload({ requested: "other", insight: insight("lease", "high"), asOf: DAY }).start).toBeNull();
+    expect(afterUpload({ requested: "other", insight: null, asOf: DAY })).toMatchObject({
+      start: null,
+      unsupported: true,
+    });
   });
 });
 
