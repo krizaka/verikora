@@ -63,6 +63,11 @@ services:
       - { key: AUTH_SIGNUP_ENABLED, scope: RUN_TIME, value: "false" }
       - { key: AUTH_ALLOWED_IPS, scope: RUN_TIME, type: SECRET, value: "__AUTH_ALLOWED_IPS__" }
       - { key: ABUSE_CLIENT_IP_HEADER, scope: RUN_TIME, value: "do-connecting-ip" }
+      # Account mails leave from the one domain of the mail plan; the sender's name is the product's (lib/mailer.ts). The key only sends, for that domain.
+      # It is filled by the door that applies this file, from the `dev` environment of krizaka/.github (krizaka-internal#8777).
+      - { key: MAIL_PROVIDER, scope: RUN_TIME, value: "mailgun" }
+      - { key: MAIL_DOMAIN, scope: RUN_TIME, value: "mg.krizaka.com" }
+      - { key: MAIL_API_KEY, scope: RUN_TIME, type: SECRET, value: "__MAIL_API_KEY__" }
       # Payments (ADR-0004): the vendor is a value, its keys SECRETS filled at apply time. Test keys until the owner switches to live.
       - { key: PAYMENTS_PROVIDER, scope: RUN_TIME, value: "stripe" }
       - { key: PAYMENTS_STRIPE_SECRET_KEY, scope: RUN_TIME, type: SECRET, value: __PAYMENTS_STRIPE_SECRET_KEY__ }
