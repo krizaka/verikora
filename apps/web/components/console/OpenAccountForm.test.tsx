@@ -94,6 +94,7 @@ describe("opening an account from a mailed link (krizaka-internal#8774)", () => 
     await mount({ token: "yv1.link" });
     await type(host.querySelector<HTMLInputElement>('input[type="password"]')!, PASSWORD);
     await submit();
+    await vi.waitFor(() => expect(host.querySelectorAll('[role="checkbox"][aria-invalid="true"]')).toHaveLength(2));
     expect(sent).toEqual([]);
   });
 

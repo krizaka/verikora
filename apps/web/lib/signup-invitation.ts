@@ -285,24 +285,25 @@ async function grantPilot(tx: Query, deps: RedeemDeps, accountId: string, code: 
 }
 
 /**
- * The account of the invited address: a new one, or the unconfirmed one an earlier sign-up left (the link proves the mailbox). A confirmed account is refused. The row
- * is written first, then read under lock: a sign-up of the same address at the same moment is waited for, never met as an error (krizaka-internal#8774).
+ * The account of the invited address: a new one, or the unconfirmed one an earlier sign-up left (the link proves the mailbox). A confirmed account is refused. One
+ * statement writes or locks the row, so whatever touches the same address at that moment (a sign-up, a confirmation, a deletion) is waited for, never met as an error.
  */
 async function accountFor(tx: Query, email: string, input: InvitedSignUpInput, now: Date): Promise<string> {
   const passwordHash = await hashPassword(input.password);
-  await tx("INSERT INTO accounts (email, locale) VALUES ($1, $2) ON CONFLICT DO NOTHING", [email, input.locale]);
-  const [account] = await tx<{ id: string; verified: boolean }>(
-    "SELECT id, email_verified_at IS NOT NULL AS verified FROM accounts WHERE email = $1 FOR UPDATE",
-    [email],
+  const [row] = await tx<{ id: string; verified: boolean }>(
+    `INSERT INTO accounts (email, locale) VALUES ($1, $2)
+      ON CONFLICT (email) DO UPDATE SET email = excluded.email RETURNING id, email_verified_at IS NOT NULL AS verified`,
+    [email, input.locale],
   );
-  if (account!.verified) {
+  const account = row!;
+  if (account.verified) {
     throw refuse(409, ACCOUNT_EXISTS, "This address already has an account");
   }
   await tx(
     "UPDATE accounts SET locale = $2, password_hash = $3, terms_version = $4, terms_accepted_at = $5, privacy_accepted_at = $5, email_verified_at = $5 WHERE id = $1",
-    [account!.id, input.locale, passwordHash, TERMS_VERSION, now],
+    [account.id, input.locale, passwordHash, TERMS_VERSION, now],
   );
-  return account!.id;
+  return account.id;
 }
 
 /**

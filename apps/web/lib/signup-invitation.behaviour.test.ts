@@ -410,7 +410,7 @@ describe("signing up through an invitation", () => {
       if (text.includes("UPDATE signup_invitations")) {
         return [redeemRow()];
       }
-      if (text.includes("FROM accounts")) {
+      if (text.includes("INSERT INTO accounts")) {
         return [{ id: "acc-1", verified: false }];
       }
       return [];
@@ -439,14 +439,14 @@ describe("signing up through an invitation", () => {
       if (text.includes("UPDATE signup_invitations")) {
         return [redeemRow()];
       }
-      if (text.includes("FROM accounts")) {
+      if (text.includes("INSERT INTO accounts")) {
         return [{ id: "acc-old", verified: false }];
       }
       return [];
     });
     const result = await signUpWithInvitation(deps(db), base, NOW);
     expect(result.accountId).toBe("acc-old");
-    expect(db.sqlOf("INSERT INTO accounts")[0]!.text).toContain("ON CONFLICT DO NOTHING");
+    expect(db.sqlOf("INSERT INTO accounts")[0]!.text).toContain("ON CONFLICT (email) DO UPDATE");
     const [update] = db.sqlOf("UPDATE accounts");
     expect(update!.values[0]).toBe("acc-old");
     expect(update!.values[4]).toBe(NOW);
@@ -457,7 +457,7 @@ describe("signing up through an invitation", () => {
       if (text.includes("UPDATE signup_invitations")) {
         return [redeemRow()];
       }
-      if (text.includes("FROM accounts")) {
+      if (text.includes("INSERT INTO accounts")) {
         return [{ id: "acc-old", verified: true }];
       }
       return [];
@@ -487,7 +487,7 @@ describe("signing up through an invitation", () => {
       if (text.includes("UPDATE signup_invitations")) {
         return [redeemRow({ grant_kind: "coupon", grant_ref: "PILOT-A" })];
       }
-      if (text.includes("FROM accounts")) {
+      if (text.includes("INSERT INTO accounts")) {
         return [{ id: "acc-1", verified: false }];
       }
       return [];
@@ -508,7 +508,7 @@ describe("signing up through an invitation", () => {
       if (text.includes("UPDATE signup_invitations")) {
         return [redeemRow({ grant_kind: "coupon", grant_ref: "PILOT-A" })];
       }
-      if (text.includes("FROM accounts")) {
+      if (text.includes("INSERT INTO accounts")) {
         return [{ id: "acc-1", verified: false }];
       }
       return [];
@@ -529,7 +529,7 @@ describe("signing up through an invitation", () => {
       if (text.includes("UPDATE signup_invitations")) {
         return [redeemRow({ grant_kind: "coupon", grant_ref: "PILOT-A" })];
       }
-      if (text.includes("FROM accounts")) {
+      if (text.includes("INSERT INTO accounts")) {
         return [{ id: "acc-1", verified: false }];
       }
       return [];
