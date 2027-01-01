@@ -4,6 +4,7 @@ import { accountsSchema, sessionsSchema, signupInvitationsSchema } from "@krizak
 import { couponsSchema } from "@krizaka/coupons";
 import { creditsSchema } from "@krizaka/credits";
 import type { ComposedModule } from "@krizaka/db";
+import { mailSchema } from "@krizaka/mail";
 import { workspaceSchema } from "@krizaka/organize";
 import { paymentsSchema } from "@krizaka/payments";
 import { privacySchema } from "@krizaka/privacy";
@@ -30,7 +31,7 @@ export const ADOPTED: readonly ComposedModule[] = [
   { schema: workspaceSchema(WORKSPACE), context: { tables: {} } },
 ];
 
-/** The modules whose tables this product created through `emitMigration` (committed in its own sequence): `audit` (0037, verikora#259), `credits` (0050, verikora#261), `privacy` (0051, verikora#264), `payments` and `coupons` (0052, verikora#262), `storage` (0058, verikora#523: the admin's providers), `auth_signup_invitations` (0004, krizaka-internal#3230: the admin's invitations to a closed sign-up), `rate_limit` (0013, krizaka-internal#7768: the windows of the action limits). */
+/** The modules whose tables this product created through `emitMigration` (committed in its own sequence): `audit` (0037, verikora#259), `credits` (0050, verikora#261), `privacy` (0051, verikora#264), `payments` and `coupons` (0052, verikora#262), `storage` (0058, verikora#523: the admin's providers), `auth_signup_invitations` (0004, krizaka-internal#3230: the admin's invitations to a closed sign-up), `rate_limit` (0013, krizaka-internal#7768: the windows of the action limits), `mail` (0015 and 0016, krizaka-internal#8782: the delivery log, the suppressions, the links already mailed). */
 export const EMITTED: readonly ComposedModule[] = [
   { schema: auditSchema, context: { tables: { owner: "accounts" } } },
   { schema: creditsSchema, context: { tables: { owner: "accounts" } } },
@@ -40,6 +41,7 @@ export const EMITTED: readonly ComposedModule[] = [
   { schema: storageSchema, context: { tables: {} } },
   { schema: signupInvitationsSchema, context: { tables: {} } },
   { schema: rateLimitSchema, context: { tables: {} } },
+  { schema: mailSchema, context: { tables: {} } },
 ];
 
 export const MODULES: readonly ComposedModule[] = [...ADOPTED, ...EMITTED];

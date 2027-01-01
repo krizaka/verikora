@@ -1996,9 +1996,17 @@
           }
         },
         "mail": {
-          "testAddresses": {
-            "label": "Adresses de test des courriels",
-            "hint": "Les seules adresses à qui un site qui n'est pas la production peut écrire, séparées par des virgules. La production n'en tient pas compte."
+          "allowlist": {
+            "label": "Adresses à qui un site de test peut écrire",
+            "hint": "Séparées par des virgules. Toute autre adresse est refusée. La production écrit à tout le monde."
+          },
+          "replyTo": {
+            "label": "Adresse de réponse",
+            "hint": "Où arrive une réponse à nos courriels. Vide : la réponse va à l'expéditeur."
+          },
+          "retentionDays": {
+            "label": "Journal des courriels",
+            "hint": "Jours de conservation du journal des envois. Il ne contient aucune adresse. De 1 à 3650."
           }
         },
         "pricing": {

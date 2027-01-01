@@ -53,8 +53,9 @@ Moved here from AGENTS.md when it took the org template (krizaka/.github `docs/s
 - A report is shown as Sovkora returned it (`packages/core` `reportOf`): a shape it did not send is `null`, never a guess.
   The home shows **three recorded readings** (`content/home-examples.ts` → `content/pack-proofs/*.json`, read by `lib/public-home.ts`): a service contract, an invoice, a lease; titles, articles, sentences and figures come from the run and its ruleset, and an unfinished run stops the build. The app's sample report is a fictitious sample lease sent to Sovkora's compliance Studio on dev (Québec ruleset), the answer kept exactly as Sovkora returned it in `apps/web/content/recorded-runs/<side>.json` — written by `scripts/record-runs.mjs` (key from the environment, never by hand; re-run it when the ruleset or the Studio changes). `lib/recorded-runs.ts` validates both at build: a page without a recorded run does not build (`lib/recorded-runs.test.ts`). The platform's own showcase (an administrator promotes a check on a sample document, `lib/showcase.ts`, `/api/showcase/*`) stays available but the page no longer depends on it.
 - **E-mail** (verikora#48): every message is a template of `@krizaka/email` in Verikora's brand — `confirmEmail` (sign-up), `passwordReset`, `emailChange` — sent by
-  `lib/mailer.ts` through the `MAIL_*` provider; no hand-written text or HTML. One send per link (`mail_intentions`), never to an address the provider reported
-  (`mail_suppressions`, fed by `POST /api/webhooks/mail`, signed with `MAIL_WEBHOOK_SIGNING_KEY`), a delivery log that holds a hash of the recipient. A new
+  `lib/mailer.ts` through `@krizaka/mail` and the `MAIL_*` provider; no hand-written text or HTML. The module's schema `mail` remembers one send per link, the
+  addresses never mailed again (fed by `POST /api/webhooks/mail`, signed with `MAIL_WEBHOOK_SIGNING_KEY`) and a delivery log: hashes only, no address. Only
+  `APP_ENVIRONMENT=prod` mails everyone; elsewhere the subject says test and only `mail.allowlist` is mailed. A mail is delivered at once, never queued: a queue would hold the link. A new
   email is a template added to the package first.
 
 ## 3. The product is independent

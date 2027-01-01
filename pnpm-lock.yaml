@@ -310,6 +310,9 @@ importers:
       '@krizaka/intl':
         specifier: ^0.4.1
         version: 0.4.1
+      '@krizaka/mail':
+        specifier: 2.2.0
+        version: 2.2.0(vitest@4.1.12)(zod@4.6.7)
       '@krizaka/org':
         specifier: ^2.0.0
         version: 2.0.0
@@ -2144,6 +2147,11 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
+  '@krizaka/db@2.2.0':
+    resolution: {integrity: sha512-SWnZeWsE4P4/HSoFHIHm1dX/VZ9CnkcmeR3urN91i9Io5Cw97ytL4TBBwd294xREwV3X81hFlwrTl9V5WeZiww==}
+    engines: {node: '>=22'}
+    hasBin: true
+
   '@krizaka/discovery@0.1.4':
     resolution: {integrity: sha512-dcxz4aTjf57LithAgO5i62VSz0wibp0rzC9yH31UGIZl/zJ/zjpeihL21rP47COgErDEHgEFKCXedWoZcvbkYw==}
     engines: {node: '>=22'}
@@ -2190,6 +2198,18 @@ packages:
     resolution: {integrity: sha512-mxk3T8OBwdHYC2nJMUDqNzts3mu2gcvdcqZ7qBFRq64D8cfxqR1d3hTy6lYpMjyCnxmsuBBZ6ACrc1+tlnjB8g==}
     engines: {node: '>=22'}
 
+  '@krizaka/mail@2.2.0':
+    resolution: {integrity: sha512-WNEmGvmqtsvLTULdFueZjNYcDnhu6gSoyWAF4xypeNLVbwrMS7BbRiVnMKIy3jTxnvXZLU7xQMsYk7Jp15C7ww==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      vitest: '>=4'
+      zod: 4.6.7
+    peerDependenciesMeta:
+      vitest:
+        optional: true
+      zod:
+        optional: true
+
   '@krizaka/org@2.0.0':
     resolution: {integrity: sha512-6A7eWb4tYAtwWj56uhq7CT0v+QIqY9pTfAyNfOL/ZqEdlYW1piM0XBu/ASdwcGgYU/0GCkbvBx/sVY1k+0E7KQ==}
     engines: {node: '>=22'}
@@ -2197,6 +2217,11 @@ packages:
 
   '@krizaka/org@2.1.0':
     resolution: {integrity: sha512-1h1UIVy5lM9Q81vviNEu9966O01H6S7SBedhhULv1R6NaxJ+yvrkzXlpohgV8tHx73TZq/iHcwgzG6xtHPOTiQ==}
+    engines: {node: '>=22'}
+    hasBin: true
+
+  '@krizaka/org@2.2.0':
+    resolution: {integrity: sha512-bJJeMv6r5W6ruT9IMf1ssY0ecrn2eSe7ybt9vHv5yRGRho9eAwyjxBoJZVIhOPXeHPvk/eVlTxPferyiSXEyDQ==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -2313,6 +2338,12 @@ packages:
     peerDependencies:
       zod: 4.6.7
 
+  '@krizaka/settings@2.2.0':
+    resolution: {integrity: sha512-mwv7Muj6dAic51CiiAzZR9NOiYA51WpRN3X2+cxt9oQxUpQTlToyMNAaekeu8b0KONVuh7OpZIY5xiDsUUPxPg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: 4.6.7
+
   '@krizaka/sovkora-client@2.0.0':
     resolution: {integrity: sha512-2hCmZmXzM3b90L2hRH7jClmuBeAj6qh1nTqQr9A/vfdJK3hS85tG08UDR/bDBTejtQ6HrYWaHGFPQ0E4zSVQWA==}
     engines: {node: '>=22'}
@@ -2346,6 +2377,10 @@ packages:
 
   '@krizaka/time@2.1.0':
     resolution: {integrity: sha512-xstqQ5m12jU1zU3XWbfpnc49ZTd2AamU99g3jvCUpTPvW11xfXbGDY6KGc5H1PJ3uH2uBThe4Z5bZCvtElKQMw==}
+    engines: {node: '>=22'}
+
+  '@krizaka/time@2.2.0':
+    resolution: {integrity: sha512-rKXwSNSXZPk7HjQF/aBxCN5/SeBw53WzBbyarJcIywuyBX5Nzgc/sPAIbPlCw7tyE8R51RiZpf0vUVOtasjkhA==}
     engines: {node: '>=22'}
 
   '@krizaka/tokens@5.17.0':
@@ -11039,6 +11074,8 @@ snapshots:
 
   '@krizaka/db@2.1.0': {}
 
+  '@krizaka/db@2.2.0': {}
+
   '@krizaka/discovery@0.1.4(react@19.3.1)':
     dependencies:
       '@noble/curves': 2.4.0
@@ -11093,9 +11130,20 @@ snapshots:
 
   '@krizaka/intl@0.4.1': {}
 
+  '@krizaka/mail@2.2.0(vitest@4.1.12)(zod@4.6.7)':
+    dependencies:
+      '@krizaka/db': 2.2.0
+      '@krizaka/settings': 2.2.0(zod@4.6.7)
+      '@krizaka/time': 2.2.0
+    optionalDependencies:
+      vitest: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+      zod: 4.6.7
+
   '@krizaka/org@2.0.0': {}
 
   '@krizaka/org@2.1.0': {}
+
+  '@krizaka/org@2.2.0': {}
 
   '@krizaka/organize@0.6.1(vitest@4.1.12)':
     dependencies:
@@ -11232,6 +11280,12 @@ snapshots:
       '@krizaka/org': 2.1.0
       zod: 4.6.7
 
+  '@krizaka/settings@2.2.0(zod@4.6.7)':
+    dependencies:
+      '@krizaka/db': 2.2.0
+      '@krizaka/org': 2.2.0
+      zod: 4.6.7
+
   '@krizaka/sovkora-client@2.0.0':
     dependencies:
       '@krizaka/resilience': 2.0.0
@@ -11258,6 +11312,10 @@ snapshots:
       date-fns: 4.4.0
 
   '@krizaka/time@2.1.0':
+    dependencies:
+      date-fns: 4.4.0
+
+  '@krizaka/time@2.2.0':
     dependencies:
       date-fns: 4.4.0
 

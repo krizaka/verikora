@@ -106,6 +106,9 @@ async function start() {
       // The windows of the action limits that ended (krizaka-internal#7768).
       const { sweepLimits } = await import("./lib/limits");
       await sweepLimits(new Date());
+      // The delivery log and the links already mailed, past `mail.retentionDays` (krizaka-internal#8782).
+      const { mailFor } = await import("./lib/mailer");
+      await mailFor(readEnv()).purge();
       // The retention sweep (verikora#125): documents past their window, screening results past their policy's days.
       const { purgeExpired: purgeDocuments } = await import("./lib/retention");
       const { purgeExpired: purgeResults } = await import("./lib/screening");

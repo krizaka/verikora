@@ -90,6 +90,20 @@
       "settled_amount",
       "status"
     ],
+    "mail.delivery": [
+      "at",
+      "category",
+      "detail",
+      "id",
+      "idempotency_key",
+      "locale",
+      "message_id",
+      "status",
+      "template",
+      "to_hash"
+    ],
+    "mail.idempotency": ["created_at", "key"],
+    "mail.suppression": ["address_hash", "created_at", "reason"],
     "organize.applicant_file_status": ["changed_at", "changed_by", "entity_id", "state"],
     "organize.applicant_file_tag": ["entity_id", "kind", "tag_id"],
     "organize.collection_status": ["changed_at", "changed_by", "entity_id", "state"],
@@ -330,8 +344,6 @@
     "public.folders": ["collection_id", "created_at", "id", "name"],
     "public.krizaka_module_versions": ["applied_at", "checksum", "module", "version"],
     "public.libraries": ["created_at", "id", "name", "owner_id"],
-    "public.mail_intentions": ["claimed_at", "key"],
-    "public.mail_suppressions": ["at", "email", "reason"],
     "public.overage_charges": [
       "account_id",
       "amount_cents",

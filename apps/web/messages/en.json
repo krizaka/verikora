@@ -1996,9 +1996,17 @@
           }
         },
         "mail": {
-          "testAddresses": {
-            "label": "Test e-mail addresses",
-            "hint": "The only addresses a site that is not production may write to, separated by commas. Production ignores it."
+          "allowlist": {
+            "label": "Addresses a test site may write to",
+            "hint": "Separated by commas. Every other address is refused. Production writes to everyone."
+          },
+          "replyTo": {
+            "label": "Reply address",
+            "hint": "Where a reply to our e-mails goes. Empty: replies go to the sender."
+          },
+          "retentionDays": {
+            "label": "E-mail log",
+            "hint": "Days we keep the log of sent e-mails. It holds no address. From 1 to 3650."
           }
         },
         "pricing": {
