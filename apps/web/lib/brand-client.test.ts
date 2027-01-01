@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
 import ts from "typescript";
@@ -35,55 +35,89 @@ const isTypeOnly = (node: ts.ImportDeclaration | ts.ExportDeclaration): boolean 
   return clause.isTypeOnly || (!clause.name && onlyTypes);
 };
 
-const known = new Map<string, string[]>();
-/** What a file imports at run time: its static imports and re-exports, and its `import("…")`. */
-const importsOf = (path: string): string[] => {
+interface Module {
+  /** `"use client"`, `"use server"`: the strings that open the file. */
+  directives: string[];
+  /** What it imports at run time: its static imports and re-exports, and its `import("…")`. */
+  imports: string[];
+}
+const known = new Map<string, Module>();
+const moduleOf = (path: string): Module => {
   const before = known.get(path);
   if (before) {
     return before;
   }
   const source = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
-  const found: string[] = [];
+  const directives: string[] = [];
+  for (const statement of source.statements) {
+    if (!ts.isExpressionStatement(statement) || !ts.isStringLiteral(statement.expression)) {
+      break;
+    }
+    directives.push(statement.expression.text);
+  }
+  const imports: string[] = [];
   const visit = (node: ts.Node): void => {
     const declared = ts.isImportDeclaration(node) || ts.isExportDeclaration(node);
     if (declared && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier) && !isTypeOnly(node)) {
-      found.push(node.moduleSpecifier.text);
+      imports.push(node.moduleSpecifier.text);
     }
     if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
       const [target] = node.arguments;
-      if (target && ts.isStringLiteral(target)) {
-        found.push(target.text);
+      if (target && ts.isStringLiteralLike(target)) {
+        imports.push(target.text);
       }
     }
     ts.forEachChild(node, visit);
   };
   visit(source);
-  known.set(path, found);
-  return found;
+  const read = { directives, imports };
+  known.set(path, read);
+  return read;
 };
 
-const FAMILY = /^(@krizaka\/[\w-]+)(\/.+)?$/;
+type Target = string | null | { [condition: string]: Target };
+/** The conditions a browser build answers to. */
+const CONDITIONS = new Set(["browser", "import", "default"]);
+const chosen = (target: Target | undefined): string | null => {
+  if (typeof target === "string" || !target) {
+    return target ?? null;
+  }
+  const match = Object.keys(target).find((condition) => CONDITIONS.has(condition) && chosen(target[condition]));
+  return match ? chosen(target[match]) : null;
+};
+
+const FAMILY = /^(@(?:krizaka|verikora)\/[\w-]+)(\/.+)?$/;
+/** The package's folder, looked for from the file that imports it, as Node does. */
+const packageFolder = (from: string, name: string): string | null => {
+  for (let dir = dirname(realpathSync(from)); dir !== dirname(dir); dir = dirname(dir)) {
+    const folder = join(dir, "node_modules", name);
+    if (existsSync(folder)) {
+      return realpathSync(folder);
+    }
+  }
+  return null;
+};
 /** The file of one of our packages a specifier names, by the package's own `exports`: a package may bring the record too. */
-const packageFile = (specifier: string): string | null => {
-  const [, name, entry = ""] = FAMILY.exec(specifier) ?? [];
-  if (!name) {
-    return null;
+const packageFile = (from: string, specifier: string): string => {
+  const [, name, entry = ""] = FAMILY.exec(specifier)!;
+  const folder = packageFolder(from, name!);
+  const { exports } = folder
+    ? (JSON.parse(readFileSync(join(folder, "package.json"), "utf8")) as { exports?: Record<string, Target> })
+    : {};
+  const wildcard = Object.keys(exports ?? {}).find(
+    (key) => key.endsWith("*") && `.${entry}`.startsWith(key.slice(0, -1)),
+  );
+  const target = chosen(exports?.[`.${entry}`]) ?? (wildcard ? chosen(exports?.[wildcard]) : null);
+  if (!folder || !target) {
+    // A way the walk cannot follow could lead to the record: never passed over in silence.
+    throw new Error(`${relative(ROOT, from)} imports ${specifier}, which cannot be resolved`);
   }
-  const folder = join(ROOT, "node_modules", name);
-  if (!existsSync(folder)) {
-    return null;
-  }
-  const { exports } = JSON.parse(readFileSync(join(folder, "package.json"), "utf8")) as {
-    exports?: Record<string, { import?: string } | string>;
-  };
-  const target = exports?.[`.${entry}`];
-  const file = typeof target === "string" ? target : target?.import;
-  return file ? join(folder, file) : null;
+  return join(folder, target.replace("*", wildcard ? `.${entry}`.slice(wildcard.length - 1) : "*"));
 };
 
 const fileOf = (from: string, specifier: string): string | null => {
   if (FAMILY.test(specifier)) {
-    return packageFile(specifier);
+    return packageFile(from, specifier);
   }
   const base = specifier.startsWith("@/")
     ? join(ROOT, specifier.slice(2))
@@ -93,10 +127,9 @@ const fileOf = (from: string, specifier: string): string | null => {
   return base && (EXTENSIONS.map((e) => base + e).find((p) => existsSync(p) && statSync(p).isFile()) ?? null);
 };
 
-const isClient = (path: string) =>
-  /^\s*(?:\/\*[\s\S]*?\*\/\s*|\/\/.*\s*)*["']use client["']/.test(readFileSync(path, "utf8"));
+const isClient = (path: string) => moduleOf(path).directives.includes("use client");
 /** A server action's file never travels: the browser receives a reference. */
-const staysOnServer = (path: string) => /^\s*["']use server["']/.test(readFileSync(path, "utf8"));
+const staysOnServer = (path: string) => moduleOf(path).directives.includes("use server");
 
 /** The chain from a client file to the record, or null. */
 function wayToRecord(start: string): string[] | null {
@@ -104,7 +137,7 @@ function wayToRecord(start: string): string[] | null {
   const seen = new Set([start]);
   for (let chain = queue.shift(); chain; chain = queue.shift()) {
     const file = chain.at(-1)!;
-    for (const specifier of importsOf(file)) {
+    for (const specifier of moduleOf(file).imports) {
       if (specifier === RECORD || specifier.startsWith(`${RECORD}/`)) {
         return [...chain, specifier];
       }
@@ -132,5 +165,12 @@ describe("the company's record stays on the server (krizaka-internal#8162)", () 
 
   it("the walk finds the record through another file", () => {
     expect(wayToRecord(join(ROOT, "lib/settings/display-name.ts"))?.at(-1)).toBe(RECORD);
+  });
+
+  it("the walk reads the workspace's own packages and every package of the family", () => {
+    const client = join(ROOT, "components/console/StartChecks.tsx");
+    expect(moduleOf(fileOf(client, "@verikora/core")!).imports.length).toBeGreaterThan(0);
+    expect(wayToRecord(fileOf(client, "@krizaka/settings")!)?.at(-1)).toMatch(/^@krizaka\/org/);
+    expect(() => fileOf(client, "@krizaka/no-such-package")).toThrow("cannot be resolved");
   });
 });

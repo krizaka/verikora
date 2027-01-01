@@ -149,6 +149,8 @@ describe("the org record check", () => {
 
   it("a retired code name in a signed-in script is refused", () => {
     expect(() => checkAppScripts(dir, ["yomizaka"])).toThrow(/run the build first/);
+    put(".next/static/media/mark.svg", "<svg/>");
+    expect(() => checkAppScripts(dir, ["yomizaka"])).toThrow(/run the build first/);
     put(".next/static/chunks/app/page.js", 'let e={yomizaka:"folioviv"};');
     expect(checkAppScripts(dir, ["yomizaka"])).toEqual(["organisation record in chunks/app/page.js: yomizaka"]);
     put(".next/static/chunks/app/page.js", "let e={};");

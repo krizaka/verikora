@@ -188,7 +188,9 @@ const APP_SCRIPTS_OPTION = "--app-scripts";
 /** The application's own scripts hold no more of the company's record than the public ones (krizaka-internal#8162). */
 export function checkAppScripts(appDir, codeNames) {
   const dir = join(appDir, APP_SCRIPTS_DIR);
-  if (!existsSync(dir)) {
+  const holdsScripts =
+    existsSync(dir) && readdirSync(dir, { recursive: true }).some((file) => String(file).endsWith(".js"));
+  if (!holdsScripts) {
     throw new Error(`no built scripts in ${APP_SCRIPTS_DIR}: run the build first`);
   }
   return checkNoOrgRecord(dir, codeNames);
