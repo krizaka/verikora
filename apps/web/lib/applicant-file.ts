@@ -12,7 +12,6 @@ import {
   CONSENT_PURPOSE,
   type ConsentPurpose,
   hasConsent,
-  withApplicationDocuments,
 } from "./applicant-consent";
 import {
   assertOpen,
@@ -23,6 +22,7 @@ import {
   requestedTypes,
   retentionOf,
 } from "./applicant-file-rules";
+import { withApplicationDocuments } from "./applicant-lock";
 import { audit } from "./audit";
 import { releaseAudit, reserveAudit } from "./billing";
 import { query } from "./db";
@@ -306,7 +306,7 @@ export async function uploadApplicantDocument(
     if (!type.acceptedKinds.includes(fileKind)) {
       throw refuse(415, "FILE_NOT_ACCEPTED", "This document must be sent as a PDF", { type: typeId });
     }
-    const { summary, duplicate } = await storeDocument(
+    const { summary, duplicate, heldBy } = await storeDocument(
       link.landlord_id,
       { name: file.name, type: file.type, size: file.size },
       file.bytes,
@@ -317,7 +317,7 @@ export async function uploadApplicantDocument(
       throw refuse(409, "DUPLICATE_DOCUMENT", "This file was already sent");
     }
     // Linked to the application, then the consent is checked again: a withdrawal during the upload deletes it.
-    await attachUnderLock(link.landlord_id, summary.id, link.id, ctx.store);
+    await attachUnderLock(link.landlord_id, summary.id, link.id, heldBy);
     await query("UPDATE documents SET document_type = $2, retention_policy = $3 WHERE id = $1", [
       summary.id,
       typeId,

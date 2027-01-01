@@ -204,6 +204,16 @@ describe.runIf(process.env.DATABASE_IT === "1" && !!process.env.DATABASE_URL)("c
     expect(await grantConsent(app, KEEP, { ...GIVEN, withdrawalsSeen: withdrawals }, NOW)).toBe(true);
   });
 
+  it("a withdrawal that finds nothing active still stops a consent sent before it", async () => {
+    const KEEP = CONSENT_PURPOSE.DOCUMENT_KEEP;
+    await withdrawConsent(app, KEEP, NOW); // nothing stands now
+    const late = { ...GIVEN, withdrawalsSeen: (await consentState(app)).withdrawals };
+    // A second window withdraws while the consent of the first one is held up on the network.
+    expect(await withdrawConsent(app, KEEP, NOW)).toBe(false);
+    await expect(grantConsent(app, KEEP, late, NOW)).rejects.toMatchObject({ body: { code: "CONSENT_OUTDATED" } });
+    expect(await activeConsents(app)).not.toContain(KEEP);
+  });
+
   it("a late consent that meets the withdrawal waits for it, then is refused", async () => {
     const KEEP = CONSENT_PURPOSE.DOCUMENT_KEEP;
     await grantConsent(app, KEEP, GIVEN, NOW);
@@ -242,7 +252,7 @@ describe.runIf(process.env.DATABASE_IT === "1" && !!process.env.DATABASE_URL)("c
     let consent: Promise<unknown> = Promise.resolve();
     await transaction(async (tx) => {
       await tx("SELECT 1 FROM screenings WHERE id = $1 FOR NO KEY UPDATE", [made.id]);
-      erasure = eraseApplication(made.id, landlord.id, undefined, NOW);
+      erasure = eraseApplication(made.id, landlord.id, async () => undefined, NOW);
       await vi.waitFor(async () => expect(await waitingForALock()).toBe(1), { timeout: 5_000 });
       consent = grantConsent(made.id, CONSENT_PURPOSE.DOCUMENT_CHECK, GIVEN, NOW);
       await vi.waitFor(async () => expect(await waitingForALock()).toBe(2), { timeout: 1_000 }).catch(() => undefined);
@@ -253,7 +263,7 @@ describe.runIf(process.env.DATABASE_IT === "1" && !!process.env.DATABASE_URL)("c
   });
 
   it("erasure blanks the personal fields and audits without the e-mail", async () => {
-    await eraseApplication(app, landlord.id, undefined, NOW);
+    await eraseApplication(app, landlord.id, async () => undefined, NOW);
     const row = await byToken(token);
     expect(row).toMatchObject({ status: "erased", tenant_name: "" });
     expect(row.tenant_email).toMatch(/@erased\.invalid$/);

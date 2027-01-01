@@ -1,5 +1,5 @@
 import { memoryStore } from "@verikora/core";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { eraseApplication } from "./applicant-consent";
 import { purgeApplicationFiles } from "./applicant-file";
@@ -8,6 +8,14 @@ import { verifyDeletionReceipt } from "./deletion-receipt";
 import { signingKey } from "./report-signer";
 import { purgeDocument } from "./retention";
 import { requestScreening } from "./screening";
+import type { DocumentFileStore } from "./storage/port";
+
+const holder = vi.hoisted(() => ({ store: null as DocumentFileStore | null }));
+/** The store that holds the files of the manager's decision: this installation configures none. */
+vi.mock("@/app/active-store", async (original) => ({
+  ...(await original<typeof import("@/app/active-store")>()),
+  holderOf: async () => holder.store,
+}));
 
 /** krizaka-internal#3381 against the real database (DATABASE_IT=1 DATABASE_URL=…): a receipt only once the store confirms the object is gone. */
 const enabled = process.env.DATABASE_IT === "1" && !!process.env.DATABASE_URL;
@@ -86,7 +94,7 @@ describe.runIf(enabled)("a deletion receipt for every purged or erased file (kri
     const app = await application(owner);
     const id = await held(owner.id, s, app);
     const key = `${owner.id}/${id}/original.txt`;
-    await eraseApplication(app, owner.id, s, NOW);
+    await eraseApplication(app, owner.id, async () => s, NOW);
     expect(await s.get(key)).toBeNull();
     const [r, ...rest] = await receipts(id);
     expect(rest).toEqual([]);
@@ -99,7 +107,9 @@ describe.runIf(enabled)("a deletion receipt for every purged or erased file (kri
     const s = store();
     const app = await application(owner);
     const id = await held(owner.id, s, app, true);
+    holder.store = s;
     await purgeApplicationFiles(owner.id, app, s);
+    expect(await s.get(`${owner.id}/${id}/original.txt`)).toBeNull();
     const [r] = await receipts(id);
     expect(r?.rule).toBe("after-decision");
   });
@@ -119,7 +129,7 @@ describe.runIf(enabled)("a deletion receipt for every purged or erased file (kri
     const s = store();
     const app = await application(owner);
     const id = await held(owner.id, s, app);
-    await expect(eraseApplication(app, owner.id, brokenOf(s), NOW)).rejects.toBeTruthy();
+    await expect(eraseApplication(app, owner.id, async () => brokenOf(s), NOW)).rejects.toBeTruthy();
     expect(await receipts(id)).toEqual([]);
   });
 });

@@ -13,6 +13,8 @@ import { requestApplicantFile, uploadApplicantDocument } from "./applicant-file"
 import { migrate, query } from "./db";
 import { storeDocument } from "./documents";
 import { cleanPdf } from "./preflight/fixtures";
+import { noneStore } from "./storage/none";
+import { DocumentStoreError } from "./storage/port";
 
 /** krizaka-internal#8153 against the real database (DATABASE_IT=1 DATABASE_URL=…): an erased file keeps no document, whatever arrives meanwhile. */
 const enabled = process.env.DATABASE_IT === "1" && !!process.env.DATABASE_URL;
@@ -108,6 +110,38 @@ describe.runIf(enabled)("an erasure and an upload that meet (krizaka-internal#81
     };
     return { id: made.id, store, keys, upload, stopAt, release: () => open() };
   };
+  /** A file whose applicant did not ask to keep documents: they wait in Krizaka's working store, and the manager's keeps nothing. */
+  const unkeptFile = async () => {
+    const working = memoryStore({ kind: "bunny", devOnly: true, owner: "krizaka", residency: "elsewhere" });
+    const keys = new Set<string>();
+    const held: typeof working = {
+      ...working,
+      put: async (key, ...rest) => {
+        keys.add(key);
+        return working.put(key, ...rest);
+      },
+      delete: async (key) => {
+        keys.delete(key);
+        return working.delete(key);
+      },
+    };
+    const made = await requestApplicantFile(
+      landlord,
+      { candidateName: "Noa Fictif", candidateEmail: `u${++n}-${stamp}@exemple.test`, types: ["pay-stub"] },
+      NOW,
+    );
+    const given = { noticeVersion: NOTICE_VERSION, means: CONSENT_MEANS.WEB_FORM };
+    await grantConsent(made.id, CONSENT_PURPOSE.DOCUMENT_CHECK, given, NOW);
+    return { id: made.id, held, keys };
+  };
+  const unkept = (held: Parameters<typeof attachToApplication>[3]) => ({
+    keep: false,
+    store: noneStore(),
+    working: held,
+    tenant: TENANT,
+    now: NOW,
+    purgeAfterHours: 24,
+  });
   const settled = async (work: Promise<unknown>) => {
     let done = false;
     void work.finally(() => {
@@ -124,7 +158,7 @@ describe.runIf(enabled)("an erasure and an upload that meet (krizaka-internal#81
   it("a document uploaded during the erasure does not outlive it", async () => {
     const file = await fileWithADocument();
     const deleting = file.stopAt("delete");
-    const erasure = eraseApplication(file.id, landlord.id, file.store, NOW);
+    const erasure = eraseApplication(file.id, landlord.id, async () => file.store, NOW);
     await deleting;
     const upload = failureOf(file.upload("second"));
     await settled(upload);
@@ -140,7 +174,7 @@ describe.runIf(enabled)("an erasure and an upload that meet (krizaka-internal#81
     const storing = file.stopAt("put");
     const upload = failureOf(file.upload("second"));
     await storing;
-    const erasure = eraseApplication(file.id, landlord.id, file.store, NOW);
+    const erasure = eraseApplication(file.id, landlord.id, async () => file.store, NOW);
     await settled(erasure);
     file.release();
     await Promise.all([upload, erasure]);
@@ -159,7 +193,7 @@ describe.runIf(enabled)("an erasure and an upload that meet (krizaka-internal#81
       purgeAfterHours: 24,
     });
     const deleting = file.stopAt("delete");
-    const erasure = eraseApplication(file.id, landlord.id, file.store, NOW);
+    const erasure = eraseApplication(file.id, landlord.id, async () => file.store, NOW);
     await deleting;
     const link = failureOf(attachToApplication(landlord.id, summary.id, file.id, file.store));
     await settled(link);
@@ -167,6 +201,41 @@ describe.runIf(enabled)("an erasure and an upload that meet (krizaka-internal#81
     await erasure;
     expect(await link).toMatchObject({ body: { code: "CONSENT_REQUIRED" } });
     expect(await documentsOf()).toEqual([]);
+    expect([...file.keys]).toEqual([]);
+  });
+
+  it("a document that is not kept leaves the store it waits in, or the erasure fails", async () => {
+    const file = await unkeptFile();
+    const own = await pdf(`unkept-${n}`);
+    const { summary, heldBy } = await storeDocument(landlord.id, own, own.bytes, "other", unkept(file.held));
+    await attachToApplication(landlord.id, summary.id, file.id, heldBy);
+    expect(file.keys.size).toBe(1);
+    // The store where the manager keeps documents holds nothing: asking it proves no deletion.
+    await expect(eraseApplication(file.id, landlord.id, async () => noneStore(), NOW)).rejects.toThrow(
+      DocumentStoreError,
+    );
+    expect(await query("SELECT 1 FROM deletion_receipts WHERE document_id = $1", [summary.id])).toEqual([]);
+    await eraseApplication(file.id, landlord.id, async () => heldBy, NOW);
+    expect([...file.keys]).toEqual([]);
+    expect(await documentsOf()).toEqual([]);
+  });
+
+  it("photos read after the erasure do not write their file back", async () => {
+    const file = await unkeptFile();
+    const own = await pdf(`photos-${n}`);
+    const read = async () => ({ text: "words", source: null, file: own.bytes });
+    const { summary, heldBy, finish } = await storeDocument(
+      landlord.id,
+      own,
+      own.bytes,
+      "other",
+      unkept(file.held),
+      read as never,
+      { defer: true },
+    );
+    await attachToApplication(landlord.id, summary.id, file.id, heldBy);
+    await eraseApplication(file.id, landlord.id, async () => heldBy, NOW);
+    await finish!();
     expect([...file.keys]).toEqual([]);
   });
 });

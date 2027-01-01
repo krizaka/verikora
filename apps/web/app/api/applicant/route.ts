@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { storesOf } from "@/app/active-store";
+import { storeForDocument } from "@/app/active-store";
 import {
   APPLICATION_ERASED,
   CONSENT_MEANS,
@@ -102,7 +102,7 @@ export function POST(req: Request) {
       return Response.json({ submitted: true }, { headers: { "Cache-Control": "private, no-store" } });
     }
     if (input.action === "erase") {
-      await eraseApplication(app.id, app.landlord_id, (await storesOf(app.landlord_id)).write, now, req.headers);
+      await eraseApplication(app.id, app.landlord_id, (id) => storeForDocument(app.landlord_id, id), now, req.headers);
       return Response.json({ erased: true }, { headers: { "Cache-Control": "private, no-store" } });
     }
     const { active, withdrawals } = await consentState(app.id);

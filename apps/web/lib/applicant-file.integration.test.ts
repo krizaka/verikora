@@ -445,7 +445,7 @@ describe.runIf(enabled)("the applicant file (verikora#127)", () => {
       expect(lines).toHaveLength(1);
       expect(JSON.stringify(lines[0]!.detail)).not.toContain("journaliser");
       expect(lines[0]!.detail).toEqual({ document: documentId, signal: "PDF-REV-002" });
-      await eraseApplication(made.id, landlordA.id, store, NOW);
+      await eraseApplication(made.id, landlordA.id, async () => store, NOW);
       const left = await query("SELECT 1 FROM signal_answers WHERE document_id = $1", [documentId]);
       expect(left).toEqual([]);
     });

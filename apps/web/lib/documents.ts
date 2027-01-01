@@ -24,6 +24,7 @@ import {
   type TextSource,
 } from "@verikora/core";
 
+import { withApplicationDocuments } from "./applicant-lock";
 import { query } from "./db";
 import { ExtractionError } from "./extraction/isolated";
 import { isGenericName } from "./generic-name";
@@ -573,7 +574,13 @@ export async function storeDocument(
   policy?: StoragePolicy,
   textOf?: TextReader,
   options: { defer?: boolean } = {},
-): Promise<{ summary: DocumentSummary; duplicate: boolean; finish?: () => Promise<void> }> {
+): Promise<{
+  summary: DocumentSummary;
+  duplicate: boolean;
+  /** The store that holds its bytes, for a new one. */
+  heldBy?: DocumentFileStore;
+  finish?: () => Promise<void>;
+}> {
   const { mimeType, sha256, pages } = await checkUpload(file, bytes, policy?.rules);
   const where = policy ? storageFor(policy.keep, policy.store.describe()) : "database";
   const target = storeForBytes(policy, where);
@@ -626,6 +633,7 @@ export async function storeDocument(
   return {
     summary: summary(row),
     duplicate: false,
+    heldBy: target,
     ...(deferred
       ? {
           finish: () =>
@@ -650,6 +658,35 @@ function failureCode(error: unknown): string {
   return refusal instanceof HttpError ? codeOf(refusal, "UNREADABLE_FILE") : "UNREADABLE_FILE";
 }
 
+/** Puts the richer file in place of the stored one while the document is still there: an applicant may have erased it during the reading (krizaka-internal#8153). */
+async function replaceFile(args: {
+  ownerId: string;
+  id: string;
+  mimeType: AcceptedType;
+  file: Uint8Array;
+  keptIn: { store: DocumentFileStore; key: string };
+}): Promise<void> {
+  const { ownerId, id, mimeType, file, keptIn } = args;
+  const find = () =>
+    query<{ screening_id: string | null }>("SELECT screening_id FROM documents WHERE owner_id = $1 AND id = $2", [
+      ownerId,
+      id,
+    ]);
+  const replace = async () => {
+    const [still] = await find();
+    if (!still) {
+      return;
+    }
+    await keptIn.store.put(keptIn.key, file, { contentType: mimeType });
+    await query(
+      "UPDATE documents SET size_bytes = $3, source_sha256 = sha256, sha256 = $4 WHERE owner_id = $1 AND id = $2",
+      [ownerId, id, file.length, createHash("sha256").update(file).digest("hex")],
+    );
+  };
+  const [document] = await find();
+  await (document?.screening_id ? withApplicationDocuments(document.screening_id, replace) : replace());
+}
+
 /** The text of a deferred document: its reader's (photos; the richer file it made replaces the stored one), else the isolated PDF worker's. */
 async function readDeferred(
   args: Parameters<typeof finishExtraction>[0],
@@ -660,11 +697,7 @@ async function readDeferred(
   }
   const recognised = await textOf();
   if (recognised.file && keptIn) {
-    await keptIn.store.put(keptIn.key, recognised.file, { contentType: mimeType });
-    await query(
-      "UPDATE documents SET size_bytes = $3, source_sha256 = sha256, sha256 = $4 WHERE owner_id = $1 AND id = $2",
-      [ownerId, id, recognised.file.length, createHash("sha256").update(recognised.file).digest("hex")],
-    );
+    await replaceFile({ ownerId, id, mimeType, file: recognised.file, keptIn });
   }
   return { text: recognised.text, pages: args.pages ?? null, source: recognised.source };
 }
