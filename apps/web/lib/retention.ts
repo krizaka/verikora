@@ -53,12 +53,49 @@ export const purgeDeadline = (now: Date, hours: number): Date => addHours(now, h
 /** The SQL that says a row still holds bytes: in the store (`object_key`, ADR-0012) or in the legacy column. */
 export const HOLDS_BYTES = "(object_key IS NOT NULL OR octet_length(content) > 0)";
 
+// @fixed: a reading replaces a document's file once, so the second round meets no other; the third is a margin
+export const PURGE_ROUNDS = 3;
+
+/**
+ * Empties the rows whose file is still the one that was read, and deleted from its store: a reading that ended meanwhile wrote a richer
+ * file under the same key, so its row stays whole and the caller deletes again (krizaka-internal#8153). Returns the ids emptied.
+ */
+export async function emptyRows(
+  q: Query,
+  rows: readonly Pick<HeldRow, "id" | "sha256" | "source_sha256">[],
+  scope = "TRUE",
+): Promise<string[]> {
+  if (rows.length === 0) {
+    return [];
+  }
+  const emptied = await q<{ id: string }>(
+    `UPDATE documents d SET content = ''::bytea, text = '', object_key = NULL, retain_until = NULL, storage = 'none'
+     FROM unnest($1::uuid[], $2::text[], $3::text[]) AS seen(id, sha256, source_sha256)
+     WHERE d.id = seen.id AND d.sha256 = seen.sha256 AND d.source_sha256 IS NOT DISTINCT FROM seen.source_sha256 AND ${scope} RETURNING d.id`,
+    [rows.map((r) => r.id), rows.map((r) => r.sha256), rows.map((r) => r.source_sha256)],
+  );
+  return emptied.map((r) => String(r.id));
+}
+
+/** Purges what the condition selects, again for a document whose file was replaced meanwhile. Returns the ids purged. */
+async function purgeWhere(...args: Parameters<typeof purgeOnce>): Promise<string[]> {
+  const purged: string[] = [];
+  for (let round = 0; round < PURGE_ROUNDS; round += 1) {
+    const { ids, replaced } = await purgeOnce(...args);
+    purged.push(...ids);
+    if (!replaced) {
+      break;
+    }
+  }
+  return purged;
+}
+
 /**
  * Purges the not-kept documents the condition selects: the stored file is deleted FIRST (ADR-0012), then the row loses its key, its
  * file and its text; one audit row per document. A file whose store does not answer (or that no store was given for) keeps its row and
- * its deadline: the next sweep retries it. Returns the ids purged.
+ * its deadline: the next sweep retries it. `replaced` says that a file changed during the purge, so its row was left whole.
  */
-async function purgeWhere(
+async function purgeOnce(
   q: Query,
   condition: string,
   values: unknown[],
@@ -66,36 +103,32 @@ async function purgeWhere(
   record: (id: string) => Promise<void>,
   receipt: { rule: DeletionRule; now?: Date },
   scope = "storage = 'none'",
-): Promise<string[]> {
+): Promise<{ ids: string[]; replaced: boolean }> {
   const candidates = await q<HeldRow & { storage_owner: string }>(
     `SELECT ${HELD_COLUMNS}, storage_owner FROM documents WHERE ${scope} AND ${condition} AND (${HOLDS_BYTES} OR text <> '')`,
     values,
   );
-  const ready: string[] = [];
   const held = new Map<string, { row: HeldRow; removal: Removal }>();
   for (const c of candidates) {
     const removal = await removeObject(c, holder);
     if (!removal) {
       continue;
     }
-    ready.push(c.id);
     held.set(c.id, { row: c, removal });
   }
-  if (ready.length === 0) {
-    return [];
-  }
-  const rows = await q<{ id: string }>(
-    `UPDATE documents SET content = ''::bytea, text = '', object_key = NULL, retain_until = NULL, storage = 'none' WHERE id = ANY($1::uuid[]) AND ${scope} RETURNING id`,
-    [ready],
+  const ids = await emptyRows(
+    q,
+    [...held.values()].map((h) => h.row),
+    scope,
   );
   // The purge is verifiable: one audit row per document (the file and its text go; the hash, the report and the signed certificate stay).
-  for (const r of rows) {
-    await record(String(r.id));
+  for (const id of ids) {
+    await record(id);
     // The receipt comes last: the store confirmed the object gone (above) and the row is emptied.
-    const { row, removal } = held.get(String(r.id))!;
+    const { row, removal } = held.get(id)!;
     await recordDeletionReceipt(q, row, receipt.rule, receipt.now, removal);
   }
-  return rows.map((r) => String(r.id));
+  return { ids, replaced: ids.length < held.size };
 }
 
 /** Purges one not-kept document: its file and its text go, its title, hash and reports stay. True when something was purged. */

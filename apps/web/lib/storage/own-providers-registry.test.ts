@@ -296,6 +296,28 @@ describe("a connected cloud as a store", () => {
   });
 });
 
+describe("a cloud connected again while documents are in it (krizaka-internal#8153)", () => {
+  const grant = { connector: "dropbox", clientId: "c", clientSecret: null, refreshToken: "r" };
+  const accountHolding = (keys: string[]) =>
+    ({ head: async (key: string) => (keys.includes(key) ? { key, size: 1 } : null) }) as unknown as ObjectStore;
+
+  it("another account of the same cloud is refused, and never becomes the default", async () => {
+    const { service, calls } = fakeService({ objects: accountHolding(["owner-1/other/original.pdf"]) });
+    const error = await refusal(() => registerCloud({ service }, ACTOR, "o1", grant, [DOC_KEY]));
+    expect(error?.status).toBe(409);
+    expect(error?.body.code).toBe("STORAGE_IN_USE");
+    expect(calls.map((c) => c.method)).toEqual(["create", "test", "open", "disable"]);
+  });
+
+  it("the same account is accepted, even when the person removed some of the files there", async () => {
+    const { service, calls } = fakeService({ objects: accountHolding([DOC_KEY]) });
+    await expect(
+      registerCloud({ service }, ACTOR, "o1", grant, ["owner-1/removed/original.pdf", DOC_KEY]),
+    ).resolves.toBe("provider-1");
+    expect(calls.map((c) => c.method)).toEqual(["create", "test", "open", "setDefault"]);
+  });
+});
+
 describe("a cloud the person disconnected", () => {
   it("answers STORAGE_DISCONNECTED (409) to a read, a write and a link, but a delete is a no-op", async () => {
     const store = disconnectedStore("dropbox");

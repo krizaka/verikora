@@ -222,6 +222,18 @@ export async function assertOwnStorageEmpty(q: Query, owner: string): Promise<vo
   }
 }
 
+// @fixed: one file found proves the account; a few are asked because a person may have moved or deleted some in their cloud
+const ACCOUNT_SAMPLE = 10;
+
+/** The latest files the person keeps in their connected cloud: the account connected next must hold one of them. */
+export async function keysInOwnCloud(q: Query, owner: string): Promise<string[]> {
+  const rows = await q<{ object_key: string }>(
+    "SELECT object_key FROM documents WHERE owner_id = $1 AND storage_owner = 'workspace' AND storage = 'cloud' AND object_key IS NOT NULL ORDER BY created_at DESC LIMIT $2",
+    [owner, ACCOUNT_SAMPLE],
+  );
+  return rows.map((r) => r.object_key);
+}
+
 interface OwnPlace {
   mode: StorageMode;
   connector?: string;

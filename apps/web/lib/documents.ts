@@ -37,7 +37,15 @@ import { createInspector } from "./preflight/inspector";
 import { type FileKind, OUTCOME, type PreflightRules, type RejectReason } from "./preflight/port";
 import { VERIKORA_RULES } from "./preflight/rules";
 import { ReadingRefused } from "./reading-refused";
-import { EXTERNAL, HOLDS_BYTES, legacyObjectKey, objectKey, purgeDeadline, storageFor } from "./retention";
+import {
+  EXTERNAL,
+  HOLDS_BYTES,
+  legacyObjectKey,
+  objectKey,
+  PURGE_ROUNDS,
+  purgeDeadline,
+  storageFor,
+} from "./retention";
 import { localStore } from "./storage/local";
 import type { DocumentFileStore, DocumentStoreDescriptor } from "./storage/port";
 import { storedAs } from "./storage/where";
@@ -296,10 +304,27 @@ export async function getFile(
 /** Deletes a document at once: its file on the store first, then the row (its reports go with it). Says what became of the file. */
 export async function deleteDocument(ownerId: string, id: string, store?: DocumentFileStore): Promise<Removal> {
   if (!isUuid(id)) throw refuse(404, "NOT_FOUND", "No such document");
-  const [row] = await query<{ mime_type: string; storage: StorageKind; object_key: string | null }>(
-    "SELECT mime_type, storage, object_key FROM documents WHERE owner_id = $1 AND id = $2",
-    [ownerId, id],
-  );
+  for (let round = 0; round < PURGE_ROUNDS; round += 1) {
+    const removal = await deleteOnce(ownerId, id, store);
+    if (removal) {
+      return removal;
+    }
+  }
+  throw refuse(409, "STORAGE_UNAVAILABLE", "This document is still being read");
+}
+
+/** One deletion of a document; null when its reading replaced its file meanwhile: the row stays, and the new file is to delete too. */
+async function deleteOnce(ownerId: string, id: string, store?: DocumentFileStore): Promise<Removal | null> {
+  const [row] = await query<{
+    mime_type: string;
+    storage: StorageKind;
+    object_key: string | null;
+    sha256: string;
+    source_sha256: string | null;
+  }>("SELECT mime_type, storage, object_key, sha256, source_sha256 FROM documents WHERE owner_id = $1 AND id = $2", [
+    ownerId,
+    id,
+  ]);
   if (!row) throw refuse(404, "NOT_FOUND", "No such document");
   let removal: Removal = REMOVAL.gone;
   if (row.object_key) {
@@ -310,8 +335,12 @@ export async function deleteDocument(ownerId: string, id: string, store?: Docume
       throw refuse(409, "STORAGE_UNAVAILABLE", "The storage that holds this document is not available");
     removal = await removeFrom(store, legacyObjectKey(ownerId, id, row.mime_type));
   }
-  await query("DELETE FROM documents WHERE owner_id = $1 AND id = $2", [ownerId, id]);
-  return removal;
+  await query(
+    "DELETE FROM documents WHERE owner_id = $1 AND id = $2 AND sha256 = $3 AND source_sha256 IS NOT DISTINCT FROM $4",
+    [ownerId, id, row.sha256, row.source_sha256],
+  );
+  const [left] = await query("SELECT 1 FROM documents WHERE owner_id = $1 AND id = $2", [ownerId, id]);
+  return left ? null : removal;
 }
 
 /** What the document is and holds — read in-process from its text, for nothing; personal information as counts only. */

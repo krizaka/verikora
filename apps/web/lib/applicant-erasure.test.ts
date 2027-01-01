@@ -9,14 +9,21 @@ import {
   grantConsent,
   NOTICE_VERSION,
 } from "./applicant-consent";
-import { requestApplicantFile, uploadApplicantDocument } from "./applicant-file";
+import { purgeApplicationFiles, requestApplicantFile, uploadApplicantDocument } from "./applicant-file";
 import { migrate, query } from "./db";
-import { storeDocument } from "./documents";
+import { deleteDocument, storeDocument } from "./documents";
 import { cleanPdf } from "./preflight/fixtures";
-import { purgeDocument } from "./retention";
+import { purgeDocument, purgeExpired } from "./retention";
 import { disconnectedStore } from "./storage/disconnected";
 import { noneStore } from "./storage/none";
-import { DocumentStoreError } from "./storage/port";
+import { type DocumentFileStore, DocumentStoreError } from "./storage/port";
+
+/** The store the purge of a decision finds: it looks for it by itself. */
+const decided = vi.hoisted(() => ({ store: null as DocumentFileStore | null }));
+vi.mock("@/app/active-store", async (original) => ({
+  ...(await original<typeof import("@/app/active-store")>()),
+  holderOf: async () => decided.store,
+}));
 
 /** krizaka-internal#8153 against the real database (DATABASE_IT=1 DATABASE_URL=…): an erased file keeps no document, whatever arrives meanwhile. */
 const enabled = process.env.DATABASE_IT === "1" && !!process.env.DATABASE_URL;
@@ -279,6 +286,70 @@ describe.runIf(enabled)("an erasure and an upload that meet (krizaka-internal#81
     await reading;
     expect([...file.keys]).toEqual(before);
     expect(await textOf(document.id)).toEqual({ text: "", object_key: null });
+  });
+
+  /** The store, when the readings end around one of its deletions: before the `nth` one, or right after it. */
+  const endingAt = (held: DocumentFileStore, when: "before" | "after", nth: number, end: () => Promise<void>) => {
+    let deletions = 0;
+    return {
+      ...held,
+      delete: async (key: string) => {
+        deletions += 1;
+        const now = deletions === nth;
+        if (now && when === "before") {
+          await end();
+        }
+        await held.delete(key);
+        if (now && when === "after") {
+          await end();
+        }
+      },
+    };
+  };
+
+  it("a reading that ends between the deletion of its file and the end of a purge leaves no file", async () => {
+    const file = await unkeptFile();
+    const document = await beingRead(file.held, "between", file.id);
+    const store = endingAt(file.held, "after", 1, document.finish);
+    expect(await purgeDocument(query, document.id, "after-check", async () => store)).toBe(true);
+    expect([...file.keys]).toEqual([]);
+    expect(await textOf(document.id)).toEqual({ text: "", object_key: null });
+    expect(await query("SELECT 1 FROM deletion_receipts WHERE document_id = $1", [document.id])).toHaveLength(1);
+  });
+
+  it("readings that end while the sweep deletes the next document leave no file", async () => {
+    const file = await unkeptFile();
+    const first = await beingRead(file.held, "sweep-a", file.id);
+    const second = await beingRead(file.held, "sweep-b", file.id);
+    const store = endingAt(file.held, "before", 2, async () => {
+      await first.finish();
+      await second.finish();
+    });
+    await purgeExpired(query, new Date("2026-10-26T12:00:00Z"), async () => store);
+    expect([...file.keys]).toEqual([]);
+    for (const { id } of [first, second]) {
+      expect(await textOf(id)).toEqual({ text: "", object_key: null });
+    }
+  });
+
+  it("readings that end while a decision purges the next document leave no file", async () => {
+    const file = await unkeptFile();
+    const first = await beingRead(file.held, "decision-a", file.id);
+    const second = await beingRead(file.held, "decision-b", file.id);
+    decided.store = endingAt(file.held, "before", 2, async () => {
+      await first.finish();
+      await second.finish();
+    });
+    expect(await purgeApplicationFiles(landlord.id, file.id, undefined, NOW)).toBe(2);
+    expect([...file.keys]).toEqual([]);
+  });
+
+  it("a reading that ends while the manager deletes the document leaves no file", async () => {
+    const file = await unkeptFile();
+    const document = await beingRead(file.held, "manager-deletes", file.id);
+    await deleteDocument(landlord.id, document.id, endingAt(file.held, "after", 1, document.finish));
+    expect([...file.keys]).toEqual([]);
+    expect(await textOf(document.id)).toBeUndefined();
   });
 
   it("a file left in the cloud its owner disconnected is never said deleted", async () => {

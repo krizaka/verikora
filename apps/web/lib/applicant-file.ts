@@ -30,7 +30,7 @@ import { DELETION_RULE, HELD_COLUMNS, type HeldRow, recordDeletionReceipt } from
 import { REMOVAL, type Removal, removeObject } from "./document-objects";
 import { type AnalysisRow, inspectUpload, isUuid, type StoragePolicy, storeDocument } from "./documents";
 import { codeOf, HttpError, refuse } from "./http";
-import { EXTERNAL, HOLDS_BYTES, legacyObjectKey, purgeIfDone } from "./retention";
+import { emptyRows, EXTERNAL, HOLDS_BYTES, legacyObjectKey, PURGE_ROUNDS, purgeIfDone } from "./retention";
 import {
   DECISION_RETENTION,
   type DecisionRetention,
@@ -393,17 +393,30 @@ export async function revokeApplicantFile(landlordId: string, id: string, now: D
   await audit({ action: "applicant_file.revoked", actorId: landlordId, actorLabel: "manager", targetId: id, headers });
 }
 
+/** The purge of an application's files, again for a document whose reading replaced its file meanwhile. Returns how many were purged. */
+export async function purgeApplicationFiles(...args: Parameters<typeof purgeFilesOnce>): Promise<number> {
+  let purged = 0;
+  for (let round = 0; round < PURGE_ROUNDS; round += 1) {
+    const { count, replaced } = await purgeFilesOnce(...args);
+    purged += count;
+    if (!replaced) {
+      return purged;
+    }
+  }
+  throw refuse(409, "STORAGE_UNAVAILABLE", "A document of this file is still being read");
+}
+
 /**
  * Purges the files of an application: each kept file leaves its store (an external one by its object key) and the database
- * (its bytes and text); its reports stay. Returns how many files were purged. Refuses while a kept file's store is not there.
+ * (its bytes and text); its reports stay. Refuses while a kept file's store is not there.
  */
-export async function purgeApplicationFiles(
+async function purgeFilesOnce(
   ownerId: string,
   screeningId: string,
   store: DocumentFileStore | undefined,
   now?: Date,
   keepIds: readonly string[] = [],
-): Promise<number> {
+): Promise<{ count: number; replaced: boolean }> {
   const docs = await query<HeldRow & { mime_type: string; storage_owner: string }>(
     `SELECT ${HELD_COLUMNS}, mime_type, storage_owner FROM documents WHERE owner_id = $1 AND screening_id = $2 AND id <> ALL($3::uuid[]) AND (storage <> 'none' OR ${HOLDS_BYTES} OR text <> '')`,
     [ownerId, screeningId, keepIds],
@@ -430,28 +443,25 @@ export async function purgeApplicationFiles(
     }
     await store.delete(legacyObjectKey(ownerId, d.id, d.mime_type));
   }
-  const purged = await query<{ id: string }>(
-    `UPDATE documents SET content = ''::bytea, text = '', object_key = NULL, storage = 'none', retain_until = NULL WHERE owner_id = $1 AND screening_id = $2 AND id <> ALL($3::uuid[]) AND (storage <> 'none' OR ${HOLDS_BYTES} OR text <> '') RETURNING id`,
-    [ownerId, screeningId, keepIds],
-  );
-  for (const p of purged) {
+  const purged = await emptyRows(query, docs);
+  for (const id of purged) {
     await audit({
       action: "document.purged",
       actorId: ownerId,
       actorLabel: "decision",
-      targetId: p.id,
+      targetId: id,
       detail: { reason: "after-decision", application: screeningId },
     });
     // The receipt comes last: every store delete above was confirmed, the rows are emptied.
     await recordDeletionReceipt(
       query,
-      docs.find((d) => d.id === p.id)!,
+      docs.find((d) => d.id === id)!,
       DELETION_RULE.afterDecision,
       now,
-      removals.get(p.id) ?? REMOVAL.gone,
+      removals.get(id) ?? REMOVAL.gone,
     );
   }
-  return purged.length;
+  return { count: purged.length, replaced: purged.length < docs.length };
 }
 
 /**
