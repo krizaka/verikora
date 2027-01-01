@@ -9,7 +9,7 @@ import type {
   Studio,
 } from "@verikora/core";
 
-import { storeForDocument } from "@/app/active-store";
+import { holderOf as documentHolder, storeForDocument } from "@/app/active-store";
 
 import { overageBiller } from "../app/overage-biller";
 import { alreadyRunning, assertNotRunning, getAnalysis, startAnalysis } from "./analyses";
@@ -21,6 +21,7 @@ import { refuse } from "./http";
 import type { Query } from "./organisation/store";
 import { findReusableAnalysis, recordPreflight } from "./preflight-events";
 import { capsFor } from "./prices/caps";
+import { purgeIfDone } from "./retention";
 import { declaredKindOfRuleset } from "./rulesets";
 import { settingsFor } from "./settings/guards";
 
@@ -30,6 +31,14 @@ import { settingsFor } from "./settings/guards";
  * the entitlement (free audit, credit or Pro; 402 PAYWALL otherwise), the run, and the audit given back if it cannot start.
  */
 export type StartedCheck = { analysis: Analysis; reused: true } | { analysis: Analysis; reused: false; via: AuditVia };
+
+/** The type a compliance check is started for: its ruleset's, or for a law that names no ruleset (a French or Walloon lease) the one the person named. */
+function declaredKind(
+  request: Extract<StartAnalysis, { studio: "compliance-check" }>,
+): { kind: DocumentKind; named: boolean } | null {
+  const kind = request.ruleset ? declaredKindOfRuleset(request.ruleset) : request.documentType;
+  return kind ? { kind, named: request.documentType !== undefined } : null;
+}
 
 export async function startCheck(
   account: { id: string; perspective: Audience | null },
@@ -48,9 +57,9 @@ export async function startCheck(
     request.studio === "compliance-check" ? request.ruleset : undefined,
   );
   // The check that starts is the person's answer to « Quel document ? »: kept, the same file dropped again does not ask twice.
-  const declared = request.studio === "compliance-check" ? declaredKindOfRuleset(request.ruleset) : null;
+  const declared = request.studio === "compliance-check" ? declaredKind(request) : null;
   if (declared) {
-    await rememberDeclaredKind(account.id, documentId, declared);
+    await rememberDeclaredKind(account.id, documentId, declared.kind, declared.named);
   }
   const settings = await settingsFor(account.id);
   const reusable = await findReusableAnalysis(query, {
@@ -65,7 +74,10 @@ export async function startCheck(
   });
   if (reusable) {
     await recordPreflight(query, account.id, "reused");
-    return { analysis: await getAnalysis(account.id, documentId, reusable), reused: true };
+    const analysis = await getAnalysis(account.id, documentId, reusable);
+    // The check gave its report: a file dropped again and not kept goes now, as after a run.
+    await purgeIfDone(query, documentId, documentHolder);
+    return { analysis, reused: true };
   }
   // One start at a time for a check of a document (krizaka-internal#8167): the running check is looked for before the audit is
   // reserved, so the second of two starts is told that the check runs, spends nothing and never sees the payment screen.

@@ -24,7 +24,9 @@ import {
   type TextSource,
 } from "@verikora/core";
 
+import { withApplicationDocuments } from "./applicant-lock";
 import { query } from "./db";
+import { REMOVAL, type Removal, removeFrom } from "./document-objects";
 import { ExtractionError } from "./extraction/isolated";
 import { isGenericName } from "./generic-name";
 import { codeOf, HttpError, refuse } from "./http";
@@ -35,7 +37,15 @@ import { createInspector } from "./preflight/inspector";
 import { type FileKind, OUTCOME, type PreflightRules, type RejectReason } from "./preflight/port";
 import { VERIKORA_RULES } from "./preflight/rules";
 import { ReadingRefused } from "./reading-refused";
-import { EXTERNAL, legacyObjectKey, objectKey, purgeDeadline, storageFor } from "./retention";
+import {
+  EXTERNAL,
+  HOLDS_BYTES,
+  legacyObjectKey,
+  objectKey,
+  PURGE_ROUNDS,
+  purgeDeadline,
+  storageFor,
+} from "./retention";
 import { localStore } from "./storage/local";
 import type { DocumentFileStore, DocumentStoreDescriptor } from "./storage/port";
 import { storedAs } from "./storage/where";
@@ -48,6 +58,7 @@ interface DocumentRow {
   filename: string;
   mime_type: AcceptedType;
   kind: DocumentKind;
+  kind_named: boolean;
   size_bytes: number;
   pages: number | null;
   has_text: boolean;
@@ -106,7 +117,7 @@ export function documentStatus(latest: LatestAnalysis[]): DocumentStatus {
 }
 
 // A reading that was queued or running and never ended (the process restarted) is shown as failed after a few minutes, never as an endless wait.
-const SUMMARY_COLUMNS = `d.id, d.title, d.filename, d.mime_type, d.kind, d.size_bytes, d.pages, d.text <> '' AS has_text, d.created_at,
+const SUMMARY_COLUMNS = `d.id, d.title, d.filename, d.mime_type, d.kind, d.kind_named, d.size_bytes, d.pages, d.text <> '' AS has_text, d.created_at,
   CASE WHEN d.extraction IN ('queued', 'running') AND d.extraction_at < now() - interval '3 minutes' THEN 'failed' ELSE d.extraction END AS extraction,
   d.text_source->'reading' AS reading,
   (SELECT json_agg(json_build_object('studio', l.studio, 'status', l.status, 'attention', l.attention, 'blocking', l.blocking))
@@ -120,6 +131,7 @@ function summary(row: DocumentRow): DocumentSummary {
     filename: row.filename,
     mimeType: row.mime_type,
     kind: row.kind,
+    kindNamed: row.kind_named,
     sizeBytes: row.size_bytes,
     pages: row.pages,
     hasText: row.has_text,
@@ -206,9 +218,37 @@ export async function isPhotoDocument(ownerId: string, id: string): Promise<bool
   return row?.photo ?? false;
 }
 
-/** The person's answer to « Quel document ? » is kept on a document that holds none yet, so the same file dropped again does not ask twice (krizaka-internal#3981). */
-export async function rememberDeclaredKind(ownerId: string, id: string, kind: DocumentKind): Promise<void> {
-  await query("UPDATE documents SET kind = $3 WHERE owner_id = $1 AND id = $2 AND kind = 'other'", [ownerId, id, kind]);
+/**
+ * The person's answer to « Quel document ? » is kept, and wins over the type the reading wrote: the same file dropped again does not
+ * ask twice (krizaka-internal#3981, #8164). `named` false is a check whose request does not say who chose its type (the phone, a
+ * recognised file started on its drop): it answers only for a document that holds no type, which a reading never starts.
+ */
+export async function rememberDeclaredKind(
+  ownerId: string,
+  id: string,
+  kind: DocumentKind,
+  named: boolean,
+): Promise<void> {
+  await query(
+    "UPDATE documents SET kind = $3, kind_named = true WHERE owner_id = $1 AND id = $2 AND ($4 OR kind = 'other')",
+    [ownerId, id, kind, named],
+  );
+}
+
+/** Whether an upload names its document's type: « other » says that nobody did. */
+const namesKind = (requested: DocumentKind | "auto"): boolean => requested !== "auto" && requested !== "other";
+
+/** A file already there, sent again with its type: the person's answer replaces the one the reading wrote. */
+async function nameDuplicate(
+  ownerId: string,
+  row: DocumentRow,
+  requested: DocumentKind | "auto",
+): Promise<DocumentRow> {
+  if (requested === "auto" || requested === "other") {
+    return row;
+  }
+  await rememberDeclaredKind(ownerId, row.id, requested, true);
+  return { ...row, kind: requested, kind_named: true };
 }
 
 /** The kind declared on a document (« Quel document ? »): the compliance check never falls back to a lease's rules for `other`. */
@@ -291,23 +331,46 @@ export async function getFile(
   return { filename: row.filename, mimeType: row.mime_type, content: await readBytes(row, { ownerId, id }, store) };
 }
 
-/** Deletes a document at once: its file on the store first, then the row (its reports go with it). */
-export async function deleteDocument(ownerId: string, id: string, store?: DocumentFileStore): Promise<void> {
+/** Deletes a document at once: its file on the store first, then the row (its reports go with it). Says what became of the file. */
+export async function deleteDocument(ownerId: string, id: string, store?: DocumentFileStore): Promise<Removal> {
   if (!isUuid(id)) throw refuse(404, "NOT_FOUND", "No such document");
-  const [row] = await query<{ mime_type: string; storage: StorageKind; object_key: string | null }>(
-    "SELECT mime_type, storage, object_key FROM documents WHERE owner_id = $1 AND id = $2",
-    [ownerId, id],
-  );
+  for (let round = 0; round < PURGE_ROUNDS; round += 1) {
+    const removal = await deleteOnce(ownerId, id, store);
+    if (removal) {
+      return removal;
+    }
+  }
+  throw refuse(409, "STORAGE_UNAVAILABLE", "This document is still being read");
+}
+
+/** One deletion of a document; null when its reading replaced its file meanwhile: the row stays, and the new file is to delete too. */
+async function deleteOnce(ownerId: string, id: string, store?: DocumentFileStore): Promise<Removal | null> {
+  const [row] = await query<{
+    mime_type: string;
+    storage: StorageKind;
+    object_key: string | null;
+    sha256: string;
+    source_sha256: string | null;
+  }>("SELECT mime_type, storage, object_key, sha256, source_sha256 FROM documents WHERE owner_id = $1 AND id = $2", [
+    ownerId,
+    id,
+  ]);
   if (!row) throw refuse(404, "NOT_FOUND", "No such document");
+  let removal: Removal = REMOVAL.gone;
   if (row.object_key) {
     if (!store) throw refuse(409, "STORAGE_UNAVAILABLE", "The storage that holds this document is not available");
-    await store.delete(row.object_key);
+    removal = await removeFrom(store, row.object_key);
   } else if (EXTERNAL.has(row.storage)) {
     if (!store || store.describe().kind !== row.storage)
       throw refuse(409, "STORAGE_UNAVAILABLE", "The storage that holds this document is not available");
-    await store.delete(legacyObjectKey(ownerId, id, row.mime_type));
+    removal = await removeFrom(store, legacyObjectKey(ownerId, id, row.mime_type));
   }
-  await query("DELETE FROM documents WHERE owner_id = $1 AND id = $2", [ownerId, id]);
+  await query(
+    "DELETE FROM documents WHERE owner_id = $1 AND id = $2 AND sha256 = $3 AND source_sha256 IS NOT DISTINCT FROM $4",
+    [ownerId, id, row.sha256, row.source_sha256],
+  );
+  const [left] = await query("SELECT 1 FROM documents WHERE owner_id = $1 AND id = $2", [ownerId, id]);
+  return left ? null : removal;
 }
 
 /** What the document is and holds — read in-process from its text, for nothing; personal information as counts only. */
@@ -467,6 +530,7 @@ async function saveDocumentRow(args: {
     filename: string;
     mimeType: AcceptedType;
     kind: DocumentKind;
+    kindNamed: boolean;
     sha256: string;
     sourceSha256: string | null;
     pages: number | null;
@@ -482,13 +546,26 @@ async function saveDocumentRow(args: {
   const { ownerId, id, existing, file, key, text, where, deadline, source, extraction } = args;
   const [row] = existing
     ? await query<DocumentRow>(
-        `WITH d AS (UPDATE documents SET content = ''::bytea, object_key = $3, text = $4, storage = $5, retain_until = $6, text_source = $7, extraction = $8, extraction_error = NULL, extraction_at = now(), sha256 = $9, source_sha256 = $10 WHERE owner_id = $1 AND id = $2 RETURNING *) SELECT ${SUMMARY_COLUMNS} FROM d`,
-        [ownerId, id, key, text, where, deadline, source, extraction, file.sha256, file.sourceSha256],
+        `WITH d AS (UPDATE documents SET content = ''::bytea, object_key = $3, text = $4, storage = $5, retain_until = $6, keep_consent_at = NULL, text_source = $7, extraction = $8, extraction_error = NULL, extraction_at = now(), sha256 = $9, source_sha256 = $10, kind = CASE WHEN $12 THEN $11 ELSE kind END, kind_named = kind_named OR $12 WHERE owner_id = $1 AND id = $2 RETURNING *) SELECT ${SUMMARY_COLUMNS} FROM d`,
+        [
+          ownerId,
+          id,
+          key,
+          text,
+          where,
+          deadline,
+          source,
+          extraction,
+          file.sha256,
+          file.sourceSha256,
+          file.kind,
+          file.kindNamed,
+        ],
       )
     : await query<DocumentRow>(
         `WITH d AS (
-           INSERT INTO documents (id, owner_id, title, filename, mime_type, kind, size_bytes, sha256, pages, content, object_key, text, storage, retain_until, text_source, extraction, source_sha256)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, ''::bytea, $10, $11, $12, $13, $14, $15, $16) RETURNING *)
+           INSERT INTO documents (id, owner_id, title, filename, mime_type, kind, size_bytes, sha256, pages, content, object_key, text, storage, retain_until, text_source, extraction, source_sha256, kind_named)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, ''::bytea, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING *)
          SELECT ${SUMMARY_COLUMNS} FROM d`,
         [
           id,
@@ -507,6 +584,7 @@ async function saveDocumentRow(args: {
           source,
           extraction,
           file.sourceSha256,
+          file.kindNamed,
         ],
       );
   return row!;
@@ -522,7 +600,7 @@ async function putBytes(
   } catch {
     if (doc.existing)
       await query(
-        "UPDATE documents SET object_key = NULL, text = '', retain_until = NULL, storage = 'none' WHERE id = $1",
+        "UPDATE documents SET object_key = NULL, text = '', retain_until = NULL, storage = 'none', extraction = 'done' WHERE id = $1",
         [doc.id],
       );
     else
@@ -572,8 +650,18 @@ export async function storeDocument(
   requested: DocumentKind | "auto",
   policy?: StoragePolicy,
   textOf?: TextReader,
-  options: { defer?: boolean } = {},
-): Promise<{ summary: DocumentSummary; duplicate: boolean; finish?: () => Promise<void> }> {
+  options: {
+    defer?: boolean;
+    /** False: a file already sent stays « already sent » once erased (an applicant's link); by default an erased document is restored by a new drop. */
+    restoreErased?: boolean;
+  } = {},
+): Promise<{
+  summary: DocumentSummary;
+  duplicate: boolean;
+  /** The store that holds its bytes, for a new one. */
+  heldBy?: DocumentFileStore;
+  finish?: () => Promise<void>;
+}> {
   const { mimeType, sha256, pages } = await checkUpload(file, bytes, policy?.rules);
   const where = policy ? storageFor(policy.keep, policy.store.describe()) : "database";
   const target = storeForBytes(policy, where);
@@ -581,9 +669,11 @@ export async function storeDocument(
     `SELECT ${SUMMARY_COLUMNS}, (d.storage = 'none' AND d.object_key IS NULL AND octet_length(d.content) = 0 AND d.text = '') AS purged FROM documents d WHERE d.owner_id = $1 AND (d.sha256 = $2 OR d.source_sha256 = $2)`,
     [ownerId, sha256],
   );
-  // The same file again: reused as it is — unless it was purged and the person now keeps it, then it is restored below; or its reading failed, then it is read again.
-  if (existing && existing.extraction !== "failed" && !(existing.purged && where !== "none"))
-    return { summary: summary(existing), duplicate: true };
+  // The same file again: reused while it is there. Once erased it is restored below, with this drop's choice and its reports still attached (krizaka-internal#8476); one whose reading failed is read again.
+  const restored = existing?.purged === true && (where !== "none" || options.restoreErased !== false);
+  if (existing && existing.extraction !== "failed" && !restored) {
+    return { summary: summary(await nameDuplicate(ownerId, existing, requested)), duplicate: true };
+  }
   const filename = safeFilename(file.name);
   const deadline = where === "none" && policy ? purgeDeadline(policy.now, policy.purgeAfterHours) : null;
   // Deferred (the upload route): the row is saved at once with its text still to read — an isolated worker reads it after the answer (verikora#21).
@@ -609,6 +699,7 @@ export async function storeDocument(
       filename,
       mimeType,
       kind,
+      kindNamed: namesKind(requested),
       sha256: kept ? createHash("sha256").update(kept).digest("hex") : sha256,
       sourceSha256: kept ? sha256 : null,
       pages: read.pages,
@@ -626,6 +717,7 @@ export async function storeDocument(
   return {
     summary: summary(row),
     duplicate: false,
+    heldBy: target,
     ...(deferred
       ? {
           finish: () =>
@@ -637,6 +729,7 @@ export async function storeDocument(
               requested,
               bytes,
               pages,
+              restored,
               ...(textOf ? { textOf, keptIn: { store: target, key } } : {}),
             }),
         }
@@ -650,6 +743,41 @@ function failureCode(error: unknown): string {
   return refusal instanceof HttpError ? codeOf(refusal, "UNREADABLE_FILE") : "UNREADABLE_FILE";
 }
 
+/**
+ * Puts the richer file in place of the stored one while the document still holds it: it may have been erased or purged during the reading.
+ * A deletion that runs during the write empties the row: the file just written is then deleted too (krizaka-internal#8153).
+ */
+async function replaceFile(args: {
+  ownerId: string;
+  id: string;
+  mimeType: AcceptedType;
+  file: Uint8Array;
+  keptIn: { store: DocumentFileStore; key: string };
+}): Promise<void> {
+  const { ownerId, id, mimeType, file, keptIn } = args;
+  const find = () =>
+    query<{ screening_id: string | null }>(
+      "SELECT screening_id FROM documents WHERE owner_id = $1 AND id = $2 AND object_key = $3",
+      [ownerId, id, keptIn.key],
+    );
+  const replace = async () => {
+    const [still] = await find();
+    if (!still) {
+      return;
+    }
+    await keptIn.store.put(keptIn.key, file, { contentType: mimeType });
+    const [kept] = await query(
+      "UPDATE documents SET size_bytes = $3, source_sha256 = sha256, sha256 = $4 WHERE owner_id = $1 AND id = $2 AND object_key = $5 RETURNING id",
+      [ownerId, id, file.length, createHash("sha256").update(file).digest("hex"), keptIn.key],
+    );
+    if (!kept) {
+      await keptIn.store.delete(keptIn.key);
+    }
+  };
+  const [document] = await find();
+  await (document?.screening_id ? withApplicationDocuments(document.screening_id, replace) : replace());
+}
+
 /** The text of a deferred document: its reader's (photos; the richer file it made replaces the stored one), else the isolated PDF worker's. */
 async function readDeferred(
   args: Parameters<typeof finishExtraction>[0],
@@ -660,11 +788,7 @@ async function readDeferred(
   }
   const recognised = await textOf();
   if (recognised.file && keptIn) {
-    await keptIn.store.put(keptIn.key, recognised.file, { contentType: mimeType });
-    await query(
-      "UPDATE documents SET size_bytes = $3, source_sha256 = sha256, sha256 = $4 WHERE owner_id = $1 AND id = $2",
-      [ownerId, id, recognised.file.length, createHash("sha256").update(recognised.file).digest("hex")],
-    );
+    await replaceFile({ ownerId, id, mimeType, file: recognised.file, keptIn });
   }
   return { text: recognised.text, pages: args.pages ?? null, source: recognised.source };
 }
@@ -684,8 +808,10 @@ export async function finishExtraction(args: {
   pages?: number | null;
   textOf?: TextReader;
   keptIn?: { store: DocumentFileStore; key: string };
+  /** An erased document dropped again: the name and the type it already has are a person's, or the same reading's; they stay. */
+  restored?: boolean;
 }): Promise<void> {
-  const { ownerId, id, filename, requested } = args;
+  const { ownerId, id, filename, requested, restored = false } = args;
   await query(
     "UPDATE documents SET extraction = 'running', extraction_at = now() WHERE owner_id = $1 AND id = $2 AND extraction = 'queued'",
     [ownerId, id],
@@ -696,9 +822,20 @@ export async function finishExtraction(args: {
       requested === "auto"
         ? kindFromNature(understanding.understand(read.text, { pages: read.pages }).nature?.id ?? null)
         : requested;
+    // A document purged during the reading keeps no text: only the reading ends. A type a person named, before or meanwhile, is never read over.
     await query(
-      "UPDATE documents SET text = $3, pages = $4, kind = $5, title = $6, text_source = COALESCE($7, text_source), extraction = 'done', extraction_error = NULL, extraction_at = now() WHERE owner_id = $1 AND id = $2 AND extraction IN ('queued', 'running')",
-      [ownerId, id, read.text, read.pages, kind, titleFor(filename, read.text), read.source],
+      `UPDATE documents SET text = CASE WHEN ${HOLDS_BYTES} THEN $3 ELSE text END, pages = $4, kind = CASE WHEN kind_named OR ($8 AND kind <> 'other') THEN kind ELSE $5 END, title = CASE WHEN $9 OR NOT ${HOLDS_BYTES} THEN title ELSE $6 END, text_source = COALESCE($7, text_source), extraction = 'done', extraction_error = NULL, extraction_at = now() WHERE owner_id = $1 AND id = $2 AND extraction IN ('queued', 'running')`,
+      [
+        ownerId,
+        id,
+        read.text,
+        read.pages,
+        kind,
+        titleFor(filename, read.text),
+        read.source,
+        restored && requested === "auto",
+        restored,
+      ],
     );
   } catch (error) {
     const code = failureCode(error);

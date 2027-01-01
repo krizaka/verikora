@@ -12,7 +12,7 @@ import { query } from "@/lib/db";
 import { readJson, refuse } from "@/lib/http";
 import { assertFeature } from "@/lib/settings/guards";
 import { actorOf } from "@/lib/storage/providers";
-import { loadSettings, saveSettings } from "@/lib/storage/settings";
+import { assertOwnStorageEmpty, loadSettings, movesOwnStorage, saveSettings } from "@/lib/storage/settings";
 import { verifyS3 } from "@/lib/storage/verify";
 
 export const dynamic = "force-dynamic";
@@ -39,20 +39,8 @@ export const PUT = (req: Request) =>
     if (input.mode === STORAGE_MODE.cloud && current.mode !== STORAGE_MODE.cloud) {
       throw refuse(400, "BAD_REQUEST", "A cloud is connected from its provider's page, not saved");
     }
-    const leaving =
-      (current.mode === STORAGE_MODE.cloud && input.mode !== STORAGE_MODE.cloud) ||
-      (current.mode === STORAGE_MODE.s3 &&
-        (input.mode !== STORAGE_MODE.s3 ||
-          input.s3?.endpoint.replace(/\/$/, "") !== current.s3?.endpoint ||
-          input.s3?.bucket !== current.s3?.bucket));
-    if (leaving) {
-      const [inUse] = await query(
-        "SELECT 1 FROM documents WHERE owner_id = $1 AND storage_owner = 'workspace' AND storage <> 'none' LIMIT 1",
-        [owner],
-      );
-      if (inUse) {
-        throw refuse(409, "STORAGE_IN_USE", "Documents are kept on this storage: export or delete them first");
-      }
+    if (movesOwnStorage(current, input)) {
+      await assertOwnStorageEmpty(query, owner);
     }
     let s3;
     if (input.mode === STORAGE_MODE.s3) {

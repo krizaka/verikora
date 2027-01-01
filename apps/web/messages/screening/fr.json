@@ -148,6 +148,7 @@
     "error": {
       "CONSENT_REQUIRED": "Aucun document n'est vérifié sans votre consentement pour cette finalité.",
       "NOTICE_CHANGED": "L'avis a changé depuis votre lecture. Relisez-le, puis consentez.",
+      "CONSENT_OUTDATED": "Un consentement a été retiré depuis l'ouverture de cette page. Voici ce qui est enregistré : vous pouvez choisir de nouveau.",
       "APPLICATION_ERASED": "Cette demande a été supprimée."
     }
   },
@@ -400,7 +401,8 @@
       },
       "results": {
         "deleted": "effacé du stockage",
-        "cleared": "vidé de la base de données"
+        "cleared": "vidé de la base de données",
+        "left-in-owner-cloud": "resté dans le nuage du gestionnaire, qu’il a déconnecté : Verikora n’y a plus accès"
       },
       "rules": {
         "after-check": "Effacé après ses vérifications",

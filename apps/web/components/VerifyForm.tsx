@@ -10,7 +10,7 @@ import { useState } from "react";
 import { z } from "zod";
 
 import { ClosingNoteView } from "@/components/ClosingNoteView";
-import type { DeletionReceiptView } from "@/lib/deletion-receipt";
+import type { DeletionReceiptView, DeletionResult } from "@/lib/deletion-receipt";
 import type { Locale } from "@/lib/i18n";
 import type { Verification } from "@/lib/report";
 import type { OwnerVerificationView } from "@/lib/verify-dispatch";
@@ -48,7 +48,7 @@ export interface VerifyLabels {
     objects: string;
     none: string;
     kinds: Record<"file" | "text", string>;
-    results: Record<"deleted" | "cleared", string>;
+    results: Record<DeletionResult, string>;
     rules: Record<string, string>;
   };
   noAccess: { title: string; text: string; request: string; requested: string };
