@@ -140,7 +140,7 @@ describe.runIf(enabled)("keep or purge (ADR-0007)", () => {
     expect((await getDocument(owner, summary.id)).text).toContain("Loyer mensuel");
     await finish(summary.id);
     expect(await purgeIfDone(query, summary.id, work)).toBe(false);
-    await deleteDocument(owner, summary.id, store);
+    await deleteDocument(owner, summary.id, async () => store);
     expect(store.size()).toBe(0);
   });
 

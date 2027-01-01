@@ -1,7 +1,8 @@
 import { z } from "zod";
 
-import { avatarStore } from "@/app/active-store";
+import { avatarStore, storeForDocument } from "@/app/active-store";
 
+import { deleteListed } from "../documents";
 import { readJson } from "../http";
 import { assertFeature, settingsFor } from "../settings/guards";
 import { act, type Params } from "./api";
@@ -40,6 +41,10 @@ const CONTAINER = {
     audit: "folder.deleted",
   },
 } as const;
+
+/** The one deletion of a document, on the store that holds it. */
+const removeDocument = (owner: string, id: string) =>
+  deleteListed(owner, id, (documentId) => storeForDocument(owner, documentId));
 
 export function containerHandlers(kind: keyof typeof CONTAINER) {
   const c = CONTAINER[kind];
@@ -103,7 +108,7 @@ export function containerHandlers(kind: keyof typeof CONTAINER) {
         const id = (await params).id;
         const choice = deleteChoice(await req.json().catch(() => null));
         const before = kind === "collection" ? await ownedCollection(q, owner, id).catch(() => null) : null;
-        await c.remove(q, owner, id, choice);
+        await c.remove(q, owner, id, choice, removeDocument);
         // a stored avatar image goes with its collection
         await forgetAvatarImage((await avatarStore()) ?? undefined, owner, id, before?.avatar ?? null);
         await note(c.audit, { id, files: choice.files });
