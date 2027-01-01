@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { productionProblems, readEnv } from "./env";
+import { productionProblems } from "./env";
 import { generateSigningKeyBase64 } from "./report-key";
 
 // A deployment whose container refuses to boot fails its health check and is rolled back (krizaka-internal#3878: eleven deployments

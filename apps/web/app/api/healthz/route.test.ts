@@ -1,5 +1,5 @@
-import { defineContract, text } from "@krizaka/contract";
 import { ACCESS } from "@krizaka/auth";
+import { defineContract, text } from "@krizaka/contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 

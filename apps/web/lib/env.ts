@@ -11,10 +11,6 @@ import { DEV_TENANT, TENANT_ID } from "./tenant";
  * never by product or vendor: the vendor is a value, `AI_PROVIDER=sovkora`). A production server refuses to start
  * without its secrets (instrumentation.ts calls `assertProductionEnv`): no demo mode, no default key.
  */
-const flag = z
-  .string()
-  .optional()
-  .transform((v) => v?.trim().toLowerCase() === "true");
 const list = z
   .string()
   .optional()
