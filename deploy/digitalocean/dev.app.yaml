@@ -50,6 +50,8 @@ services:
       - { key: APP_PUBLIC_URL, scope: RUN_TIME, value: "https://dev.verikora.com" }
       # The stage (verikora#364): `dev` shows the « development version » notice on every screen; `prod` hides it. Read at each request: one build serves every stage.
       - { key: APP_ENVIRONMENT, scope: RUN_TIME, value: "dev" }
+      # Who may come in: an account the operator made, or an invitation. Live before the code that shuts a deployment without it (krizaka-internal#8043).
+      - { key: APP_ACCESS, scope: RUN_TIME, value: "invitation" }
       # www is indexed (krizaka-com AGENTS §2.4): robots allows, sitemap, no noindex. dev. and admin. are closed by host (lib/indexing.ts).
       - { key: APP_SEARCH_INDEXING, scope: RUN_TIME, value: "on" }
       - { key: APP_COMMIT_SHA, scope: BUILD_TIME, value: "${_self.COMMIT_HASH}" }

@@ -58,6 +58,10 @@ describe("the DigitalOcean specs give the container every key its boot requires"
     expect(productionProblems(env)).toEqual([]);
   });
 
+  it("dev.verikora.com says who may come in: its invited accounts, never nobody by omission", () => {
+    expect(webEnv(readSpec("dev.app.yaml")).APP_ACCESS).toBe("invitation");
+  });
+
   it("only the commit is read at build and no secret reaches the build", () => {
     for (const name of specs) {
       const entries = [...readSpec(name).matchAll(/- \{([^}]*)\}/gs)].map((m) => m[1]!);
