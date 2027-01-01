@@ -17,6 +17,9 @@ const listedHosts = new Set(register.entries.flatMap((e) => e.hosts));
 
 const specKeys = [...spec.matchAll(/key:\s*([A-Z0-9_]+)\b/g)].map((m) => m[1]);
 const specValues = [...spec.matchAll(/key:\s*([A-Z0-9_]+),[^}]*?value:\s*"([^"]*)"/g)].map((m) => [m[1], m[2]]);
+/** The variables of a data context that no entry of the register names. */
+const unlisted = (keys) => keys.filter((k) => DATA_CONTEXTS.test(k) && !listedKeys.has(k));
+const declaredKeys = (source) => [...source.matchAll(/^ {2}([A-Z]+_[A-Z0-9_]+):/gm)].map((m) => m[1]);
 const hostOf = (value) => {
   try {
     return new URL(value.includes("://") ? value : `https://${value}`).hostname;
@@ -35,7 +38,7 @@ describe("the transfer register follows the deployment", () => {
     assert.match(spec, new RegExp(`^region: ${register.app.region}$`, "m"));
   });
   it("lists every variable of a data context that the spec sets", () => {
-    const missing = specKeys.filter((k) => DATA_CONTEXTS.test(k) && !listedKeys.has(k));
+    const missing = unlisted(specKeys);
     assert.deepEqual(
       missing,
       [],
@@ -43,12 +46,14 @@ describe("the transfer register follows the deployment", () => {
     );
   });
   it("lists every variable of a data context that the schema declares", () => {
-    const declared = [...envSource.matchAll(/^ {2}([A-Z]+_[A-Z0-9_]+):/gm)]
-      .map((m) => m[1])
-      .filter((k) => DATA_CONTEXTS.test(k));
-    assert.ok(declared.length > 10);
-    const missing = declared.filter((k) => !listedKeys.has(k));
+    const declared = declaredKeys(envSource);
+    assert.ok(declared.filter((k) => DATA_CONTEXTS.test(k)).length > 10);
+    const missing = unlisted(declared);
     assert.deepEqual(missing, [], `add these to docs/privacy/transfers.json: ${missing.join(", ")}`);
+  });
+  it("an unlisted store still fails", () => {
+    const withStore = `${envSource}\n  MEDIA_ARCHIVE_BUCKET: z.string().optional(),\n`;
+    assert.deepEqual(unlisted(declaredKeys(withStore)), ["MEDIA_ARCHIVE_BUCKET"]);
   });
   it("lists every host outside verikora.com that the spec's values or the schema's defaults name", () => {
     const fromSpec = specValues
