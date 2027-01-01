@@ -30,6 +30,16 @@
         "p": "Nous lisons votre message pour y répondre. Nous ne vendons pas vos renseignements et ne les utilisons pas pour entraîner un modèle."
       },
       {
+        "id": "visits",
+        "h": "Les visites de ce site",
+        "p": "Nous comptons les arrivées sur www.verikora.com pour savoir combien de personnes viennent, de quel réseau (LinkedIn, par exemple), de quel pays et sur quel type d’appareil. À votre arrivée, votre navigateur nous envoie le nom du site précédent, l’étiquette du lien suivi, et si c’est votre première visite du jour ou du mois. Pour le savoir, il garde la date de votre dernière visite, qui ne nous est pas envoyée. Nous ne gardons que des totaux par jour, séparés les uns des autres : aucun identifiant, aucune adresse IP et aucune page lue. Cloudflare fait fonctionner ce compteur : comme toute requête, le signal lui parvient avec votre adresse IP, utilisée un instant pour trouver le pays et bloquer les abus, jamais enregistrée par nous, et il peut être traité hors du Québec. Les totaux sont ensuite envoyés à Grafana Cloud, au Canada. Pour ne pas être compté, ouvrez www.verikora.com/fr/?visits=off : votre navigateur retient ce choix."
+      },
+      {
+        "id": "cookies",
+        "h": "Témoin de sécurité",
+        "p": "Un témoin de sécurité (cookie), __cf_bm, est déposé par Cloudflare, par qui passe le trafic de ce site, pour le protéger contre les robots ; il expire après 30 minutes d’inactivité. Il ne sert ni à compter les visites, ni à la publicité."
+      },
+      {
         "id": "rights",
         "h": "Vos droits",
         "p": "Vous pouvez accéder à vos renseignements, les corriger ou les faire supprimer, et retirer votre consentement, en écrivant à la personne responsable, par le formulaire de contact ou à l’adresse de rôle indiquée en haut de cette page."

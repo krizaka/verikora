@@ -46,6 +46,17 @@ describe("the dev target's privacy and docs", () => {
 });
 
 describe("the public target's privacy and docs", () => {
+  it.each(LOCALES)(
+    "%s: says the visits are counted, who receives them, what is kept and how to refuse",
+    async (locale) => {
+      const { sections } = (await dictionaryUnder("public", locale)).privacy;
+      expect(sections.find((s) => s.id === "visits")?.p).toMatch(
+        /www\.verikora\.com.*IP.*Cloudflare.*Grafana Cloud.*visits=off/,
+      );
+      expect(sections.find((s) => s.id === "cookies")?.p).toMatch(/__cf_bm/);
+    },
+  );
+
   it.each(LOCALES)("%s: no account, no document, the complaint path and the officer's address", async (locale) => {
     const t = await dictionaryUnder("public", locale);
     const text = privacyText(t);

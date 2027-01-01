@@ -44,6 +44,7 @@
     "@krizaka/time": "2.0.0",
     "@krizaka/tokens": "^5.17.0",
     "@krizaka/ui": "^5.17.0",
+    "@krizaka/visits": "^2.1.0",
     "@krizaka/webhooks": "2.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "@tesseract.js-data/fra": "^1.0.0",
