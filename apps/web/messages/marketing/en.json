@@ -14,7 +14,7 @@
     "check": {
       "intro": "A check reads one document and says what it found. Verikora does not judge the document itself: every check is a run of Sovkora, Krizaka's analysis engine, and the run id is kept with the report.",
       "kindsTitle": "Two kinds of check",
-      "compliance": "Compliance reads the text of a document against the rules of a jurisdiction (for a residential lease: your account's territory, unless you choose another).",
+      "compliance": "Compliance reads the text of a document against the rules of a jurisdiction (for a residential lease: the landlord's territory, unless another is chosen).",
       "authenticity": "Authenticity examines the file itself as a file: its producer, its dates and its successive saves.",
       "findingTitle": "What a finding cites",
       "finding": "Each finding names the rule it applies, gives its verdict and severity, quotes the article it relies on and lights the passage of the document it rests on. When the document says nothing on a point, the finding says so.",
