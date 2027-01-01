@@ -6,7 +6,8 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { SignUpForm, type SignUpInvitation } from "@/components/console/SignUpForm";
+import { OpenAccountForm, type SignUpInvitation } from "@/components/console/OpenAccountForm";
+import { SignUpForm } from "@/components/console/SignUpForm";
 import { pageSession } from "@/lib/access";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { query } from "@/lib/db";
@@ -86,7 +87,7 @@ async function viewOf(t: Words, invitation: SignUpInvitation | "invalid" | null)
     return { title: t.inviteInvalidTitle, description: t.inviteInvalid, form: null };
   }
   if (invitation) {
-    return { title: t.invitedTitle, description: t.invited, form: <SignUpForm invitation={invitation} /> };
+    return { title: t.invitedTitle, description: t.invited, form: <OpenAccountForm link={invitation} /> };
   }
   const open = await signupOpenNow(env());
   return open

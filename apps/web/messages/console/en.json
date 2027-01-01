@@ -23,7 +23,6 @@
       "privacy": "privacy notice",
       "signUpLink": "Create an account",
       "verifiedNotice": "Your address is confirmed. You can sign in.",
-      "invalidNotice": "This confirmation link is invalid or has expired.",
       "proofOne": "Every finding cites its rule and the line it rests on.",
       "proofTwo": "By default, a document is deleted once checked: only the report stays.",
       "proofThree": "Reports are written in French, the language of their rules.",
@@ -451,7 +450,11 @@
         "DATE_UNREADABLE": "a date written on the page could not be read as a day",
         "MIXED_CURRENCIES": "two currencies appear on the page"
       },
-      "readingLabels": { "subtotal": "subtotal", "total": "total", "tax": "tax" },
+      "readingLabels": {
+        "subtotal": "subtotal",
+        "total": "total",
+        "tax": "tax"
+      },
       "back": "Library",
       "details": "Details",
       "file": "File",
@@ -896,6 +899,7 @@
       "PASSWORD_TOO_SHORT": "The password must be at least 12 characters.",
       "PASSWORD_TOO_LONG": "The password is too long.",
       "RESET_INVALID": "This link is invalid or has expired. Ask for a new one.",
+      "VERIFY_INVALID": "This link is invalid or has expired. Sign up again to get another one.",
       "MAIL_OFF": "E-mail sending is not available yet.",
       "CANCEL_SUBSCRIPTION_FIRST": "Cancel your subscription in the billing portal first.",
       "EMAIL_MISMATCH": "The address you typed is not the account's.",
@@ -1460,7 +1464,7 @@
       "privacyLink": "privacy notice",
       "submit": "Create my account",
       "sentTitle": "Check your mail",
-      "sent": "If this address can receive a message, a confirmation link is on its way (valid 24 hours). Open it to activate your account.",
+      "sent": "If this address can receive a message, a link is on its way (valid for 24 hours). Open it to choose your password.",
       "closedTitle": "Sign-up is not open yet.",
       "closed": "Verikora is not accepting new accounts at the moment.",
       "haveAccount": "Already have an account? Sign in",
@@ -1473,15 +1477,19 @@
       "inviteInvalid": "The link has expired, was already used or was replaced. Ask for a new invitation.",
       "readyTitle": "Your account is ready",
       "ready": "Your address is confirmed.",
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "tooShort": "At least 12 characters.",
+      "submitEmail": "Send me the link",
+      "emailUse": "This address is used to send you the link. You choose the password next, on the link's page.",
+      "privacyNotice": "Privacy notice"
     },
     "verifyEmail": {
-      "title": "Confirm your address",
-      "lead": "One click to activate your account.",
-      "button": "Confirm my address",
-      "invalid": "This link is invalid or has expired. Sign up again to get a new one.",
-      "verified": "Your address is confirmed. You can sign in.",
-      "invalidBanner": "This confirmation link is invalid or has expired."
+      "title": "Open your account",
+      "lead": "This address is yours. Choose your password to open the account.",
+      "invalidTitle": "This link no longer works",
+      "invalid": "It is invalid, already used or expired.",
+      "again": "Get a new link",
+      "verified": "Your address is confirmed. You can sign in."
     },
     "paywall": {
       "title": "Your free dossier is used",

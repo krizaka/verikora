@@ -745,7 +745,7 @@ Krizaka-ts ADR-003, `@krizaka/organize` 0.4. Verikora is the pilot, on « Dossie
 ## The free pilot is a code the person types (krizaka-internal#3230, 2026-11-12)
 
 - **Decision**: Verikora opens with a limited free pilot, entered by a **code**, never a card. The sign-up page has one optional field « Code pilote » / « Pilot code »
-  (below the password, with a hint that no card is asked); the plans page takes the same code in its existing « Promo code » field. A pilot is a **credit code** the admin
+  (below the address, with a hint that no card is asked); the plans page takes the same code in its existing « Promo code » field. A pilot is a **credit code** the admin
   creates in `/config/coupons` with the purpose « Pilot » (the package's `demo`): its credits are the number of files, `creditsValidDays` the pot's expiry,
   `maxRedemptions` the cap. Nothing about a pilot is typed in code.
 - **Why**: the allowance, the window and the cap change with each cohort; the coupons module already holds them, audited, under a row lock.
