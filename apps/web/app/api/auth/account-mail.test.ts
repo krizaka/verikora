@@ -64,14 +64,14 @@ vi.mock("@/lib/password-reset", async (original) => ({
 import { POST as forgotPassword } from "./forgot-password/route";
 import { POST as signUp } from "./sign-up/route";
 
-const sent = (path: string, body: object) =>
-  new Request(`https://app.example.test/api/auth/${path}`, {
+const sent = (body: object) =>
+  new Request("https://app.example.test/api/auth", {
     method: "POST",
     headers: { "content-type": "application/json", origin: "https://app.example.test" },
     body: JSON.stringify(body),
   });
-const signingUp = (email: string) => signUp(sent("sign-up", { email, locale: "fr" }));
-const forgetting = (email: string) => forgotPassword(sent("forgot-password", { email }));
+const signingUp = (email: string) => signUp(sent({ email, locale: "fr" }));
+const forgetting = (email: string) => forgotPassword(sent({ email }));
 const answer = async (response: Response) => ({ status: response.status, body: await response.json() });
 
 beforeEach(() => {

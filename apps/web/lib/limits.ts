@@ -1,8 +1,17 @@
-import { createLimiter, type Limiter, memoryLimitStore, RateLimited } from "@krizaka/rate-limit";
+import {
+  createLimiter,
+  dbLimitStore,
+  type Limiter,
+  type LimitStore,
+  memoryLimitStore,
+  RateLimited,
+} from "@krizaka/rate-limit";
 import { limitsFromSettings } from "@krizaka/rate-limit/settings";
 
+import { limitSubject } from "../app/limit-subject";
 import { systemClock } from "../app/system-clock";
 import { clientAddress } from "./client-address";
+import { query } from "./db";
 import { HttpError } from "./http";
 import { logError } from "./log";
 import { appSettings } from "./settings/instance";
@@ -11,11 +20,13 @@ import { isSettingKey } from "./settings/registry";
 
 /**
  * The action limits of the API (`@krizaka/rate-limit`): fixed windows per address and per subject, the numbers read from the settings
- * (`limits.<action>.perIp|perSubject|windowSeconds`, the administrator's, no redeploy) with today's values as defaults. Windows are kept
- * in this process (one instance on dev: enough; the package's PostgreSQL store is the day a second instance runs). If the settings
- * cannot be read the defaults apply, so a database outage never removes a limit nor takes a route down.
+ * (`limits.<action>.perIp|perSubject|windowSeconds`, the administrator's, no redeploy) with today's values as defaults. Windows are
+ * counted in PostgreSQL (krizaka-internal#7768): every instance shares them and a deploy keeps them. If the settings cannot be read the
+ * defaults apply. If the store cannot be reached the request passes, and the failure is logged: every limited route reads the same
+ * database, so an outage refuses them anyway.
  */
-let store = memoryLimitStore();
+const buckets = dbLimitStore(query);
+let store: LimitStore = buckets;
 
 // An action has a per-subject setting only if it has a per-subject limit: a key the registry does not declare is "no limit of that kind", not an error.
 const read = limitsFromSettings((key) => (isSettingKey(key) ? (appSettings().get(key) as Promise<number>) : undefined));
@@ -51,7 +62,8 @@ function refusal(error: unknown): unknown {
 
 async function enforce(limiter: Limiter, counter: string, req: { headers: Headers }, subject: string | null) {
   try {
-    await limiter.enforce(counter, { ip: clientAddress(req.headers), subject });
+    const ip = clientAddress(req.headers);
+    await limiter.enforce(counter, { ip: ip && limitSubject(ip), subject: subject && limitSubject(subject) });
   } catch (error) {
     throw refusal(error);
   }
@@ -92,7 +104,10 @@ export function limitWith(
   );
 }
 
-/** For tests: forget every window. */
+/** Deletes the windows that ended, called by the scheduler: nothing else bounds the table. Returns how many went. */
+export const sweepLimits = (now: Date) => buckets.purge(now);
+
+/** For tests: forget every window, and count in memory from now on. */
 export function resetRateLimits() {
   store = memoryLimitStore();
 }

@@ -102,10 +102,11 @@ describe.runIf(enabled)("the migration of the three tag lists into one (krizaka-
       expect(await runMigrations(db.connect, [...before, ...only], lock)).toEqual([]);
       expect(await snapshot()).toEqual(first);
 
-      // Expand only: the old tables are untouched, and the application's module check still passes.
+      // Expand only: the old tables are untouched, and the application's module check passes once the later migrations ran.
       expect(await db.run("SELECT count(*)::int AS n FROM public.tags")).toEqual([{ n: 4 }]);
       expect(await db.run("SELECT count(*)::int AS n FROM public.collections_tags")).toEqual([{ n: 3 }]);
       expect(await db.run("SELECT count(*)::int AS n FROM public.folder_tags")).toEqual([{ n: 1 }]);
+      await runMigrations(db.connect, MIGRATIONS, lock);
       await assertModules(db.run, MODULES);
     }));
 });

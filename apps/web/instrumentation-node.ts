@@ -103,6 +103,9 @@ async function start() {
       if (freed) {
         logInfo(`[verikora] coupons: ${freed} unpaid reservation(s) released`);
       }
+      // The windows of the action limits that ended (krizaka-internal#7768).
+      const { sweepLimits } = await import("./lib/limits");
+      await sweepLimits(new Date());
       // The retention sweep (verikora#125): documents past their window, screening results past their policy's days.
       const { purgeExpired: purgeDocuments } = await import("./lib/retention");
       const { purgeExpired: purgeResults } = await import("./lib/screening");
