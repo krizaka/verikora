@@ -11,9 +11,9 @@ export default [
   ...krizakaBase,
   { ignores: ["ios/**", "android/**", "expo-env.d.ts"] },
   { files: ["**/*.test.{ts,tsx}", "**/__tests__/**", "**/__mocks__/**"], languageOptions: { globals: jestGlobals } },
-  // Expo config plugins and their tests are CommonJS.
+  // The Expo config, its plugins and their tests are CommonJS.
   {
-    files: ["plugins/**/*.js", "jest.resolver.js", ".dependency-cruiser.cjs"],
+    files: ["app.config.js", "plugins/**/*.js", "jest.resolver.js", ".dependency-cruiser.cjs"],
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
 ];
