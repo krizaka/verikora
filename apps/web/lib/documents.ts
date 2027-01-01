@@ -381,29 +381,50 @@ async function removeOrRefuse(store: DocumentFileStore, key: string): Promise<Re
   }
 }
 
+/** What a row says of its stored file. */
+interface StoredFile {
+  mime_type: string;
+  storage: StorageKind;
+  object_key: string | null;
+}
+
+/** Deletes the file a row names from the store that holds it; a row that names none has nothing to delete. Refuses when that store is not there. */
+async function removeStored(ownerId: string, id: string, row: StoredFile, storeOf: StoreOf): Promise<Removal> {
+  if (!row.object_key && !EXTERNAL.has(row.storage)) {
+    return REMOVAL.gone;
+  }
+  const store = await storeOf(id);
+  if (!store || (!row.object_key && store.describe().kind !== row.storage)) {
+    throw refuse(409, "STORAGE_UNAVAILABLE", "The storage that holds this document is not available");
+  }
+  return removeOrRefuse(store, row.object_key ?? legacyObjectKey(ownerId, id, row.mime_type));
+}
+
+/**
+ * Before a file takes the place of one already stored: the former copy leaves the store that holds it. The row is about to name the store
+ * chosen now, and nothing would name that copy any more (krizaka-internal#8773).
+ */
+async function removeFormerCopy(ownerId: string, id: string, storeOf: StoreOf): Promise<void> {
+  const [row] = await query<StoredFile>(
+    "SELECT mime_type, storage, object_key FROM documents WHERE owner_id = $1 AND id = $2",
+    [ownerId, id],
+  );
+  if (row) {
+    await removeStored(ownerId, id, row, storeOf);
+  }
+}
+
 /**
  * One deletion of a document; null when its row changed since it was read (`xmin`, PostgreSQL's version of a row): an upload or a reading
  * put a file under its key meanwhile, or an annex was attached. The row stays, and what arrived is to delete too.
  */
 async function deleteOnce(ownerId: string, id: string, storeOf: StoreOf): Promise<Removal | null> {
-  const [row] = await query<{
-    mime_type: string;
-    storage: StorageKind;
-    object_key: string | null;
-    version: string;
-  }>("SELECT mime_type, storage, object_key, xmin::text AS version FROM documents WHERE owner_id = $1 AND id = $2", [
-    ownerId,
-    id,
-  ]);
+  const [row] = await query<StoredFile & { version: string }>(
+    "SELECT mime_type, storage, object_key, xmin::text AS version FROM documents WHERE owner_id = $1 AND id = $2",
+    [ownerId, id],
+  );
   if (!row) throw refuse(404, "NOT_FOUND", "No such document");
-  const external = EXTERNAL.has(row.storage);
-  let removal: Removal = REMOVAL.gone;
-  if (row.object_key || external) {
-    const store = await storeOf(id);
-    if (!store || (!row.object_key && store.describe().kind !== row.storage))
-      throw refuse(409, "STORAGE_UNAVAILABLE", "The storage that holds this document is not available");
-    removal = await removeOrRefuse(store, row.object_key ?? legacyObjectKey(ownerId, id, row.mime_type));
-  }
+  const removal = await removeStored(ownerId, id, row, storeOf);
   await query(
     "DELETE FROM documents d WHERE d.owner_id = $1 AND d.id = $2 AND d.xmin::text = $3 AND NOT EXISTS (SELECT 1 FROM documents annex WHERE annex.lease_id = d.id)",
     [ownerId, id, row.version],
@@ -510,6 +531,8 @@ export interface StoragePolicy {
   store: DocumentFileStore;
   /** Where the bytes of every other document wait for their purge (ADR-0012): null when the deployment has none (production without a store: uploads are refused, 503). A folder when absent (tests, laptops). */
   working?: DocumentFileStore | null;
+  /** The store that holds a document already there: a file dropped again after a failed reading replaces its first copy. Refused when absent. */
+  storeOf?: StoreOf;
   now: Date;
   purgeAfterHours: number;
   /** The installation's tenant id (`documentsTenant()`, read at the edge): the first segment of every new object key. */
@@ -744,6 +767,9 @@ export async function storeDocument(
   // The row first, with the key its bytes will have, then the bytes: no object is ever unowned (ADR-0012). They stay until the check has run, or the person's choice ends.
   const id = existing?.id ?? randomUUID();
   const key = objectKey(policy?.tenant ?? DEV_TENANT, ownerId, id, mimeType);
+  if (existing) {
+    await removeFormerCopy(ownerId, id, policy ? (policy.storeOf ?? noStore) : async () => target);
+  }
   const row = await saveDocumentRow({
     ownerId,
     id,

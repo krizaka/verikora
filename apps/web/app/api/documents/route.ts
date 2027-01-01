@@ -66,6 +66,7 @@ async function storeUpload(
       keep,
       store: stores.write,
       working: await workingStore(),
+      storeOf: (documentId: string) => storeForDocument(accountId, documentId),
       now: new Date(),
       purgeAfterHours: settings["limits.purgeAfterHours"].value as number,
       tenant: documentsTenant(),
