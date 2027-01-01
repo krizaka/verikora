@@ -2,7 +2,7 @@ import type { CloudOwner, StorageKind } from "@verikora/core";
 import type { QueryResultRow } from "pg";
 
 import type { ObjectHolder } from "../document-objects";
-import { deleteDocument } from "../documents";
+import { deleteListed } from "../documents";
 import { refuse } from "../http";
 import { accountSubject, DocumentsLeft, privacyFor, purposesOf } from "../privacy";
 import { EXTERNAL, PURGE_ROUNDS } from "../retention";
@@ -40,8 +40,8 @@ export async function eraseAccount(
   throw refuse(409, "STORAGE_UNAVAILABLE", "A document is still being read");
 }
 
-/** Deletes the account's documents one by one, the file first. A store that is not available stops the erasure before any of them goes. */
-async function deleteDocumentsOf(q: Query, accountId: string, holder: ObjectHolder): Promise<void> {
+/** Deletes the account's documents one by one, the file first (also for the administrator's deletion). A store that is not available stops the erasure before any of them goes. */
+export async function deleteDocumentsOf(q: Query, accountId: string, holder: ObjectHolder): Promise<void> {
   const held = await q<{
     id: string;
     storage: StorageKind;
@@ -56,8 +56,9 @@ async function deleteDocumentsOf(q: Query, accountId: string, holder: ObjectHold
     }
     stores.set(d.id, store);
   }
-  for (const [id, store] of stores) {
-    await deleteDocument(accountId, id, store);
+  const storeOf = async (id: string) => stores.get(id);
+  for (const id of stores.keys()) {
+    await deleteListed(accountId, id, storeOf);
   }
 }
 

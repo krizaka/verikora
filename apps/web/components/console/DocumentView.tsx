@@ -22,6 +22,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
+import { leaseLawOf, startingLaw } from "@/lib/check-catalogue";
 import { canRetry } from "@/lib/check-failure";
 import type { RolesByKind } from "@/lib/check-offer";
 import { type DocumentTab } from "@/lib/console-nav";
@@ -138,6 +139,7 @@ export function DocumentView({
   tab,
   place = null,
   perspective = null,
+  territory = null,
   bundle = null,
   registry = null,
   answers,
@@ -147,6 +149,8 @@ export function DocumentView({
   tab: DocumentTab;
   place?: DocumentPlace | null;
   perspective?: Audience | null;
+  /** The account's territory: the law a new check starts on. */
+  territory?: string | null;
   bundle?: LeaseBundle | null;
   registry?: RegistryReport | null;
   answers?: Record<string, Answer>;
@@ -211,7 +215,8 @@ export function DocumentView({
       go("document", `?finding=${encodeURIComponent(id)}`);
     },
   };
-  const startProps = { doc, perspective, offer, examinable: facts.examinable, running: facts.running };
+  const law = startingLaw(offer.jurisdictions, territory, leaseLawOf(facts.failure));
+  const startProps = { doc, perspective, offer, law, examinable: facts.examinable, running: facts.running };
   const startCards = <StartCards {...startProps} afterFailure={facts.failure !== null && canRetry(facts.failure)} />;
   const placeName = place ? collectionLabel(place.name, place.isDefault, say("organisation.defaultName")) : null;
   const retention = retentionText(doc, say, locale);

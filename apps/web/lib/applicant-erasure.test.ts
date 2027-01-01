@@ -348,7 +348,8 @@ describe.runIf(enabled)("an erasure and an upload that meet (krizaka-internal#81
   it("a reading that ends while the manager deletes the document leaves no file", async () => {
     const file = await unkeptFile();
     const document = await beingRead(file.held, "manager-deletes", file.id);
-    await deleteDocument(landlord.id, document.id, endingAt(file.held, "after", 1, document.finish));
+    const store = endingAt(file.held, "after", 1, document.finish);
+    await deleteDocument(landlord.id, document.id, async () => store);
     expect([...file.keys]).toEqual([]);
     expect(await textOf(document.id)).toBeUndefined();
   });

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { avatarStore, storeForDocument } from "@/app/active-store";
 
-import { deleteDocument } from "../documents";
+import { deleteListed } from "../documents";
 import { readJson } from "../http";
 import { assertFeature, settingsFor } from "../settings/guards";
 import { act, type Params } from "./api";
@@ -43,8 +43,8 @@ const CONTAINER = {
 } as const;
 
 /** The one deletion of a document, on the store that holds it. */
-const removeDocument = async (owner: string, id: string) =>
-  deleteDocument(owner, id, await storeForDocument(owner, id));
+const removeDocument = (owner: string, id: string) =>
+  deleteListed(owner, id, (documentId) => storeForDocument(owner, documentId));
 
 export function containerHandlers(kind: keyof typeof CONTAINER) {
   const c = CONTAINER[kind];

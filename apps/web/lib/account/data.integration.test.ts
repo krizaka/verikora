@@ -1,9 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { deleteAccount } from "../admin";
 import { seedAudits } from "../audit-credits.testkit";
 import { migrate, query } from "../db";
 import { type StoragePolicy, storeDocument } from "../documents";
 import { grantConsent, grantedConsents, revokeConsent } from "../flows";
+import { attachToLease } from "../lease-bundle";
 import { accountSubject, privacyFor, purposesOf } from "../privacy";
 import { memoryStore } from "../storage/memory";
 import { noneStore } from "../storage/none";
@@ -247,6 +249,71 @@ describe.runIf(enabled)("export and erasure (Loi 25)", () => {
       storeDocument(owner, file, bytes("arrives"), "lease", policy(true, store)),
     );
     await eraseAccount({ query, stores: () => racing, holder: async () => racing }, owner);
+    await nothingLeft(owner, store);
+  });
+
+  it("a lease and its annexes go with the account, files included", async () => {
+    const owner = await account();
+    const store = dev();
+    const ids: string[] = [];
+    for (const name of ["lease", "annex"]) {
+      ids.push((await storeDocument(owner, file, bytes(name), "lease", policy(true, store))).summary.id);
+    }
+    ids.sort((a, b) => (a < b ? -1 : 1));
+    await attachToLease(owner, ids[0]!, ids[1]!, "annex");
+    await eraseAccount({ query, stores: () => store, holder: async () => store }, owner);
+    await nothingLeft(owner, store);
+  });
+
+  /** An upload whose bytes wait: `land` lets them reach the store, and answers what the person was told. */
+  const uploading = async (owner: string, store: ReturnType<typeof dev>) => {
+    let arrived = () => {};
+    const reached = new Promise<void>((resolve) => (arrived = resolve));
+    let open = () => {};
+    const gate = new Promise<void>((resolve) => (open = resolve));
+    const put: typeof store.put = async (...args) => {
+      arrived();
+      await gate;
+      return store.put(...args);
+    };
+    const upload = storeDocument(owner, file, bytes("slow"), "lease", policy(true, { ...store, put })).then(
+      () => null,
+      (error: unknown) => error,
+    );
+    await reached;
+    return () => {
+      open();
+      return upload;
+    };
+  };
+
+  it("an upload whose bytes land after the erasure leaves no file, and is refused", async () => {
+    const owner = await account();
+    const store = dev();
+    const land = await uploading(owner, store);
+    await eraseAccount({ query, stores: () => store, holder: async () => store }, owner);
+    expect(await land()).toMatchObject({ status: 404 });
+    await nothingLeft(owner, store);
+  });
+
+  it("an upload whose bytes land during the erasure leaves no row and no file", async () => {
+    const owner = await account();
+    const store = dev();
+    const land = await uploading(owner, store);
+    const racing = afterFirstDeletion(store, land);
+    await eraseAccount({ query, stores: () => racing, holder: async () => racing }, owner);
+    await nothingLeft(owner, store);
+  });
+
+  it("an account deleted by an administrator leaves no file in the store", async () => {
+    const owner = await account();
+    const admin = await account("role='ADMIN'");
+    const store = dev();
+    await storeDocument(owner, file, bytes("by an administrator"), "lease", policy(true, store));
+    const [{ email }] = (await query<{ email: string }>("SELECT email FROM accounts WHERE id = $1", [owner])) as [
+      { email: string },
+    ];
+    await deleteAccount({ id: admin, email: "admin@verikora.test" }, owner, email, undefined, async () => store);
     await nothingLeft(owner, store);
   });
 
