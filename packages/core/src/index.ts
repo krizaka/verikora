@@ -455,6 +455,8 @@ export const documentSummary = z.object({
   filename: z.string(),
   mimeType: acceptedType,
   kind: documentKind,
+  /** A person named this type; otherwise it is Verikora's own reading, at any confidence (krizaka-internal#8164). */
+  kindNamed: z.boolean().optional(),
   sizeBytes: z.number().int().nonnegative(),
   pages: z.number().int().nullable(),
   /** Whether a text layer was read (a scanned PDF has none: the compliance check needs one). */
@@ -646,10 +648,16 @@ export const startAnalysis = z.discriminatedUnion("studio", [
         .optional(),
       /** Not the jurisdiction's lease but this document type's rules; the Québec invoice belongs to QC only. */
       ruleset: z.union([namedRuleset, z.string().regex(DATED_LEASE_RULESET)]).optional(),
+      /** The type the person named for this check; absent when Verikora's own reading started it (krizaka-internal#8164). */
+      documentType: documentKind.exclude(["other"]).optional(),
     })
     .refine((r) => !r.ruleset || r.jurisdiction === "QC", {
       message: "The named rulesets are Québec's",
       path: ["ruleset"],
+    })
+    .refine((r) => !r.documentType || r.documentType === "lease" || !!r.ruleset, {
+      message: "Only a lease is checked with no ruleset named: its jurisdiction's law is its default",
+      path: ["documentType"],
     }),
   z.object({
     studio: z.literal("document-authenticity"),

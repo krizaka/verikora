@@ -1,8 +1,22 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
 
+import { ANALYSIS_STATUS, type RunPayload } from "@verikora/core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { workingStore } from "../app/active-store";
+import { eraseAccount } from "./account/data";
+import { getAnalysis } from "./analyses";
+import { seedAudits } from "./audit-credits.testkit";
+import { entitlementOf } from "./billing";
+import { startCheck } from "./checks";
 import { migrate, query } from "./db";
 import { deleteDocument, documentStorage, getDocument, getFile, type StoragePolicy, storeDocument } from "./documents";
+import { LEASE_REPORT, leaseLines } from "./fixtures/lease-report";
+import { seedDatabase } from "./flows";
+import { renameDocument } from "./organisation/store";
+import { accessTo, createGrant, loadTarget } from "./report-access";
 import { purgeExpired, purgeIfDone } from "./retention";
+import { useSovkoraClient } from "./sovkora";
 import { localStore } from "./storage/local";
 import { memoryStore } from "./storage/memory";
 import { noneStore } from "./storage/none";
@@ -155,13 +169,11 @@ describe.runIf(enabled)("keep or purge (ADR-0007)", () => {
     expect(await query("SELECT 1 FROM documents WHERE owner_id = $1", [owner])).toHaveLength(0);
   });
 
-  it("uploading a purged document again with « conserver » restores it; without, it is reused as it is", async () => {
+  it("uploading a purged document again with « conserver » restores it, its report still attached", async () => {
     const owner = await account();
     const first = await storeDocument(owner, file, bytes("f"), "lease", policy(false));
     await finish(first.summary.id);
     await purgeIfDone(query, first.summary.id, work);
-    const again = await storeDocument(owner, file, bytes("f"), "lease", policy(false));
-    expect(again).toMatchObject({ duplicate: true, summary: { id: first.summary.id } });
     const restored = await storeDocument(owner, file, bytes("f"), "lease", policy(true));
     expect(restored).toMatchObject({ duplicate: false, summary: { id: first.summary.id } });
     expect((await getDocument(owner, first.summary.id)).text).toContain("Loyer");
@@ -175,5 +187,221 @@ describe.runIf(enabled)("keep or purge (ADR-0007)", () => {
     expect(await purgeExpired(query, new Date("2026-10-22T13:00:00Z"), work)).toBe(0);
     expect(await purgeExpired(query, new Date("2026-10-23T12:00:01Z"), work)).toBeGreaterThanOrEqual(1);
     expect((await documentStorage(owner, summary.id, () => noneStore().describe())).purged).toBe(true);
+  });
+});
+
+/** A check from its start to its end on a document that is not kept (krizaka-internal#8476), against PostgreSQL and a fake Sovkora. */
+describe.runIf(enabled)("a failed check, and the same file dropped again (krizaka-internal#8476)", () => {
+  const COMPLIANCE = { studio: "compliance-check", jurisdiction: "QC" } as const;
+  const file = { name: "bail.txt", type: "text/plain", size: 100 };
+  const DAY_MS = 86_400_000;
+  /** A lease that holds the passages the recorded report cites. */
+  const leaseText = (label: string) => new TextEncoder().encode(leaseLines(label).join("\n"));
+  /** What the fake engine answers for each run it started. */
+  const runs = new Map<string, "RUNNING" | "SUCCEEDED" | "FAILED">();
+  const run = (id: string): RunPayload => ({
+    id,
+    studioKey: "compliance-check",
+    blueprintVersion: "1.0.0",
+    status: runs.get(id) ?? "RUNNING",
+    outputs: runs.get(id) === "SUCCEEDED" ? [{ key: "report", type: "JSON", value: LEASE_REPORT }] : [],
+    ...(runs.get(id) === "FAILED" ? { errorMessage: "UPSTREAM_TIMEOUT" } : {}),
+  });
+
+  beforeAll(async () => {
+    await migrate();
+    await seedDatabase();
+    useSovkoraClient({
+      startRun: async () => {
+        const id = randomUUID();
+        runs.set(id, "RUNNING");
+        return run(id);
+      },
+      getRun: async (id: string) => run(id),
+    } as never);
+  });
+  afterAll(() => useSovkoraClient(null));
+
+  /** A self-serve account: one free dossier this month, so a credit that is not given back is seen. */
+  const account = async () => {
+    const [a] = await query<{ id: string; email: string }>(
+      "INSERT INTO accounts (email, password_hash, email_verified_at, terms_accepted_at) VALUES ($1, 'x', now(), now()) RETURNING id, email",
+      [`again-${randomUUID()}@verikora.test`],
+    );
+    return a!;
+  };
+  const drop = async (owner: string, name: string, choice: { keep?: boolean; now?: Date } = {}) =>
+    storeDocument(owner, file, leaseText(name), "lease", {
+      keep: choice.keep ?? false,
+      store: noneStore(),
+      working: await workingStore(),
+      now: choice.now ?? new Date(),
+      purgeAfterHours: 24,
+      tenant: "verikora-dev",
+    });
+  const start = (owner: string, documentId: string) =>
+    startCheck({ id: owner, perspective: null }, documentId, COMPLIANCE, new Date(), "dev");
+  const end = async (owner: string, documentId: string, status: "SUCCEEDED" | "FAILED") => {
+    const { analysis } = await start(owner, documentId);
+    runs.set(analysis.runId!, status);
+    return getAnalysis(owner, documentId, analysis.id);
+  };
+  const place = (owner: string, id: string) => documentStorage(owner, id, () => noneStore().describe());
+
+  it("a check that fails on a document that is kept can be tried again: a new check starts", async () => {
+    const { id: owner } = await account();
+    const { summary } = await drop(owner, "kept", { keep: true });
+    expect((await end(owner, summary.id, "FAILED")).status).toBe(ANALYSIS_STATUS.failed);
+    expect((await place(owner, summary.id)).purged).toBe(false);
+    const again = await start(owner, summary.id);
+    expect(again).toMatchObject({ reused: false, analysis: { status: ANALYSIS_STATUS.running } });
+  });
+
+  it("the same file dropped again after a failed check erased it starts a new check, and the failed one's credit was given back", async () => {
+    const { id: owner } = await account();
+    const { summary } = await drop(owner, "failed");
+    const failed = await end(owner, summary.id, "FAILED");
+    expect(failed).toMatchObject({ status: ANALYSIS_STATUS.failed, creditRestored: true });
+    expect((await place(owner, summary.id)).purged).toBe(true);
+    expect((await entitlementOf(query, owner, new Date())).freeAuditUsed).toBe(false);
+
+    const again = await drop(owner, "failed");
+    expect(again).toMatchObject({ duplicate: false, summary: { id: summary.id } });
+    const second = await end(owner, summary.id, "SUCCEEDED");
+    expect(second.status).toBe(ANALYSIS_STATUS.succeeded);
+    expect((await place(owner, summary.id)).purged).toBe(true);
+    const { analyses } = await getDocument(owner, summary.id);
+    expect(analyses.map((a) => a.id)).toEqual([second.id, failed.id]);
+  });
+
+  it("the same file dropped again while it is still there is said to be there, and leads to it", async () => {
+    const { id: owner } = await account();
+    const { summary } = await drop(owner, "there");
+    const before = await place(owner, summary.id);
+    expect(await drop(owner, "there", { keep: true })).toMatchObject({
+      duplicate: true,
+      summary: { id: summary.id },
+    });
+    expect(await place(owner, summary.id)).toEqual(before);
+  });
+
+  it("a check started twice at the same moment runs once and reserves one credit", async () => {
+    const { id: owner } = await account();
+    // Two free dossiers' worth of credit: a second reservation would go through, and be seen.
+    await seedAudits(owner, { credits: 2, freeUsed: true });
+    const { summary } = await drop(owner, "twice", { keep: true });
+    const started = await Promise.allSettled([start(owner, summary.id), start(owner, summary.id)]);
+    expect(started.filter((s) => s.status === "fulfilled")).toHaveLength(1);
+    expect(started.find((s) => s.status === "rejected")).toMatchObject({
+      reason: { status: 409, body: { code: "ALREADY_RUNNING" } },
+    });
+    expect((await getDocument(owner, summary.id)).analyses).toHaveLength(1);
+    expect((await entitlementOf(query, owner, new Date())).credits).toBe(1);
+  });
+
+  it("the last credit, spent by the first of two clicks, never sends the second one to the payment page", async () => {
+    const { id: owner } = await account();
+    const { summary } = await drop(owner, "last credit", { keep: true });
+    await start(owner, summary.id);
+    await expect(start(owner, summary.id)).rejects.toMatchObject({ body: { code: "ALREADY_RUNNING" } });
+  });
+
+  it("a document dropped again takes the choice and the date of this drop", async () => {
+    const { id: owner } = await account();
+    const { summary } = await drop(owner, "choice", { keep: true, now: NOW });
+    await query("UPDATE documents SET storage = 'none' WHERE id = $1", [summary.id]);
+    await purgeIfDone(query, summary.id, workingStore);
+    const later = new Date(NOW.getTime() + 3 * DAY_MS);
+    await drop(owner, "choice", { now: later });
+    expect(await place(owner, summary.id)).toMatchObject({
+      storage: { kind: "none" },
+      purged: false,
+      retainUntil: new Date(later.getTime() + DAY_MS).toISOString(),
+    });
+    const consent = async () =>
+      (
+        await query<{ at: Date | null }>("SELECT keep_consent_at AS at FROM documents WHERE id = $1", [summary.id])
+      )[0]!.at?.toISOString() ?? null;
+    expect(await consent()).toBeNull();
+
+    await purgeIfDone(query, summary.id, workingStore);
+    const last = new Date(later.getTime() + DAY_MS);
+    await drop(owner, "choice", { keep: true, now: last });
+    expect(await place(owner, summary.id)).toMatchObject({ storage: { kind: "database" }, retainUntil: null });
+    expect(await consent()).toBe(last.toISOString());
+  });
+
+  it("a document dropped again keeps the name and the type a person gave it", async () => {
+    const { id: owner } = await account();
+    const { summary } = await drop(owner, "named");
+    await end(owner, summary.id, "FAILED");
+    await renameDocument(query, owner, summary.id, "Bail du 4 et demi");
+    const again = await storeDocument(
+      owner,
+      file,
+      leaseText("named"),
+      "auto",
+      {
+        keep: false,
+        store: noneStore(),
+        working: await workingStore(),
+        now: new Date(),
+        purgeAfterHours: 24,
+        tenant: "verikora-dev",
+      },
+      undefined,
+      { defer: true },
+    );
+    await again.finish!();
+    expect(await getDocument(owner, summary.id)).toMatchObject({
+      title: "Bail du 4 et demi",
+      kind: "lease",
+      extraction: "done",
+      hasText: true,
+    });
+  });
+
+  it("a file dropped again for a check that failed is still there once another check's recent report is offered", async () => {
+    const { id: owner } = await account();
+    const { summary } = await drop(owner, "recent");
+    const report = await end(owner, summary.id, "SUCCEEDED");
+    await drop(owner, "recent");
+    expect(await start(owner, summary.id)).toMatchObject({ reused: true, analysis: { id: report.id } });
+    const waiting = await place(owner, summary.id);
+    expect(waiting.purged).toBe(false);
+    expect(waiting.retainUntil).not.toBeNull();
+
+    // The authenticity check reads a PDF: the fake engine looks at no byte of it.
+    await query("UPDATE documents SET mime_type = 'application/pdf' WHERE id = $1", [summary.id]);
+    const authenticity = { studio: "document-authenticity" } as const;
+    const other = await startCheck({ id: owner, perspective: null }, summary.id, authenticity, new Date(), "dev");
+    expect(other.reused).toBe(false);
+  });
+
+  it("a report shared with someone stays theirs once its file is dropped again", async () => {
+    const owner = await account();
+    const guest = await account();
+    const { summary } = await drop(owner.id, "shared");
+    const report = await end(owner.id, summary.id, "SUCCEEDED");
+    await createGrant(owner, summary.id, report.id, { email: guest.email, expiresAt: null }, new Date());
+    const { sha256 } = await getDocument(owner.id, summary.id);
+    await drop(owner.id, "shared");
+    const target = await loadTarget(report.runId!, sha256);
+    expect(accessTo(target!, guest, new Date())).toMatchObject({ allowed: true, via: "grant" });
+    await expect(getDocument(guest.id, summary.id)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("deleting the account takes a document dropped again with it: its file leaves the store, its row and its reports go", async () => {
+    const { id: owner } = await account();
+    const { summary } = await drop(owner, "account");
+    await end(owner, summary.id, "FAILED");
+    await drop(owner, "account");
+    const [row] = await query<{ object_key: string }>("SELECT object_key FROM documents WHERE id = $1", [summary.id]);
+    const store = (await workingStore())!;
+    expect(await store.get(row!.object_key)).not.toBeNull();
+    await eraseAccount({ query, stores: () => store }, owner);
+    expect(await store.get(row!.object_key)).toBeNull();
+    expect(await query("SELECT 1 FROM documents WHERE id = $1", [summary.id])).toHaveLength(0);
+    expect(await query("SELECT 1 FROM analyses WHERE document_id = $1", [summary.id])).toHaveLength(0);
   });
 });

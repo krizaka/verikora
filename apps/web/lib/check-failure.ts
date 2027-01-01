@@ -123,6 +123,15 @@ export function canRetry(failed: Parameters<typeof retryRequest>[0]): boolean {
   return retryRequest(failed, "") !== null;
 }
 
+/** The way out of a failed check: its document was erased (drop it again), it kept no law (a new check), or it can be tried again. */
+export type WayOut = "dropAgain" | "newCheck" | "retry";
+export function wayOutOf(doc: Readonly<{ purged: boolean }>, failed: Parameters<typeof canRetry>[0]): WayOut {
+  if (doc.purged) {
+    return "dropAgain";
+  }
+  return canRetry(failed) ? "retry" : "newCheck";
+}
+
 /**
  * The request that runs a failed check again: the same Studio, law and ruleset it was started with, on the day of the retry.
  * Null when a compliance check kept no law we know: a check is paid work, never started under a guessed one (krizaka-internal#8163).
