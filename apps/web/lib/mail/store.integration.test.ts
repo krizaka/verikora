@@ -47,7 +47,11 @@ describe.runIf(enabled)("the suppression list and the links already mailed", () 
       await run(
         `INSERT INTO public.app_settings (scope, key, value) VALUES ('global', 'mail.testAddresses', '"a@example.test"')`,
       );
+      await run(
+        "INSERT INTO public.settings_audit (actor_label, scope, key) VALUES ('admin', 'global', 'mail.testAddresses')",
+      );
       await run(move);
+      expect(await run("SELECT 1 FROM public.settings_audit WHERE key = 'mail.testAddresses'")).toEqual([]);
       const store = dbMailStore(run);
       expect(await store.isSuppressed(hashAddress(email))).toBe(true);
       expect(await store.hasKey(key)).toBe(true);

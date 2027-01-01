@@ -2228,6 +2228,7 @@ INSERT INTO mail.idempotency (key, created_at)
 ON CONFLICT (key) DO NOTHING;
 DROP TABLE public.mail_suppressions;
 DROP TABLE public.mail_intentions;
-UPDATE public.app_settings SET key = 'mail.allowlist' WHERE key = 'mail.testAddresses';`,
+UPDATE public.app_settings SET key = 'mail.allowlist' WHERE key = 'mail.testAddresses';
+UPDATE public.settings_audit SET key = 'mail.allowlist' WHERE key = 'mail.testAddresses';`,
   },
 ];

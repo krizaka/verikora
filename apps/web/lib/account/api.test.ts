@@ -83,6 +83,9 @@ describe("the account routes", () => {
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ code: "MAIL_TEST_ONLY" });
     expect(asked).toEqual([]);
+    const wrapped = await POST(json("POST", { newEmail: "<test@krizaka.com>", password: "x" }));
+    expect(wrapped.status).toBe(400);
+    expect(asked).toEqual([]);
     expect((await POST(json("POST", { newEmail: "test@krizaka.com", password: "x" }))).status).toBe(200);
     expect(asked).toEqual(["test@krizaka.com"]);
   });

@@ -10,6 +10,7 @@ import {
   mailerFor,
   senderOf,
 } from "../mailer";
+import { SETTINGS } from "../settings/registry";
 
 /** Verikora's mail (verikora#48): templates of @krizaka/email in Verikora's brand, delivered by @krizaka/mail, once per link, never to a reported address. */
 const CONFIG: MailConfig = {
@@ -118,7 +119,7 @@ describe("sending the three links", () => {
     expect(sent).toHaveLength(2);
     const log = await store.recent(10);
     expect(log[0]).toMatchObject({ status: "failed", to: hashAddress(confirm.to) });
-    expect(JSON.stringify(log)).toContain("<address>");
+    expect(log[0]!.detail).toBe("mailgun answered 500");
     expect(JSON.stringify(log)).not.toMatch(/example\.test/);
   });
 
@@ -135,10 +136,37 @@ describe("sending the three links", () => {
     expect(JSON.stringify(log)).not.toMatch(/example\.test|token=/);
   });
 
+  it.each(["<eric@example.test>", "a, <eric@example.test>", "Eric <eric@example.test>", "a@b.test;eric@example.test"])(
+    "refuses %s: the suppression list and the provider would read two addresses",
+    async (to) => {
+      const { sent, store, mail } = world();
+      await store.suppress(hashAddress("eric@example.test"), "complaint", clock.now());
+      await expect(mail({ ...confirm, to })).rejects.toMatchObject({ status: 400 });
+      expect(sent).toHaveLength(0);
+    },
+  );
+
+  it("two simultaneous asks of one link send one mail", async () => {
+    const { sent, mail } = world();
+    await Promise.all([mail(confirm), mail(confirm)]);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("keeps none of the provider's words, even when a long answer cuts the address", async () => {
+    const to = `${"abcdefghij".repeat(5)}@example.test`;
+    const store = memoryMailStore();
+    const fetcher = (async () => new Response("x".repeat(175) + to, { status: 400 })) as unknown as typeof fetch;
+    const mail = mailerFor(CONFIG, { fetch: fetcher, store, clock, settings: admin() });
+    await expect(mail({ ...confirm, to })).rejects.toThrow("Mail provider failed");
+    expect(JSON.stringify(await store.recent(1))).not.toContain("abcdefghij");
+  });
+
   it("fails closed when the provider has no key", async () => {
-    const { sent, mail } = world(200, { APP_ENVIRONMENT: "prod", MAIL_API_URL: "https://x.test" });
+    const { sent, store, mail } = world(200, { APP_ENVIRONMENT: "prod", MAIL_API_URL: "https://x.test" });
     await expect(mail(confirm)).rejects.toThrow(/Mail provider failed/);
     expect(sent).toHaveLength(0);
+    expect((await store.recent(1))[0]).toMatchObject({ status: "failed" });
+    expect(await store.hasKey(intentionOf(confirm))).toBe(false);
   });
 });
 
@@ -153,6 +181,9 @@ describe("a deployment that is not production (ADR-033, decision 8)", () => {
       const { sent, mail } = at(environment);
       await expect(mail(change)).rejects.toMatchObject({ status: 403, body: { code: "MAIL_TEST_ONLY" } });
       await expect(mail(change)).rejects.not.toThrow(/example/);
+      await expect(mail({ ...change, to: "new@example.test, x <eric@example.test>" })).rejects.toMatchObject({
+        status: 400,
+      });
       expect(sent).toHaveLength(0);
       await mail(confirm);
       expect(sent).toHaveLength(1);
@@ -170,6 +201,17 @@ describe("a deployment that is not production (ADR-033, decision 8)", () => {
     const { sent, mail } = at("dev", []);
     await expect(mail(confirm)).rejects.toMatchObject({ body: { code: "MAIL_TEST_ONLY" } });
     expect(sent).toHaveLength(0);
+  });
+});
+
+describe("what an administrator sets", () => {
+  it("the reply address is empty or one address, and the list keeps its 500 characters", () => {
+    const { schema } = SETTINGS["mail.replyTo"];
+    for (const good of ["", "bonjour@verikora.com"]) expect(schema.safeParse(good).success, good).toBe(true);
+    for (const bad of ["not an address", "<a@b.test>", "a@b.test, c@d.test"])
+      expect(schema.safeParse(bad).success, bad).toBe(false);
+    expect(SETTINGS["mail.allowlist"].schema.safeParse("a".repeat(500)).success).toBe(true);
+    expect(SETTINGS["mail.allowlist"].schema.safeParse("a".repeat(501)).success).toBe(false);
   });
 });
 

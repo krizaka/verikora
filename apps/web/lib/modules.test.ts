@@ -1,7 +1,7 @@
 import { signupInvitationsSchema } from "@krizaka/auth";
 import { checksumOf, emitMigration } from "@krizaka/db";
-import { workspaceSchema } from "@krizaka/organize";
 import { mailSchema } from "@krizaka/mail";
+import { workspaceSchema } from "@krizaka/organize";
 import { rateLimitSchema } from "@krizaka/rate-limit";
 import { storageSchema } from "@krizaka/storage/provider-admin";
 import { describe, expect, it } from "vitest";
