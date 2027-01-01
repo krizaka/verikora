@@ -238,7 +238,8 @@ async function seedFailedCheck(q, { def, id, documentId, now, ago }) {
       documentId,
       failed.studio,
       `${SEEDED_RUN_PREFIX}failed-${id}`,
-      JSON.stringify(SEEDED_INPUTS),
+      // The law it ran under is what « Try again » sends; without it the page offers no retry.
+      JSON.stringify({ ...SEEDED_INPUTS, ...(failed.jurisdiction ? { jurisdiction: failed.jurisdiction } : {}) }),
       failed.error,
       stampBefore(now, ago),
     ],

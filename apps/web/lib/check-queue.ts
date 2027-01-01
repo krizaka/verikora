@@ -1,5 +1,7 @@
 import type { DocumentKind } from "@verikora/core";
 
+import { isCheckKind } from "./rulesets";
+
 /*
  * The check flow's logic (verikora#326, P9 of the design direction § 5.4), pure: the defaults said before the drop
  * (Errata 6), and one row per file that landed, moving through words. The upload itself is the queue of
@@ -26,6 +28,8 @@ export interface CheckRow {
   stage: CheckStage;
   /** The engine's refusal (a code the report tab says), when it refused. */
   refused: string | null;
+  /** The lease was recognised and several territories are offered: the row asks the territory. */
+  askTerritory?: boolean;
   /** When the same file was first stored (a `duplicate` row): the report is never opened before the person chooses. */
   storedAt?: string;
 }
@@ -35,7 +39,7 @@ export type CheckEvent =
   | {
       type: "outcome";
       id: string;
-      outcome: { started: boolean; refused: string | null };
+      outcome: { started: boolean; refused: string | null; askTerritory?: boolean };
       requested: DocumentKind | "auto";
     }
   | { type: "duplicate"; document: { id: string; filename: string; createdAt: string } }
@@ -73,7 +77,12 @@ export function checkRows(rows: readonly CheckRow[], event: CheckEvent): CheckRo
     case "outcome":
       return rows.map((r) =>
         r.id === event.id
-          ? { ...r, stage: stageOf(event.outcome, event.requested), refused: event.outcome.refused }
+          ? {
+              ...r,
+              stage: stageOf(event.outcome, event.requested),
+              refused: event.outcome.refused,
+              askTerritory: event.outcome.askTerritory === true,
+            }
           : r,
       );
     case "picked":
@@ -119,12 +128,12 @@ export function flowStep(rows: readonly Pick<CheckRow, "stage">[]): FlowStep {
 
 /**
  * The same file dropped again is the stored document: the type already stored answers « Quel document ? » (krizaka-internal#3981).
- * `other` is what an unnamed, unread file holds, so it is not an answer; a type the person names now wins.
+ * `other` is what an unnamed, unread file holds, so it is not an answer, nor is a type no check knows; a type the person names now wins.
  */
 export function kindOnReupload(
   requested: DocumentKind | "auto",
   stored: { duplicate: boolean; kind: DocumentKind },
 ): DocumentKind | "auto" {
   const { kind: held } = stored;
-  return requested === "auto" && stored.duplicate && held !== "other" ? held : requested;
+  return requested === "auto" && stored.duplicate && isCheckKind(held) ? held : requested;
 }

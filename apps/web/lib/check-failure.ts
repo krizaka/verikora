@@ -1,4 +1,4 @@
-import { FILE_FAMILY, FILE_FORMATS, formatOfMime, type StartAnalysis } from "@verikora/core";
+import { FILE_FAMILY, FILE_FORMATS, formatOfMime, jurisdiction, type StartAnalysis } from "@verikora/core";
 
 import { isReportCode } from "./report-contract";
 
@@ -118,17 +118,38 @@ export function failureOf(
   return { cause, family, key, actions: RECOVERY[cause] };
 }
 
-/** The request that runs a failed check again: the same Studio and the same ruleset it was started with, on the day of the retry. */
+/** Whether a failed check holds what running it again needs (`retryRequest`); the day never decides it. */
+export function canRetry(failed: Parameters<typeof retryRequest>[0]): boolean {
+  return retryRequest(failed, "") !== null;
+}
+
+/** The way out of a failed check: its document was erased (drop it again), it kept no law (a new check), or it can be tried again. */
+export type WayOut = "dropAgain" | "newCheck" | "retry";
+export function wayOutOf(doc: Readonly<{ purged: boolean }>, failed: Parameters<typeof canRetry>[0]): WayOut {
+  if (doc.purged) {
+    return "dropAgain";
+  }
+  return canRetry(failed) ? "retry" : "newCheck";
+}
+
+/**
+ * The request that runs a failed check again: the same Studio, law and ruleset it was started with, on the day of the retry.
+ * Null when a compliance check kept no law we know: a check is paid work, never started under a guessed one (krizaka-internal#8163).
+ */
 export function retryRequest(
   failed: Readonly<{ studio: string; inputs: Readonly<Record<string, string>> }>,
   asOf: string,
-): StartAnalysis {
+): StartAnalysis | null {
   if (failed.studio === "document-authenticity") {
     return { studio: "document-authenticity" };
   }
+  const law = jurisdiction.safeParse(failed.inputs.jurisdiction);
+  if (!law.success) {
+    return null;
+  }
   return {
     studio: "compliance-check",
-    jurisdiction: "QC",
+    jurisdiction: law.data,
     asOf,
     ...(failed.inputs.ruleset ? { ruleset: failed.inputs.ruleset } : {}),
   };

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { renderToStaticMarkup } from "react-dom/server";
@@ -33,11 +33,6 @@ describe("the public face says only what is true (audit 2026-11-04, krizaka-inte
       expect(html).not.toContain(`href="/${locale}/sign-in"`);
     },
   );
-
-  it("the public pricing page announces no dated promo code", () => {
-    const page = readFileSync(join(ROOT, "app/[locale]/pricing/page.tsx"), "utf8");
-    expect(page).not.toMatch(/launch=/);
-  });
 
   it("answers on /contact in both languages, sends support to Krizaka's form (no address), promises no delay", () => {
     expect(existsSync(join(ROOT, "app/[locale]/contact/page.tsx"))).toBe(true);

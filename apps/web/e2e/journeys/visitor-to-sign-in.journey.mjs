@@ -1,4 +1,4 @@
-// Journey « visitor-to-sign-in » (journeys.json; krizaka-internal#3431): a visitor reads the prices, chooses « Se connecter » and signs in
+// Journey « visitor-to-sign-in » (journeys.json; krizaka-internal#3431): a visitor opens the home, chooses « Se connecter » and signs in
 // as Eric. Every wait is on the page's state (a URL, a visible element), never on time.
 import { readFileSync } from "node:fs";
 
@@ -11,7 +11,7 @@ const JOURNEY = JSON.parse(readFileSync(new URL("./journeys.json", import.meta.u
   (j) => j.id === "visitor-to-sign-in",
 );
 
-test("a visitor reads the prices, signs in and reaches the app", async ({ browser }, info) => {
+test("a visitor signs in from the home and reaches the app", async ({ browser }, info) => {
   const who = CAST.eric;
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
@@ -20,10 +20,6 @@ test("a visitor reads the prices, signs in and reaches the app", async ({ browse
   const page = await context.newPage();
 
   await page.goto(new URL("/fr", BASE).toString());
-  await page.getByRole("link", { name: "Tarifs" }).first().click();
-  await expect(page, "the bar leads to the prices").toHaveURL(/\/fr\/pricing/);
-  await expect(page.getByRole("heading", { level: 1, name: "Tarifs" }), "the prices page is on screen").toBeVisible();
-
   // The bar's session island decides after hydration: a visitor sees « Se connecter ». A click before the page settled is lost.
   await whenHydrated(page);
   await page.getByRole("link", { name: "Se connecter" }).first().click();

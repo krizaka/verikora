@@ -25,6 +25,8 @@ const MOVED = {
   "/run": "#proof",
   "/changelog": "",
   "/changelog/feed.xml": "",
+  // No site shows a price (krizaka-internal#7637): the prices are in the signed-in app only (`/app/plans`).
+  "/pricing": "",
   ...Object.fromEntries(OLD_AUDIENCE_SLUGS.map((s) => [`/${s}`, ""])),
 };
 

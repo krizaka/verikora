@@ -8,7 +8,7 @@ import {
   type StartAnalysis,
 } from "@verikora/core";
 
-import { storesOf, workingStore } from "@/app/active-store";
+import { holderOf as documentHolder, storesOf, workingStore } from "@/app/active-store";
 
 import { getAnalysis } from "../analyses";
 import { startCheck } from "../checks";
@@ -18,6 +18,7 @@ import { HttpError, refuse } from "../http";
 import { placeDocument } from "../organisation/store";
 import { isPhoto, storePhotos } from "../photos";
 import { VERIKORA_RULES } from "../preflight/rules";
+import { purgeIfDone } from "../retention";
 import { preflightRulesFrom, type Snapshot } from "../settings/boundary";
 import { notifyFinished } from "./observer";
 import { pausesBatch } from "./pausing";
@@ -262,6 +263,8 @@ async function startItem(
         started.analysis.id,
         started.reused ? BATCH_ITEM.reused : BATCH_ITEM.running,
       ]);
+      // The file waited while this row was pending: with a reused report nothing runs that would erase it. A running check keeps it.
+      await purgeIfDone(query, item.document_id!, documentHolder);
       return { running: started.reused ? 0 : 1, pausedBy: null };
     } catch (error) {
       const outcome = await outcomeOfRefusal(account, item, codeOf(error), attempt);

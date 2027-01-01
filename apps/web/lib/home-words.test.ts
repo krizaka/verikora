@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
-import { heroFinding } from "./landing";
+import { homeReading } from "./public-home";
 
 /** The ticket's list of words the home never uses (krizaka-internal#2562, krizaka-restricted#220), in both languages. */
 const NEVER =
@@ -19,7 +19,7 @@ describe.each([
   ["fr", fr],
 ])("the %s home's hero, closing and description", (_name, m) => {
   // The whole `landing` catalogue, whatever section it holds, and the page's description.
-  const owned = [m.landing, m.productPage, m.meta];
+  const owned = [m.landing, m.publicHome, m.meta];
 
   it("never use a word of the ticket's list", () => {
     expect(strings(owned).filter((s) => NEVER.test(s))).toEqual([]);
@@ -29,27 +29,20 @@ describe.each([
     expect(
       [
         m.landing.title,
-        m.productPage.hero.title,
-        m.productPage.limits.title,
-        m.productPage.closing.title,
-        ...Object.values(m.productPage.scenes).map((s) => s.title),
+        m.publicHome.hero.title,
+        m.publicHome.limits.title,
+        m.publicHome.documents.title,
+        m.publicHome.closing.title,
       ].filter((s) => CODE_NAME.test(s)),
     ).toEqual([]);
   });
 
-  it("type neither the article nor the quote of the hero's finding: they are read from the recorded run", () => {
-    const finding = heroFinding();
-    const typed = [finding.citation, finding.evidenceSpan?.quote, finding.title, finding.ruleId].filter(
-      (s): s is string => !!s,
-    );
+  it("type neither an article nor a quote of the recorded findings: they are read from the runs", () => {
+    const findings = homeReading("fr").examples.flatMap((example) => example.findings);
+    const typed = findings.flatMap((f) => [f.reference, f.quote ?? [], f.id].flat());
     expect(typed.length).toBeGreaterThan(0);
-    const all = [
-      ...strings(en.landing),
-      ...strings(fr.landing),
-      ...strings(en.productPage),
-      ...strings(fr.productPage),
-    ].join("\n");
+    const all = [en.landing, fr.landing, en.publicHome, fr.publicHome].flatMap(strings).join("\n");
     expect(typed.filter((t) => all.includes(t))).toEqual([]);
-    expect(strings(m.productPage.hero).filter((s) => /\bart(icle|\.)\s*\d/i.test(s))).toEqual([]);
+    expect(strings(m.publicHome).filter((s) => /\bart(icle|\.)\s*\d/i.test(s))).toEqual([]);
   });
 });

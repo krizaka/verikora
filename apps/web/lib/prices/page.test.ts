@@ -11,7 +11,8 @@ import { describe, expect, it } from "vitest";
 import { PricingContent } from "@/components/pricing/PricingContent";
 import { getDictionary } from "@/lib/i18n";
 
-import { PRICE, PRICES } from "../pricing";
+import { PRICES } from "../pricing";
+import { PRICE } from "../sold";
 import { pricingLines } from "./page";
 
 const NOW = new Date("2026-10-26T12:00:00Z");

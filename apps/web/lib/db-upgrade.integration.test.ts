@@ -73,6 +73,28 @@ describe.runIf(enabled)("a database made by the previous release", () => {
       expect(diffSnapshot(expected as SchemaSnapshot, await readSnapshot(run))).toEqual([]);
     }));
 
+  it("takes no document already there for named by a person (krizaka-internal#8164)", () =>
+    withDatabase("upgrade_kind", async (pool) => {
+      const connect = async () => {
+        const client = await pool.connect();
+        return {
+          query: (text: string, values?: unknown[]) => client.query(text, values),
+          release: () => client.release(),
+        };
+      };
+      const before = MIGRATIONS.slice(
+        0,
+        MIGRATIONS.findIndex((m) => m.version === "0012_document_kind_named"),
+      );
+      await runMigrations(connect, before, { lockKey: MIGRATION_LOCK_KEY });
+      await pool.query(`WITH a AS (INSERT INTO public.accounts (email) VALUES ('kind@example.test') RETURNING id)
+        INSERT INTO public.documents (owner_id, title, filename, mime_type, kind, size_bytes, sha256, content, text)
+        SELECT a.id, k, k, 'text/plain', k, 1, rpad(md5(k), 64, '0'), ''::bytea, 'texte' FROM a, unnest(ARRAY['lease', 'invoice', 'other']) k`);
+      await migrate(pool);
+      const { rows } = await pool.query("SELECT kind, kind_named FROM public.documents ORDER BY kind");
+      expect(rows).toEqual(["invoice", "lease", "other"].map((kind) => ({ kind, kind_named: false })));
+    }));
+
   it("refuses, without dropping anything, a history older than the baseline", () =>
     withDatabase("upgrade_old", async (pool) => {
       await pool.query(

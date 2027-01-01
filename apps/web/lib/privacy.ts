@@ -23,6 +23,9 @@ export async function purposesOf(accountId: string): Promise<string[]> {
   return rows.map((r) => r.purpose);
 }
 
+/** The erasure of an account met a document that is still there: its file would stay in the store with nothing left to name it. */
+export class DocumentsLeft extends Error {}
+
 /** What the module holds about the person, as a part of the export (and, for the identity, what an erasure removes last). */
 const contributors = (deps: { stores: StoresOf; now: Date }, privacy: () => Privacy): PrivacyContributor[] => [
   {
@@ -41,8 +44,13 @@ const contributors = (deps: { stores: StoresOf; now: Date }, privacy: () => Priv
     async exportFor(q, subject) {
       return exportData(q, subject.id, deps.stores, deps.now);
     },
-    async eraseFor() {
-      // the files and rows go with the identity below (every table points at the account and cascades); the stores' files were deleted before
+    // The documents were deleted one by one before, files included. The lock holds back a new one, and one that arrived meanwhile stops the erasure.
+    async eraseFor(tx, subject) {
+      await tx("SELECT 1 FROM accounts WHERE id = $1 FOR UPDATE", [subject.id]);
+      const left = await tx("SELECT 1 FROM documents WHERE owner_id = $1 LIMIT 1", [subject.id]);
+      if (left.length > 0) {
+        throw new DocumentsLeft();
+      }
     },
   },
   {

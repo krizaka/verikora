@@ -1,7 +1,7 @@
 import { Avatar } from "@krizaka/ui/avatar";
 import { AVATAR_KIND, type CollectionAvatar as Avatar_ } from "@verikora/core";
 
-import { BRAND_ID } from "@/lib/brand";
+import { BRAND_ID } from "@/lib/brand-id";
 
 /**
  * A collection's picture: one of the folder set (the UI draws the seed in the product's colours: a folder glyph, never a person), an uploaded image (its address carries the

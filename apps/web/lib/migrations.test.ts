@@ -45,7 +45,7 @@ describe("migration versions", () => {
 });
 
 describe("the foreign-key index entry (krizaka-internal#7573)", () => {
-  const entry = MIGRATIONS.find((m) => m.version.startsWith("0011_"));
+  const entry = MIGRATIONS.find((m) => m.version === "0014_foreign_key_indexes");
 
   it("the index entry is idempotent", () => {
     const statements = (entry?.sql ?? "")
@@ -56,8 +56,7 @@ describe("the foreign-key index entry (krizaka-internal#7573)", () => {
     expect(statements.filter((s) => !/^CREATE INDEX IF NOT EXISTS \w+ ON [\w.]+ \([\w, ]+\)$/.test(s))).toEqual([]);
   });
 
-  it("is the last entry and never names an index twice", () => {
-    expect(MIGRATIONS.at(-1)).toBe(entry);
+  it("never names an index twice", () => {
     const names = [...(entry?.sql ?? "").matchAll(/IF NOT EXISTS (\w+)/g)].map((m) => m[1]);
     expect(new Set(names).size).toBe(names.length);
   });

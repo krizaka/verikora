@@ -17,7 +17,7 @@ const ALLOWED_WITHOUT_INDEX: Readonly<Record<string, string>> = {
 };
 
 const FOREIGN_KEYS_SQL = `
-  SELECT n.nspname || '.' || cl.relname AS tbl, array_agg(a.attname ORDER BY k.ord) AS cols
+  SELECT n.nspname || '.' || cl.relname AS tbl, array_agg(a.attname::text ORDER BY k.ord) AS cols
     FROM pg_constraint c
     JOIN pg_class cl ON cl.oid = c.conrelid
     JOIN pg_namespace n ON n.oid = cl.relnamespace
@@ -26,15 +26,18 @@ const FOREIGN_KEYS_SQL = `
    WHERE c.contype = 'f'
    GROUP BY c.oid, n.nspname, cl.relname`;
 
+/** The indexes a lookup by the key can use: whole ones, and those that leave out only the rows where the leading column is null (they reference nothing). */
 const INDEXES_SQL = `
-  SELECT n.nspname || '.' || cl.relname AS tbl, array_agg(a.attname ORDER BY k.ord) AS cols
+  SELECT n.nspname || '.' || cl.relname AS tbl, array_agg(a.attname::text ORDER BY k.ord) AS cols
     FROM pg_index i
     JOIN pg_class cl ON cl.oid = i.indrelid
     JOIN pg_namespace n ON n.oid = cl.relnamespace
     CROSS JOIN LATERAL unnest(i.indkey::int2[]) WITH ORDINALITY AS k(attnum, ord)
     JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum
    WHERE i.indisvalid AND k.ord <= i.indnkeyatts
-   GROUP BY i.indexrelid, n.nspname, cl.relname`;
+   GROUP BY i.indexrelid, n.nspname, cl.relname, i.indpred, i.indrelid
+  HAVING i.indpred IS NULL
+      OR pg_get_expr(i.indpred, i.indrelid) = '(' || (array_agg(a.attname::text ORDER BY k.ord))[1] || ' IS NOT NULL)'`;
 
 type Columns = { tbl: string; cols: string[] };
 

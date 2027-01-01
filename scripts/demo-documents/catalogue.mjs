@@ -459,9 +459,10 @@ export const PERSONA_ERIC = {
     {
       id: "bail-rosemont-2-conforme",
       studio: "compliance-check",
+      jurisdiction: "QC",
       error: "Sovkora finished without a report Verikora can read",
     },
-    { id: "bail-rosemont-3-conforme", studio: "compliance-check", error: "The run ended failed" },
+    { id: "bail-rosemont-3-conforme", studio: "compliance-check", jurisdiction: "QC", error: "The run ended failed" },
     {
       id: "contrat-entretien-rosemont",
       studio: "document-authenticity",

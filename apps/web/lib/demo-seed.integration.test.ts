@@ -81,6 +81,10 @@ describe.runIf(enabled)("the demo seed (Éric)", () => {
       expect(c.blueprint_version).toBeNull();
       expect(c.inputs.seeded).toBe("true");
     }
+    expect(checks.filter((c) => c.run_id.startsWith("seeded-failed-bail")).map((c) => c.inputs.jurisdiction)).toEqual([
+      "QC",
+      "QC",
+    ]);
     const [account] = await query<{ perspective: string | null; name: string | null }>(
       "SELECT perspective, name FROM accounts WHERE id = $1",
       [owner],

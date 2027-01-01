@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { PUBLIC_ROUTES } from "./routes.mjs";
+
 /** What the public target changes in the one-line differences (krizaka-internal#4148): no API section, no terms, no download, no notice. */
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -14,18 +16,39 @@ async function underTarget(target: string) {
 }
 
 describe("the public target", () => {
-  it("drops the API section of the docs and the terms, download and pricing pages (no price until sign-ups open)", async () => {
+  it("drops the API section of the docs and the terms and download pages", async () => {
     const { docsSections, isListed } = await underTarget("public");
     expect(docsSections()).toEqual(["check", "data"]);
     expect(isListed("terms")).toBe(false);
     expect(isListed("download")).toBe(false);
-    expect(isListed("pricing")).toBe(false);
+  });
+
+  it("lists exactly the exported routes in the sitemap of the public target", async () => {
+    vi.stubEnv("NEXT_PUBLIC_BUILD_TARGET", "public");
+    const { default: sitemap } = await import("../../app/sitemap");
+    const entries = sitemap();
+    const urls = entries.map((entry) => entry.url).sort();
+    expect(urls).toEqual(PUBLIC_ROUTES.map((route) => `https://www.verikora.com${route}/`).sort());
+    for (const entry of entries) {
+      expect(entry.lastModified).toBeUndefined();
+      expect(urls).toEqual(expect.arrayContaining(Object.values(entry.alternates?.languages ?? {})));
+    }
+  });
+
+  it("serves a robots.txt and an llms.txt true for the static export", async () => {
+    vi.stubEnv("NEXT_PUBLIC_BUILD_TARGET", "public");
+    const [{ default: robots }, { CRAWLERS, llmsText }] = await Promise.all([
+      import("../../app/robots"),
+      import("../seo"),
+    ]);
+    expect(robots().rules).toEqual(["*", ...CRAWLERS].map((userAgent) => ({ userAgent, allow: "/" })));
+    expect(robots().sitemap).toBe("https://www.verikora.com/sitemap.xml");
+    expect(llmsText()).not.toContain("/api/");
   });
 
   it("leaves the dev app as it was", async () => {
     const { docsSections, isListed } = await underTarget("");
     expect(docsSections()).toEqual(["check", "api", "data"]);
     expect(isListed("terms")).toBe(true);
-    expect(isListed("pricing")).toBe(true);
   });
 });

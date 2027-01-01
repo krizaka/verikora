@@ -27,7 +27,7 @@ const render = (locale: "en" | "fr") =>
     renderToStaticMarkup(
       <I18nProvider locale={locale} messages={MESSAGES[locale] as never}>
         <KrizakaQueryProvider>
-          <ThemeProvider defaultMode="dark">
+          <ThemeProvider>
             <AppearanceSection />
           </ThemeProvider>
         </KrizakaQueryProvider>
@@ -51,5 +51,13 @@ describe("the appearance of the app (ADR-006 § 4)", () => {
     const text = render("en");
     expect(text).toContain(en.console.settings.appearance.themes.system);
     expect(text).not.toMatch(/blueprint|carbone|sound/i);
+  });
+
+  it("names the system's theme as the default, never the dark one", () => {
+    expect(render("fr")).toContain("Système, le choix par défaut, suit votre appareil.");
+    expect(render("en")).toContain("System, the default, follows your device.");
+    for (const locale of ["fr", "en"] as const) {
+      expect(render(locale).match(/par défaut|the default/g)).toHaveLength(1);
+    }
   });
 });

@@ -101,9 +101,8 @@ for (const screen of SCREENS) {
 }
 
 /**
- * The request that starts a check: `POST /api/documents/{id}`. When it never comes, the failure says what was expected of it (`why`)
- * and the known cause, not a bare timeout: for Eric the page is given three lease jurisdictions (QC, FR, BE-WAL), so a named « Bail »
- * is held for the report tab, and « Vérifier à nouveau » follows the page's `?type=`, not the stored type (krizaka-internal#7664).
+ * The request that starts a check: `POST /api/documents/{id}`. When it never comes, the failure says what was expected of it (`why`),
+ * not a bare timeout: for Eric it means the page no longer gives the check his territory's lease, or the stored type (krizaka-internal#7664).
  */
 const startRequest = (page, why) =>
   page
@@ -114,12 +113,25 @@ const startRequest = (page, why) =>
       throw new Error(`${why}: no POST /api/documents/{id} within 30 s (krizaka-internal#7664). ${error.message}`);
     });
 
+/**
+ * The same file again. It was not kept, so the end of its check erased it: this drop brings it back with the type Eric named, and its
+ * check starts at once, without asking him again (krizaka-internal#8476).
+ */
+const dropAgain = async (page, paper, locale) => {
+  await page.goto(`/${locale}/app/check`);
+  await whenHydrated(page);
+  const again = startRequest(page, "dropping an erased file again starts its check with the type named before");
+  await dropFile(page, paper);
+  expect((await again).postDataJSON(), "the named type is kept").toMatchObject({ studio: "compliance-check" });
+  await expect(page.getByTestId("check-kind-question"), "the stored type is not asked again").toHaveCount(0);
+};
+
 // krizaka-internal#3981: naming the document starts the check with no second click, and the same file dropped again is not asked twice.
-for (const locale of ["fr", "en"]) {
-  test(`Eric names the document: POST /api/documents/{id} starts the check, a re-drop does not ask again (${locale})`, async ({
+const EACH_LOCALE_AND_SCREEN = ["fr", "en"].flatMap((locale) => SCREENS.map((screen) => ({ locale, screen })));
+for (const { locale, screen } of EACH_LOCALE_AND_SCREEN) {
+  test(`Eric names the document: POST /api/documents/{id} starts the check, a re-drop does not ask again (${locale}, ${screen.name})`, async ({
     browser,
   }, info) => {
-    const screen = SCREENS.find((s) => s.viewport.width >= 1024) ?? SCREENS[0];
     const page = await openAs({
       browser,
       info,
@@ -133,7 +145,9 @@ for (const locale of ["fr", "en"]) {
       name: "papier-sans-titre.txt",
       mimeType: "text/plain",
       // A text the engine cannot place, unique per run so it is never a duplicate of an earlier run's file.
-      buffer: Buffer.from(`Un papier sans titre ${Date.now()} ${locale}, que Verikora ne reconnaît pas.`),
+      buffer: Buffer.from(
+        `Un papier sans titre ${Date.now()} ${locale} ${screen.name}, que Verikora ne reconnaît pas.`,
+      ),
     };
     await dropFile(page, paper);
     const question = page.getByTestId("check-kind-question");
@@ -145,21 +159,11 @@ for (const locale of ["fr", "en"]) {
       studio: "compliance-check",
     });
     await expect(page).toHaveURL(/\/app\/documents\/[^/]+\/rapport/, { timeout: 30_000 });
-    await expect(
-      page.getByTestId("check-steps").or(page.getByTestId("compliance-report")),
-      "the report shows the running check, or its result",
-    ).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("compliance-report"), "the check ends and its report is shown").toBeVisible({
+      timeout: 60_000,
+    });
 
-    // The same file again: the page says it is already there (krizaka-internal#3986) and asks nothing; « check again » starts it with the stored type.
-    await page.goto(`/${locale}/app/check`);
-    await whenHydrated(page);
-    await dropFile(page, paper, { duplicate: true });
-    await expect(page.getByTestId("duplicate-choice"), "the page says the file is already stored").toBeVisible();
-    await expect(page.getByTestId("check-kind-question"), "a stored file is not asked twice").toHaveCount(0);
-    const again = startRequest(page, "« Vérifier à nouveau » starts the stored file with its stored type");
-    await page.getByTestId("duplicate-choice").getByRole("button").click();
-    await again;
-    await expect(page.getByTestId("check-kind-question"), "the stored type is not asked again").toHaveCount(0);
+    await dropAgain(page, paper, locale);
     await page.context().close();
   });
 }

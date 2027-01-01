@@ -1,6 +1,6 @@
 import type { AvatarOption } from "@krizaka/ui/account-settings";
 
-import { BRAND_ID } from "@/lib/brand";
+import { BRAND_ID } from "@/lib/brand-id";
 
 /** The brand whose gradient the folder pictures wear. */
 export const FOLDER_BRAND = BRAND_ID;

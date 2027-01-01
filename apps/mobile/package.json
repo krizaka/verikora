@@ -10,7 +10,7 @@
     "android": "expo run:android",
     "lint": "eslint . --max-warnings 0 && krizaka-server-client-boundary && krizaka-known-violations check app src plugins",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
+    "test": "jest ${VITEST_MAX_WORKERS:+--maxWorkers=$VITEST_MAX_WORKERS}",
     "export": "expo export --platform ios --platform android"
   },
   "dependencies": {
@@ -20,8 +20,8 @@
     "@krizaka/i18n": "^0.2.9",
     "@krizaka/icons": "^0.12.0",
     "@krizaka/query": "^0.4.0",
-    "@krizaka/tokens": "^5.10.0",
-    "@krizaka/ui": "^5.10.0",
+    "@krizaka/tokens": "^5.17.0",
+    "@krizaka/ui": "^5.17.0",
     "@shopify/flash-list": "2.3.2",
     "@verikora/client": "workspace:*",
     "@verikora/core": "workspace:*",
@@ -45,7 +45,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@krizaka/config": "^0.29.2",
+    "@krizaka/config": "^2.0.0",
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "^30.0.0",
     "@types/react": "^19.3.0",

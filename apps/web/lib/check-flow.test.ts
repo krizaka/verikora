@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { afterUpload, groupingOffered, keepAppliesToNext, optionsShown, planCheck, rulesFor } from "./check-flow";
+import {
+  afterUpload,
+  groupingOffered,
+  keepAppliesToNext,
+  optionsShown,
+  planCheck,
+  rulesFor,
+  typeNamedByPerson,
+} from "./check-flow";
 
 const file = (name: string, type: string) => ({ name, type });
 const DAY = "2026-10-24";
@@ -43,7 +51,13 @@ describe("the check flow (the UX review's Y4)", () => {
 
   it("starts the check on the drop when the person named the kind, and lands on the report", () => {
     expect(afterUpload({ requested: "invoice", insight: null, asOf: DAY })).toEqual({
-      start: { studio: "compliance-check", jurisdiction: "QC", ruleset: "qc-invoice", asOf: DAY },
+      start: {
+        studio: "compliance-check",
+        jurisdiction: "QC",
+        ruleset: "qc-invoice",
+        asOf: DAY,
+        documentType: "invoice",
+      },
       confirm: false,
       tab: "verifications",
       mismatch: null,
@@ -56,6 +70,7 @@ describe("the check flow (the UX review's Y4)", () => {
       studio: "compliance-check",
       jurisdiction: "FR",
       asOf: DAY,
+      documentType: "lease",
     });
     expect(
       afterUpload({ requested: "lease", insight: null, jurisdictions: ["QC", "FR", "BE-WAL"], asOf: DAY }),
@@ -69,6 +84,7 @@ describe("the check flow (the UX review's Y4)", () => {
       jurisdiction: "QC",
       ruleset: "qc-invoice",
       asOf: DAY,
+      documentType: "invoice",
     });
   });
 
@@ -174,5 +190,47 @@ describe("the date picks the ruleset version", () => {
       ruleset: "qc-residential-lease/2026-10-24",
       asOf: "2026-10-24",
     });
+  });
+});
+
+describe("the stored type is a person's answer, or Verikora's own reading (krizaka-internal#8164)", () => {
+  it("is the person's only when the document says so: a type of before nobody can vouch for is asked", () => {
+    expect(typeNamedByPerson({ kind: "lease", kindNamed: true })).toBe("lease");
+    expect(typeNamedByPerson({ kind: "lease", kindNamed: false })).toBe("other");
+    expect(typeNamedByPerson({ kind: "lease" })).toBe("other");
+  });
+  it("the request says the type a person named, never the one Verikora read alone", () => {
+    const plan = (requested: "auto" | "lease") =>
+      afterUpload({ requested, insight: insight("lease", "high"), jurisdictions: ["FR"], asOf: DAY }).start;
+    expect(plan("lease")).toEqual({
+      studio: "compliance-check",
+      jurisdiction: "FR",
+      asOf: DAY,
+      documentType: "lease",
+    });
+    expect(plan("auto")).toEqual({ studio: "compliance-check", jurisdiction: "FR", asOf: DAY });
+  });
+  it("a batch row marked « other » starts nothing", () => {
+    expect(afterUpload({ requested: "other", insight: insight("lease", "high"), asOf: DAY }).start).toBeNull();
+    expect(afterUpload({ requested: "other", insight: null, asOf: DAY })).toMatchObject({
+      start: null,
+      unsupported: true,
+    });
+  });
+});
+
+describe("a recognised lease with several territories (krizaka-internal#8477)", () => {
+  it("asks the territory: nothing starts, and it is not an unrecognised document", () => {
+    const plan = afterUpload({
+      requested: "auto",
+      insight: { nature: { confidence: "high" }, check: { documentType: "lease" } } as never,
+      jurisdictions: ["QC", "FR"],
+      asOf: "2026-11-03",
+    });
+    expect(plan).toMatchObject({ start: null, confirm: true, askTerritory: true });
+  });
+  it("does not ask the territory for a document whose kind is not known", () => {
+    const plan = afterUpload({ requested: "auto", insight: null, jurisdictions: ["QC", "FR"], asOf: "2026-11-03" });
+    expect(plan.askTerritory).toBeUndefined();
   });
 });

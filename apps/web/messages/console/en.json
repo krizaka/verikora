@@ -23,7 +23,6 @@
       "privacy": "privacy notice",
       "signUpLink": "Create an account",
       "verifiedNotice": "Your address is confirmed. You can sign in.",
-      "invalidNotice": "This confirmation link is invalid or has expired.",
       "proofOne": "Every finding cites its rule and the line it rests on.",
       "proofTwo": "By default, a document is deleted once checked: only the report stays.",
       "proofThree": "Reports are written in French, the language of their rules.",
@@ -51,6 +50,7 @@
         "reading": "Reading the document…",
         "starting": "Starting the check…",
         "asking": "Which document? Answer just above.",
+        "askingTerritory": "Which territory? Answer just above.",
         "started": "Check started",
         "refused": "Not started: {reason}"
       },
@@ -316,12 +316,14 @@
       "dropTitle": "Drop your documents here",
       "browse": "Choose files",
       "inputLabel": "Choose files to check",
-      "hint": "PDF, Word (.docx), OpenDocument (.odt), text or photo (PNG, JPEG, HEIC), up to 10 MB each. A lease, a contract, an invoice.",
+      "hint": "PDF, Word (.docx), OpenDocument (.odt), text (.txt) or photo (PNG, JPEG, HEIC, WebP), up to 10 MB each. A lease, a contract, an invoice.",
       "refusedSize": "{name}: larger than 10 MB",
-      "refusedType": "{name}: only PDF, text files and photos",
+      "refusedType": "{name}: accepted formats: PDF, Word (DOCX), OpenDocument (ODT), text (TXT) or photo (PNG, JPEG, HEIC, WebP)",
       "refusedCount": "{name}: too many files at once",
       "kindPick": "Which document?",
       "kindUnsure": "Verikora did not recognise « {name} » for sure: say which document it is, and the check starts.",
+      "territoryPick": "Which territory?",
+      "territoryAsk": "« {name} » is a lease. Whose rules apply: which territory?",
       "options": "Options",
       "informative": "An informative check, not legal advice.",
       "kindHints": {
@@ -349,7 +351,7 @@
         "show": "Show",
         "photos": "{name} and {count} more photos, one document"
       },
-      "checkLead": "One file at a time; many at once? Import a batch.",
+      "checkLead": "One file or several at once; a lot of them? Import a batch.",
       "caption": "Your documents",
       "columns": {
         "title": "Document",
@@ -409,7 +411,7 @@
       "queued": "Waiting",
       "uploading": "Sending",
       "paused": "Paused",
-      "done": "Kept",
+      "done": "Sent",
       "error": "Not sent",
       "pause": "Pause",
       "resume": "Resume",
@@ -448,7 +450,11 @@
         "DATE_UNREADABLE": "a date written on the page could not be read as a day",
         "MIXED_CURRENCIES": "two currencies appear on the page"
       },
-      "readingLabels": { "subtotal": "subtotal", "total": "total", "tax": "tax" },
+      "readingLabels": {
+        "subtotal": "subtotal",
+        "total": "total",
+        "tax": "tax"
+      },
       "back": "Library",
       "details": "Details",
       "file": "File",
@@ -534,6 +540,7 @@
       "authenticityTitle": "Signs of editing",
       "authenticityText": "The PDF file itself: producer, dates, successive saves.",
       "jurisdiction": "Jurisdiction",
+      "jurisdictionPick": "Choose the law to apply",
       "documentType": "What the document is",
       "documentTypes": {
         "lease": "A residential lease",
@@ -827,7 +834,7 @@
       "IP_NOT_ALLOWED": "Not from this address.",
       "NOT_FOUND": "Not found.",
       "FILE_TOO_LARGE": "The file is larger than 10 MB.",
-      "UNSUPPORTED_TYPE": "Only PDF, text files and photos (PNG, JPEG, HEIC) are accepted.",
+      "UNSUPPORTED_TYPE": "Accepted formats: PDF, Word (DOCX), OpenDocument (ODT), text (TXT) or photo (PNG, JPEG, HEIC, WebP).",
       "EMPTY_FILE": "The file is empty.",
       "UNREADABLE_FILE": "This file cannot be opened: it is damaged or not a valid document.",
       "NO_TEXT": "This document has no text layer to check.",
@@ -862,7 +869,7 @@
       "OWN_ADDRESS": "You already own this report.",
       "EXPIRY_IN_THE_PAST": "The end date must be in the future.",
       "EMAIL_NOT_VERIFIED": "Confirm your e-mail address first: the link was sent when you signed up.",
-      "PAYWALL": "Your free audit is used: pay for this audit or go Pro.",
+      "PAYWALL": "Your free dossier is used. To check another one now, pay for it.",
       "KIND_NOT_VERIFIED": "This kind of document is not checked against the law yet.",
       "FAIR_USE": "Monthly fair-use limit reached.",
       "PAYMENTS_OFF": "Payment is not available yet.",
@@ -886,12 +893,13 @@
       "STATE_IN_USE": "Files still hold this state: move them first.",
       "NOT_EMPTY": "Move or delete its collections first.",
       "LAST_LIBRARY": "The last library cannot be deleted.",
-      "NOT_KEPT": "This document is not kept: only its report stays. Upload it again with “Keep my documents” to check it again.",
+      "NOT_KEPT": "This document is no longer here: it is not kept. Drop it again to check it.",
       "STORAGE_UNAVAILABLE": "The storage that keeps documents did not answer.",
       "WRONG_PASSWORD": "The password is not right.",
       "PASSWORD_TOO_SHORT": "The password must be at least 12 characters.",
       "PASSWORD_TOO_LONG": "The password is too long.",
       "RESET_INVALID": "This link is invalid or has expired. Ask for a new one.",
+      "VERIFY_INVALID": "This link is invalid or has expired. Sign up again to get another one.",
       "MAIL_OFF": "E-mail sending is not available yet.",
       "CANCEL_SUBSCRIPTION_FIRST": "Cancel your subscription in the billing portal first.",
       "EMAIL_MISMATCH": "The address you typed is not the account's.",
@@ -1010,6 +1018,7 @@
       "SIGNAL_NOT_FOUND": "This trace is no longer in the file.",
       "LINK_USED": "This link was already used.",
       "LIVE_PRICES_ARE_THE_OWNERS": "Live prices are changed by the owner only.",
+      "CONSENT_OUTDATED": "A consent was withdrawn since you opened this page. This is what is recorded: you can choose again.",
       "NOTICE_CHANGED": "The notice changed since you read it. Read it again.",
       "NOT_A_DRAFT": "Only a draft can be changed.",
       "NOT_A_LEASE": "This document does not look like a lease.",
@@ -1456,7 +1465,7 @@
       "privacyLink": "privacy notice",
       "submit": "Create my account",
       "sentTitle": "Check your mail",
-      "sent": "If this address can receive a message, a confirmation link is on its way (valid 24 hours). Open it to activate your account.",
+      "sent": "If this address can receive a message, a link is on its way (valid for 24 hours). Open it to choose your password.",
       "closedTitle": "Sign-up is not open yet.",
       "closed": "Verikora is not accepting new accounts at the moment.",
       "haveAccount": "Already have an account? Sign in",
@@ -1469,22 +1478,25 @@
       "inviteInvalid": "The link has expired, was already used or was replaced. Ask for a new invitation.",
       "readyTitle": "Your account is ready",
       "ready": "Your address is confirmed.",
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "tooShort": "At least 12 characters.",
+      "submitEmail": "Send me the link",
+      "emailUse": "This address is used to send you the link. You choose the password next, on the link's page.",
+      "privacyNotice": "Privacy notice"
     },
     "verifyEmail": {
-      "title": "Confirm your address",
-      "lead": "One click to activate your account.",
-      "button": "Confirm my address",
-      "invalid": "This link is invalid or has expired. Sign up again to get a new one.",
-      "verified": "Your address is confirmed. You can sign in.",
-      "invalidBanner": "This confirmation link is invalid or has expired."
+      "title": "Open your account",
+      "lead": "This address is yours. Choose your password to open the account.",
+      "invalidTitle": "This link no longer works",
+      "invalid": "It is invalid, already used or expired.",
+      "again": "Get a new link",
+      "verified": "Your address is confirmed. You can sign in."
     },
     "paywall": {
       "title": "Your free dossier is used",
-      "text": "One dossier is free every month. To check another one now, pay for it.",
       "payOne": "Pay for this document",
       "soon": "Payment coming soon.",
-      "notice": "{document} per dossier, plus taxes. Subscriptions are coming soon.",
+      "notice": "{document} per dossier, plus taxes.",
       "fairUseTitle": "Monthly limit reached",
       "fairUse": "Your subscription includes {limit} verifications a month. The limit resets at the start of next month.",
       "testMode": "Test mode: no real card is charged.",
@@ -1814,7 +1826,7 @@
       "appearance": {
         "lead": "How the app looks on this device. Kept in this browser.",
         "theme": "Theme",
-        "themeHint": "System follows your device; dark is the default.",
+        "themeHint": "System, the default, follows your device.",
         "density": "Density",
         "densityHint": "Compact tightens the rows and the gaps.",
         "themes": {
@@ -1823,7 +1835,7 @@
           "light": "Light",
           "lightHint": "Light surfaces.",
           "dark": "Dark",
-          "darkHint": "Dark surfaces, the default."
+          "darkHint": "Dark surfaces."
         },
         "densities": {
           "standard": "Standard",
@@ -3564,6 +3576,7 @@
       "title": "This check did not finish",
       "retry": "Try again",
       "chooseFile": "Choose another file",
+      "lawNotKept": "No report was produced. The law this check used was not kept, so it cannot be tried again. Start a new check and choose the law.",
       "creditRestored": "Your credit has been given back.",
       "retrying": "Checking again…",
       "unreadable": {
@@ -3598,6 +3611,14 @@
         "REPORT_SCHEMA": "The result did not have the shape we require, so we did not show it. Try again.",
         "REPORT_CITATION": "The result quoted a passage that is not in your document, so we did not show it. Try again.",
         "REPORT_WORDING": "The result used a verdict word that we do not allow (we give signals, never a verdict), so we did not show it. Try again."
+      },
+      "dropAgain": "Drop the document again",
+      "erased": {
+        "unreadable": "We could not read this document well enough to check it. If you can, use a clearer copy or a PDF you can select text in.",
+        "refused": "This document is not in a form we can check. If you can, save it as a PDF first.",
+        "interrupted": "The check stopped before the end, through no fault of your document.",
+        "unreliable": "The result was not reliable, so we did not show it.",
+        "gone": "The document is not kept: it was erased, as announced. Drop it again to start a new check."
       }
     },
     "welcome": {

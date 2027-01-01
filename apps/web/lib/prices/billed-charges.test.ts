@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 
 import { PricingContent } from "@/components/pricing/PricingContent";
 
-import { LIMIT, PRICES, SOLD } from "../pricing";
+import { PRICES } from "../pricing";
+import { LIMIT, SOLD } from "../sold";
 import { money } from "./format";
 import { pricingLines } from "./page";
 
@@ -66,7 +67,7 @@ describe("no public page advertises a charge the code does not make (#373)", () 
   it("no public message promises a price beyond the included volume", async () => {
     for (const locale of ["en", "fr"] as const) {
       const messages = (await import(`@/messages/${locale}.json`)).default as Record<string, unknown>;
-      for (const ns of ["pricing", "landing", "productPage", "chrome", "terms", "privacy", "download", "docs"]) {
+      for (const ns of ["pricing", "landing", "publicHome", "chrome", "terms", "privacy", "download", "docs"]) {
         expect(JSON.stringify(messages[ns]), `${locale} ${ns}`).not.toMatch(
           /overage|per verification beyond|surplus|chaque vérification au-delà|par vérification au-delà|vérification supplémentaire/i,
         );
@@ -91,7 +92,7 @@ describe("no public page advertises a charge the code does not make (#373)", () 
         return /\.(tsx?|json)$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
       });
     const readers = [
-      "lib/pricing.ts",
+      "lib/sold.ts",
       "lib/prices/plan.ts",
       "lib/prices/caps.ts",
       "lib/settings/boundary.ts",

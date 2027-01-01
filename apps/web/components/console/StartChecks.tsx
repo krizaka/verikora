@@ -14,6 +14,7 @@ import {
   type Jurisdiction,
   JURISDICTIONS,
   queryKeys,
+  type StartAnalysis,
   type Studio,
 } from "@verikora/core";
 import { useSearchParams } from "next/navigation";
@@ -23,7 +24,7 @@ import { z } from "zod";
 import { ButtonLink } from "@/components/ButtonLink";
 import { Paywall } from "@/components/console/Paywall";
 import { noTextKeyOf } from "@/lib/check-failure";
-import { planCheck, rulesFor } from "@/lib/check-flow";
+import { namedRulesFor, planCheck } from "@/lib/check-flow";
 import type { RolesByKind } from "@/lib/check-offer";
 import { errorKey } from "@/lib/client";
 import { CONSOLE_ROUTES } from "@/lib/console-nav";
@@ -37,12 +38,13 @@ import { complianceOptions, offeredKinds } from "./document-view-model";
 const compliance = createKrizakaForm({
   schema: z.object({
     documentType: z.enum(CHECK_KINDS),
-    jurisdiction: z.enum(JURISDICTIONS),
+    /** Empty until the person chooses: no law is guessed for a territory we do not know. */
+    jurisdiction: z.enum(["", ...JURISDICTIONS]),
     asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   }),
   defaultValues: {
     documentType: "lease" as CheckKind,
-    jurisdiction: "QC" as (typeof JURISDICTIONS)[number],
+    jurisdiction: "" as Jurisdiction | "",
     asOf: localDay(new Date(), LAW_TIME_ZONE),
   },
 });
@@ -51,19 +53,21 @@ const authenticity = createKrizakaForm({
   defaultValues: { expectedIssuer: "" },
 });
 
-/** The compliance form: the kinds offered (a lease always), the one preselected, and the request built by the kind's ruleset in force (`rulesFor`). */
+/** The compliance form: the kinds offered (a lease always), the one preselected, and the request built by the kind's ruleset in force (`namedRulesFor`). */
 function StartCompliance({
   documentId,
   disabled,
   jurisdictions,
   options,
   initialType,
+  law,
   afterFailure = false,
 }: Readonly<{
   afterFailure?: boolean;
   documentId: string;
   disabled: boolean;
   initialType: CheckKind;
+  law: Jurisdiction | null;
   jurisdictions: readonly (typeof JURISDICTIONS)[number][];
   options: readonly CheckKind[];
 }>) {
@@ -79,26 +83,28 @@ function StartCompliance({
     refused === "PAYWALL" || refused === "FAIR_USE" ? refused : null,
   );
   const start = useMutation({
-    // The request is the kind's ruleset in force on the check's date (lib/check-flow `rulesFor`): never a lease's rules for another kind.
-    mutationFn: (body: { documentType: CheckKind; jurisdiction: string; asOf: string }) => {
-      const request = rulesFor(body.documentType, body.jurisdiction as (typeof JURISDICTIONS)[number], body.asOf);
-      if (!request) throw new Error("KIND_NOT_VERIFIED");
-      return krizakaFetch(`/api/documents/${documentId}`, { method: "POST", json: request });
-    },
+    // The request is the kind's ruleset in force on the check's date (lib/check-flow `namedRulesFor`): never a lease's rules for another kind.
+    mutationFn: (request: StartAnalysis) =>
+      krizakaFetch(`/api/documents/${documentId}`, { method: "POST", json: request }),
     onSuccess: (data) => {
       setReused(Boolean((data as { reused?: boolean } | null)?.reused));
       return client.invalidateQueries({ queryKey: queryKeys.document(documentId) });
     },
   });
   const form = compliance.useForm({
-    defaultValues: { documentType: initialType, jurisdiction: "QC", asOf: localDay(new Date(), LAW_TIME_ZONE) },
+    defaultValues: { documentType: initialType, jurisdiction: law ?? "", asOf: localDay(new Date(), LAW_TIME_ZONE) },
     i18n: { t: (key, vars) => say(key, vars as Record<string, string | number> | undefined), locale },
     onSubmit: async (values) => {
       setProblem(null);
-      if (!rulesFor(values.documentType, values.jurisdiction, values.asOf))
+      if (values.documentType === "lease" && !values.jurisdiction) {
+        return setProblem(say("analysis.jurisdictionPick"));
+      }
+      const request = namedRulesFor(values.documentType, values.jurisdiction || undefined, values.asOf);
+      if (!request) {
         return setProblem(say("analysis.notVerified"));
+      }
       try {
-        await start.mutateAsync(values);
+        await start.mutateAsync(request);
       } catch (error) {
         const code = errorKey(error);
         if (code === "PAYWALL" || code === "FAIR_USE") setPaywall(code);
@@ -127,6 +133,7 @@ function StartCompliance({
             <form.Select
               name="jurisdiction"
               label={say("analysis.jurisdiction")}
+              placeholder={say("analysis.jurisdictionPick")}
               options={jurisdictions.map((j) => ({ value: j, label: say(`analysis.jurisdictions.${j}`) }))}
             />
           )
@@ -204,6 +211,8 @@ type StartProps = {
     /** The roles that run each kind of check, to say where a check not offered here can be run. */
     rolesByKind?: RolesByKind;
   };
+  /** The law the lease form starts on (`startingLaw`); null asks the person. */
+  law: Jurisdiction | null;
   examinable: boolean;
   running: (studio: Studio) => boolean;
   /** The newest check did not finish: « Try again » leads the page, so this form is not a second filled button. */
@@ -256,9 +265,10 @@ function CheckNotOffered({ kind, roles }: Readonly<{ kind: CheckKind; roles: rea
 function ComplianceBody({
   doc,
   offer,
+  law,
   running,
   afterFailure,
-}: Readonly<Pick<StartProps, "doc" | "offer" | "running" | "afterFailure">>) {
+}: Readonly<Pick<StartProps, "doc" | "offer" | "law" | "running" | "afterFailure">>) {
   const { say } = useSay();
   const detectedKind = doc.insight?.understanding.check?.documentType ?? null;
   const compliancePlan = planCheck({
@@ -272,7 +282,8 @@ function ComplianceBody({
     return <CheckNotOffered kind={wanted} roles={offer.rolesByKind[wanted] ?? []} />;
   }
   const options = complianceOptions(compliancePlan.mismatch, offered, doc.kind);
-  if (doc.insight?.understanding.nature && !doc.insight.understanding.check)
+  const named = doc.kindNamed === true && isCheckKind(doc.kind);
+  if (!named && doc.insight?.understanding.nature && !doc.insight.understanding.check)
     return <Alert tone="info">{say("insight.noCheck")}</Alert>;
   if (!doc.hasText) return <Alert tone="info">{say(noTextKeyOf(doc.mimeType))}</Alert>;
   if (compliancePlan.unsupported) return <Alert tone="info">{say("analysis.notVerified")}</Alert>;
@@ -291,6 +302,7 @@ function ComplianceBody({
         initialType={isCheckKind(doc.kind) ? doc.kind : (detectedKind ?? "lease")}
         disabled={running("compliance-check")}
         afterFailure={afterFailure}
+        law={law}
         jurisdictions={offer.jurisdictions}
         options={options}
       />
@@ -303,13 +315,14 @@ function StartBody({
   studio,
   doc,
   offer,
+  law,
   examinable,
   running,
   afterFailure,
 }: Omit<StartProps, "perspective"> & { studio: Studio }) {
   if (studio === "document-authenticity")
     return <AuthenticityBody doc={doc} examinable={examinable} running={running} />;
-  return <ComplianceBody doc={doc} offer={offer} running={running} afterFailure={afterFailure} />;
+  return <ComplianceBody doc={doc} offer={offer} law={law} running={running} afterFailure={afterFailure} />;
 }
 
 const TITLE: Record<Studio, string> = {
@@ -328,6 +341,7 @@ export function StartCards(props: Readonly<StartProps>) {
           <StartBody
             doc={props.doc}
             offer={props.offer}
+            law={props.law}
             examinable={props.examinable}
             running={props.running}
             afterFailure={props.afterFailure}
@@ -371,6 +385,7 @@ export function StartCheckActions({ done, ...props }: StartProps & { done: reado
               <StartBody
                 doc={props.doc}
                 offer={props.offer}
+                law={props.law}
                 examinable={props.examinable}
                 running={props.running}
                 studio={studio}

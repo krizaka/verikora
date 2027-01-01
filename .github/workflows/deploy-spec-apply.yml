@@ -8,7 +8,7 @@
 # the only job that holds the production token (environment `prod`). Same rule as krizaka-infra's tofu-approve.yml: his account
 # id is written in the `if:` (an `if:` cannot read `env`), the comment is compared there and never reaches a `run:`. The job applies
 # the last merged version of the file, whatever the issue says, to the app `verikora-coming-soon` (an update in place; the rollback is
-# krizaka-coming-soon/.do/app-verikora.yaml), then checks the live site and writes the result on the issue.
+# the app's previous deployment), then checks the live site and writes the result on the issue.
 name: Apply the merged App Platform spec
 
 on:
@@ -69,7 +69,7 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           gh label create prod-approval --color B60205 --description "A production change waits for the founder's approve" 2>/dev/null || true
-          body=$(printf 'Comment approve to apply deploy/digitalocean/www.app.yaml to the DigitalOcean app verikora-coming-soon (www.verikora.com), or deny to close.\n\nspec-sha: %s\n\nRollback: apply .do/app-verikora.yaml of krizaka-coming-soon to the same app.\n' "$SHA")
+          body=$(printf 'Comment approve to apply deploy/digitalocean/www.app.yaml to the DigitalOcean app verikora-coming-soon (www.verikora.com), or deny to close.\n\nspec-sha: %s\n\nRollback: the previous deployment of the app (DigitalOcean, Activity, Rollback).\n' "$SHA")
           url=$(gh issue create --title "Approve the www.verikora.com spec of ${SHA:0:7}" --label prod-approval --body "$body")
           new=${url##*/}
           # An older approval names a spec that is no longer the last merged one: close it, naming the new issue.
@@ -173,17 +173,17 @@ jobs:
           title=$(grep -o '<title>[^<]*</title>' home.html | head -1)
           root=$(curl -sS --proto '=https' --tlsv1.2 -o root.html -w '%{http_code}' https://www.verikora.com/)
           signin=$(curl -sS --proto '=https' --tlsv1.2 -o /dev/null -w '%{http_code}' https://www.verikora.com/fr/sign-in)
-          # The root page of the export is the English home itself: 200, lang="en", the product page hero, no meta refresh.
+          # The root page of the export is the English home itself: 200, lang="en", the home's lease section, no meta refresh.
           if grep -qF '<meta http-equiv="refresh"' root.html; then refresh=refresh; else refresh=no-refresh; fi
           if grep -qF '<html lang="en"' root.html; then rootlang=en; else rootlang=other; fi
-          if grep -qF 'kz-pp-hero-text' root.html; then roothero=product-page; else roothero=old-home; fi
-          # main's home is the ProductPage (its hero class), not the old landing.
-          if grep -qF 'kz-pp-hero-text' home.html; then hero=product-page; else hero=old-home; fi
-          report=$(printf 'Applied spec-sha %s.\n\n- https://www.verikora.com/ -> %s, %s, %s, %s\n- https://www.verikora.com/fr/ -> %s, %s, %s\n- https://www.verikora.com/fr/sign-in -> %s\n' "$SPEC_SHA" "$root" "$rootlang" "$roothero" "$refresh" "$home" "$title" "$hero" "$signin")
+          if grep -qF 'id="bail"' root.html; then roothome=lease-home; else roothome=old-home; fi
+          # main's home is the validated page (its section `#bail`, krizaka-internal#8082), not an older one.
+          if grep -qF 'id="bail"' home.html; then frhome=lease-home; else frhome=old-home; fi
+          report=$(printf 'Applied spec-sha %s.\n\n- https://www.verikora.com/ -> %s, %s, %s, %s\n- https://www.verikora.com/fr/ -> %s, %s, %s\n- https://www.verikora.com/fr/sign-in -> %s\n' "$SPEC_SHA" "$root" "$rootlang" "$roothome" "$refresh" "$home" "$title" "$frhome" "$signin")
           echo "$report" >> "$GITHUB_STEP_SUMMARY"
           gh issue comment "$ISSUE" --body "$report"
-          if [ "$root" != 200 ] || [ "$rootlang" != en ] || [ "$roothero" != product-page ] || [ "$refresh" != no-refresh ] || [ "$home" != 200 ] || [ -z "$title" ] || [ "$hero" != product-page ] || [ "$signin" != 404 ]; then
-            echo "::error title=apply-www::the live site is not the export (root $root $rootlang $roothero $refresh, home $home $hero, sign-in $signin)"
+          if [ "$root" != 200 ] || [ "$rootlang" != en ] || [ "$roothome" != lease-home ] || [ "$refresh" != no-refresh ] || [ "$home" != 200 ] || [ -z "$title" ] || [ "$frhome" != lease-home ] || [ "$signin" != 404 ]; then
+            echo "::error title=apply-www::the live site is not the export (root $root $rootlang $roothome $refresh, home $home $frhome, sign-in $signin)"
             exit 1
           fi
           gh issue close "$ISSUE"

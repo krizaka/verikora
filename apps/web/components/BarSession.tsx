@@ -9,7 +9,7 @@ import { type NavSession, ProductBarActions, sessionKey, useNavSession, useSessi
 import Link from "next/link";
 import { z } from "zod";
 
-import { BRAND_ID } from "@/lib/brand";
+import { BRAND_ID } from "@/lib/brand-id";
 import { type Locale, translator } from "@/lib/i18n";
 import { signInPath } from "@/lib/nav";
 

@@ -23,7 +23,6 @@
       "privacy": "avis de confidentialité",
       "signUpLink": "Créer un compte",
       "verifiedNotice": "Votre adresse est confirmée. Vous pouvez vous connecter.",
-      "invalidNotice": "Ce lien de confirmation est invalide ou a expiré.",
       "proofOne": "Chaque constat cite sa règle et la ligne sur laquelle il repose.",
       "proofTwo": "Par défaut, le document est supprimé après sa vérification : seul le rapport reste.",
       "proofThree": "Les rapports sont rédigés en français, la langue de leurs règles.",
@@ -51,6 +50,7 @@
         "reading": "Lecture du document…",
         "starting": "Lancement de la vérification…",
         "asking": "Quel document ? Répondez juste au-dessus.",
+        "askingTerritory": "Quel territoire ? Répondez juste au-dessus.",
         "started": "Vérification lancée",
         "refused": "Non lancée : {reason}"
       },
@@ -316,12 +316,14 @@
       "dropTitle": "Déposez vos documents ici",
       "browse": "Choisir des fichiers",
       "inputLabel": "Choisir les fichiers à vérifier",
-      "hint": "PDF, Word (.docx), OpenDocument (.odt), texte ou photo (PNG, JPEG, HEIC), jusqu'à 10 Mo chacun. Un bail, un contrat, une facture.",
+      "hint": "PDF, Word (.docx), OpenDocument (.odt), texte (.txt) ou photo (PNG, JPEG, HEIC, WebP), jusqu'à 10 Mo chacun. Un bail, un contrat, une facture.",
       "refusedSize": "{name} : plus de 10 Mo",
-      "refusedType": "{name} : seulement des PDF, des fichiers texte et des photos",
+      "refusedType": "{name} : formats acceptés : PDF, Word (DOCX), OpenDocument (ODT), texte (TXT) ou photo (PNG, JPEG, HEIC, WebP)",
       "refusedCount": "{name} : trop de fichiers à la fois",
       "kindPick": "Quel document ?",
       "kindUnsure": "Verikora n’a pas reconnu « {name} » avec certitude : dites quel document c’est, et la vérification démarre.",
+      "territoryPick": "Quel territoire ?",
+      "territoryAsk": "« {name} » est un bail. Quelles règles s’appliquent : de quel territoire ?",
       "options": "Options",
       "informative": "Vérification informative, pas un avis juridique.",
       "kindHints": {
@@ -349,7 +351,7 @@
         "show": "Afficher",
         "photos": "{name} et {count} autres photos, un seul document"
       },
-      "checkLead": "Un fichier à la fois ; plusieurs d’un coup ? Importez un lot.",
+      "checkLead": "Un fichier ou plusieurs d’un coup ; un grand nombre ? Importez un lot.",
       "caption": "Vos documents",
       "columns": {
         "title": "Document",
@@ -409,7 +411,7 @@
       "queued": "En attente",
       "uploading": "Envoi",
       "paused": "En pause",
-      "done": "Gardé",
+      "done": "Envoyé",
       "error": "Non envoyé",
       "pause": "Pause",
       "resume": "Reprendre",
@@ -538,6 +540,7 @@
       "authenticityTitle": "Traces de modification",
       "authenticityText": "Le fichier PDF lui-même : producteur, dates, enregistrements successifs.",
       "jurisdiction": "Juridiction",
+      "jurisdictionPick": "Choisissez la loi à appliquer",
       "documentType": "Nature du document",
       "documentTypes": {
         "lease": "Un bail de logement",
@@ -831,7 +834,7 @@
       "IP_NOT_ALLOWED": "Pas depuis cette adresse.",
       "NOT_FOUND": "Introuvable.",
       "FILE_TOO_LARGE": "Le fichier dépasse 10 Mo.",
-      "UNSUPPORTED_TYPE": "Seuls les PDF, les fichiers texte et les photos (PNG, JPEG, HEIC) sont acceptés.",
+      "UNSUPPORTED_TYPE": "Formats acceptés : PDF, Word (DOCX), OpenDocument (ODT), texte (TXT) ou photo (PNG, JPEG, HEIC, WebP).",
       "EMPTY_FILE": "Le fichier est vide.",
       "UNREADABLE_FILE": "Ce fichier ne peut pas être ouvert : il est endommagé ou n’est pas un document valide.",
       "NO_TEXT": "Ce document n'a pas de couche texte à vérifier.",
@@ -866,7 +869,7 @@
       "OWN_ADDRESS": "Ce rapport est déjà à vous.",
       "EXPIRY_IN_THE_PAST": "La date de fin doit être dans le futur.",
       "EMAIL_NOT_VERIFIED": "Confirmez d’abord votre adresse courriel : le lien a été envoyé à l’inscription.",
-      "PAYWALL": "Votre audit gratuit est utilisé : payez cet audit ou passez à Pro.",
+      "PAYWALL": "Votre dossier gratuit est utilisé. Pour en vérifier un autre maintenant, payez-le.",
       "KIND_NOT_VERIFIED": "Ce type de document n'est pas encore vérifié contre la loi.",
       "FAIR_USE": "Limite d’utilisation mensuelle atteinte.",
       "PAYMENTS_OFF": "Le paiement n’est pas encore disponible.",
@@ -890,12 +893,13 @@
       "STATE_IN_USE": "Des dossiers sont encore dans cet état : déplacez-les d'abord.",
       "NOT_EMPTY": "Déplacez ou supprimez d'abord ses collections.",
       "LAST_LIBRARY": "La dernière bibliothèque ne peut pas être supprimée.",
-      "NOT_KEPT": "Ce document n'est pas conservé : seul son rapport reste. Déposez-le de nouveau avec « Conserver mes documents » pour le revérifier.",
+      "NOT_KEPT": "Ce document n'est plus là : il n'est pas conservé. Déposez-le de nouveau pour le vérifier.",
       "STORAGE_UNAVAILABLE": "Le stockage des documents n'a pas répondu.",
       "WRONG_PASSWORD": "Le mot de passe n'est pas le bon.",
       "PASSWORD_TOO_SHORT": "Le mot de passe doit faire au moins 12 caractères.",
       "PASSWORD_TOO_LONG": "Le mot de passe est trop long.",
       "RESET_INVALID": "Ce lien est invalide ou a expiré. Demandez-en un nouveau.",
+      "VERIFY_INVALID": "Ce lien est invalide ou a expiré. Inscrivez-vous de nouveau pour en recevoir un autre.",
       "MAIL_OFF": "L'envoi de courriels n'est pas encore disponible.",
       "CANCEL_SUBSCRIPTION_FIRST": "Annulez d'abord votre abonnement dans le portail de facturation.",
       "EMAIL_MISMATCH": "L'adresse tapée n'est pas celle du compte.",
@@ -1014,6 +1018,7 @@
       "SIGNAL_NOT_FOUND": "Cette trace n'est plus dans le dossier.",
       "LINK_USED": "Ce lien a déjà été utilisé.",
       "LIVE_PRICES_ARE_THE_OWNERS": "Seul le propriétaire change les prix en vigueur.",
+      "CONSENT_OUTDATED": "Un consentement a été retiré depuis l'ouverture de cette page. Voici ce qui est enregistré : vous pouvez choisir de nouveau.",
       "NOTICE_CHANGED": "L'avis a changé depuis votre lecture. Lisez-le de nouveau.",
       "NOT_A_DRAFT": "Seul un brouillon peut être modifié.",
       "NOT_A_LEASE": "Ce document ne ressemble pas à un bail.",
@@ -1460,7 +1465,7 @@
       "privacyLink": "avis de confidentialité",
       "submit": "Créer mon compte",
       "sentTitle": "Vérifiez vos courriels",
-      "sent": "Si cette adresse peut recevoir un message, un lien de confirmation est en route (valide 24 heures). Ouvrez-le pour activer votre compte.",
+      "sent": "Si cette adresse peut recevoir un message, un lien est en route (valide 24 heures). Ouvrez-le pour choisir votre mot de passe.",
       "closedTitle": "L’inscription n’est pas encore ouverte.",
       "closed": "Verikora n’accepte pas de nouveaux comptes pour le moment.",
       "haveAccount": "Vous avez déjà un compte? Connectez-vous",
@@ -1473,22 +1478,25 @@
       "inviteInvalid": "Le lien a expiré, a déjà servi ou a été remplacé. Demandez une nouvelle invitation.",
       "readyTitle": "Votre compte est prêt",
       "ready": "Votre adresse est confirmée.",
-      "signIn": "Se connecter"
+      "signIn": "Se connecter",
+      "tooShort": "Au moins 12 caractères.",
+      "submitEmail": "Recevoir le lien",
+      "emailUse": "Cette adresse sert à vous envoyer le lien. Le mot de passe se choisit ensuite, sur la page du lien.",
+      "privacyNotice": "Avis de confidentialité"
     },
     "verifyEmail": {
-      "title": "Confirmer votre adresse",
-      "lead": "Un clic pour activer votre compte.",
-      "button": "Confirmer mon adresse",
-      "invalid": "Ce lien est invalide ou a expiré. Inscrivez-vous de nouveau pour en recevoir un autre.",
-      "verified": "Votre adresse est confirmée. Vous pouvez vous connecter.",
-      "invalidBanner": "Ce lien de confirmation est invalide ou a expiré."
+      "title": "Ouvrir votre compte",
+      "lead": "Ce lien prouve que cette adresse est la vôtre. Choisissez votre mot de passe pour ouvrir le compte.",
+      "invalidTitle": "Ce lien ne fonctionne plus",
+      "invalid": "Il est invalide, déjà utilisé ou expiré.",
+      "again": "Recevoir un nouveau lien",
+      "verified": "Votre adresse est confirmée. Vous pouvez vous connecter."
     },
     "paywall": {
       "title": "Votre dossier gratuit est utilisé",
-      "text": "Un dossier est offert chaque mois. Pour en vérifier un autre maintenant, payez-le.",
       "payOne": "Payer ce document",
       "soon": "Paiement bientôt disponible.",
-      "notice": "{document} par dossier, plus taxes. Les abonnements arrivent bientôt.",
+      "notice": "{document} par dossier, plus taxes.",
       "fairUseTitle": "Limite mensuelle atteinte",
       "fairUse": "Votre abonnement comprend {limit} vérifications par mois. La limite revient au début du mois prochain.",
       "testMode": "Mode test : aucune vraie carte n'est débitée.",
@@ -1818,7 +1826,7 @@
       "appearance": {
         "lead": "L’allure de l’application sur cet appareil. Gardé dans ce navigateur.",
         "theme": "Thème",
-        "themeHint": "Système suit votre appareil ; sombre est le thème par défaut.",
+        "themeHint": "Système, le choix par défaut, suit votre appareil.",
         "density": "Densité",
         "densityHint": "Compacte resserre les lignes et les espaces.",
         "themes": {
@@ -1827,7 +1835,7 @@
           "light": "Clair",
           "lightHint": "Surfaces claires.",
           "dark": "Sombre",
-          "darkHint": "Surfaces sombres, par défaut."
+          "darkHint": "Surfaces sombres."
         },
         "densities": {
           "standard": "Standard",
@@ -3568,6 +3576,7 @@
       "title": "Cette vérification n'a pas abouti",
       "retry": "Réessayer",
       "chooseFile": "Choisir un autre fichier",
+      "lawNotKept": "Aucun rapport n'a été produit. La loi appliquée à cette vérification n'a pas été conservée : impossible de la relancer. Lancez une nouvelle vérification et choisissez la loi.",
       "creditRestored": "Votre crédit vous a été rendu.",
       "retrying": "Nouvelle vérification…",
       "unreadable": {
@@ -3602,6 +3611,14 @@
         "REPORT_SCHEMA": "Le résultat n'avait pas la forme exigée, nous ne l'avons donc pas affiché. Réessayez.",
         "REPORT_CITATION": "Le résultat citait un passage absent de votre document, nous ne l'avons donc pas affiché. Réessayez.",
         "REPORT_WORDING": "Le résultat employait un mot de verdict que nous refusons (nous donnons des signaux, jamais un verdict), nous ne l'avons donc pas affiché. Réessayez."
+      },
+      "dropAgain": "Déposer le document de nouveau",
+      "erased": {
+        "unreadable": "Nous n'avons pas pu lire ce document assez bien pour le vérifier. Si vous le pouvez, prenez une copie plus nette ou un PDF dont on peut sélectionner le texte.",
+        "refused": "Ce document n'est pas sous une forme que nous pouvons vérifier. Si vous le pouvez, enregistrez-le d'abord en PDF.",
+        "interrupted": "La vérification s'est arrêtée avant la fin, sans faute de votre document.",
+        "unreliable": "Le résultat n'était pas fiable, nous ne l'avons donc pas affiché.",
+        "gone": "Le document n'est pas conservé : il a été effacé, comme annoncé. Déposez-le de nouveau pour relancer la vérification."
       }
     },
     "welcome": {
@@ -3858,7 +3875,7 @@
       },
       {
         "h": "Noms et marques",
-        "p": "Les noms et les logos de Verikora et de Krizaka, et leurs oiseaux, sont des marques de Technologies Krizaka Inc. (Loi sur les marques de commerce, L.R.C. (1985), c. T-13). Ces conditions, comme la licence du code, n’accordent aucun droit sur ces marques ; leur usage est encadré par la politique publiée à https://github.com/krizaka/.github/blob/main/TRADEMARKS.md."
+        "p": "Les noms et les logos de Verikora et de Krizaka, et leurs oiseaux, sont des marques de Technologies Krizaka Inc. (Loi sur les marques de commerce, L.R.C. (1985), c. T-13). Ces conditions, comme la licence du code, n’accordent aucun droit sur ces marques ; leur usage est encadré par la politique de marques de Krizaka."
       },
       {
         "h": "Limitation de responsabilité",
@@ -4202,6 +4219,7 @@
     "error": {
       "CONSENT_REQUIRED": "Aucun document n'est vérifié sans votre consentement pour cette finalité.",
       "NOTICE_CHANGED": "L'avis a changé depuis votre lecture. Relisez-le, puis consentez.",
+      "CONSENT_OUTDATED": "Un consentement a été retiré depuis l'ouverture de cette page. Voici ce qui est enregistré : vous pouvez choisir de nouveau.",
       "APPLICATION_ERASED": "Cette demande a été supprimée."
     }
   },
@@ -4454,7 +4472,8 @@
       },
       "results": {
         "deleted": "effacé du stockage",
-        "cleared": "vidé de la base de données"
+        "cleared": "vidé de la base de données",
+        "left-in-owner-cloud": "resté dans le nuage du gestionnaire, qu’il a déconnecté : Verikora n’y a plus accès"
       },
       "rules": {
         "after-check": "Effacé après ses vérifications",
@@ -4503,24 +4522,22 @@
   "meta": {
     "siteName": "Verikora",
     "titleTemplate": "{title} · Verikora",
-    "description": "Pour qui loue au Québec. Verikora repère les clauses du bail à revoir, avec leur ligne et leur article."
+    "description": "Pour les travailleurs autonomes et les petites entreprises du Québec. Avant de signer ou de payer, Verikora montre la phrase à revoir dans un contrat, une facture ou un bail, avec son article."
   },
   "chrome": {
     "brandHome": "Verikora, accueil",
-    "navLabel": "Verikora",
+    "skip": "Aller au contenu",
+    "navLabel": "Principale",
     "nav": {
-      "what": "Ce que ça fait",
-      "demo": "Exemple de bail",
-      "privacy": "Confidentialité",
-      "docs": "Docs",
-      "pricing": "Tarifs"
+      "limites": "Ses limites",
+      "documents": "Vos documents"
     },
     "signIn": "Se connecter",
-    "themeToggle": "Thème",
+    "themeToggle": "Changer le thème",
     "languageLabel": "Langue",
     "footerLabel": "Pied de page",
-    "sourceCode": "Code source",
-    "license": "Licence FSL-1.1-ALv2",
+    "footerNav": "Liens du pied de page",
+    "home": "Accueil",
     "contact": "Contact",
     "support": "Soutien",
     "footerPlanned": "Prévu",
@@ -4539,98 +4556,103 @@
     "signOut": "Se déconnecter",
     "docs": "Documentation",
     "footerColumns": {
-      "code": "Code public",
-      "publisher": "Krizaka",
-      "publisherSite": "Qui publie Verikora"
+      "publisher": "Éditeur",
+      "publisherSite": "Krizaka"
     },
     "media": {
       "recorded": "Enregistré par nos tests automatiques, sur des données de démonstration fictives, dans la version en développement. Sans son."
     }
   },
   "landing": {
-    "title": "Vérifiez le dossier avant d'offrir le logement.",
+    "title": "Avant de signer",
     "status": {
       "label": "Statut",
-      "development": "En développement : les inscriptions sont fermées pendant nos essais sur de vrais baux québécois."
-    },
-    "review": "Les règles québécoises sont écrites à partir de la loi et attendent la revue d'un avocat."
+      "development": "En développement. L’accès se fait sur invitation ; les inscriptions ouvriront quand notre objectif sera atteint."
+    }
   },
   "stage": {
     "title": "Version de développement",
     "message": "Les données peuvent être réinitialisées à tout moment. Ce n'est pas encore une offre commerciale."
   },
-  "productPage": {
+  "publicHome": {
+    "contact": "Nous contacter",
     "hero": {
-      "title": "Repérez des clauses à revoir avant l'envoi.",
-      "lead": "Pour qui loue au Québec. Chaque constat cite la ligne du bail et l'article.",
-      "primary": "Demander une démo",
-      "sample": "Exemple fictif",
-      "moment": "Une clause du bail, relevée avec son article"
+      "title": "Avant de",
+      "lead": "Verikora lit votre contrat, votre facture ou votre bail, et vous montre la phrase à revoir.",
+      "audience": "Pour les travailleurs autonomes et les petites entreprises du Québec."
     },
-    "scenes": {
-      "web-binder": {
-        "title": "Chaque document, son statut.",
-        "line": "Vos documents classés par dossier, chacun avec l'état de sa vérification.",
-        "alt": "Vidéo sans son : la bibliothèque classe les documents par dossier, chacun avec l'état de sa vérification. Données fictives."
+    "example": {
+      "label": "Trois documents fictifs et ce que la lecture a rendu",
+      "given": "Donné",
+      "received": "Reçu",
+      "respected": "Rien à revoir",
+      "toReview": "{count} à revoir",
+      "met": {
+        "one": "{count} respectée",
+        "other": "{count} respectées"
       },
-      "web-report": {
-        "title": "Un rapport par bail.",
-        "line": "Ce qui a été vérifié, et selon quelles règles, prêt à montrer.",
-        "alt": "Vidéo sans son : le rapport d'un bail liste ce qui a été vérifié et les règles appliquées. Données fictives."
+      "count": "sur {total} règles",
+      "more": {
+        "one": "Et {count} autre dans le rapport.",
+        "other": "Et {count} autres dans le rapport."
       },
-      "mac-library": {
-        "title": "Vos dossiers, votre Mac.",
-        "line": "Vos documents restent sur votre Mac. Seul ce qu'une vérification demande est envoyé.",
-        "alt": "Vidéo sans son : l'app Mac ouvre un dossier de documents et affiche l'état de chaque vérification. Données fictives.",
-        "frameTitle": "Verikora pour Mac",
-        "note": "App Mac · en développement"
+      "unsigned": "Signature : aucune dans le texte"
+    },
+    "examples": {
+      "contract": {
+        "tab": "Contrat",
+        "word": "signer.",
+        "detail": "Contrat de service fictif, extrait",
+        "caption": "Exemple. Contrat fictif, en anglais ; Verikora explique en français. Lecture enregistrée le {date}, version de développement."
+      },
+      "invoice": {
+        "tab": "Facture",
+        "word": "payer.",
+        "detail": "Facture fictive, extrait",
+        "caption": "Exemple. Facture fictive. Lecture enregistrée le {date}, version de développement."
+      },
+      "lease": {
+        "tab": "Bail",
+        "word": "signer.",
+        "detail": "Bail fictif, extrait",
+        "caption": "Exemple. Bail fictif. Lecture enregistrée le {date}, version de développement."
       }
     },
     "limits": {
-      "title": "Ce qu'il ne fait pas.",
-      "items": {
-        "decide": "Il ne décide pas. Vous décidez.",
-        "law": "Il ne remplace pas un avis juridique.",
-        "files": "Il ne lit que ce que vous lui confiez."
+      "title": "Il dit ce qu’il ne vérifie pas.",
+      "checks": "Il vérifie",
+      "checksNot": "Il ne vérifie pas",
+      "contract": {
+        "label": "règles pour un contrat de service",
+        "does": "L’intérêt de retard, la cession des droits d’auteur et la signature.",
+        "doesNot": "Le Code civil du Québec : la fin du contrat, les pénalités, la non-concurrence."
+      },
+      "invoice": {
+        "label": "règles pour une facture",
+        "does": "La date, le total, les taxes, les conditions de paiement et le format des numéros de TPS et de TVQ.",
+        "doesNot": "Que les montants sont justes, ni que ces numéros existent vraiment."
+      },
+      "lease": {
+        "label": "règles pour un bail résidentiel",
+        "does": "Des mentions obligatoires et des clauses sans effet, comme un dépôt de garantie.",
+        "doesNot": "Les clauses particulières (animaux, stationnement, entretien), ni la signature des deux parties."
+      },
+      "unreviewed": "Aucun professionnel n’a encore relu nos règles."
+    },
+    "legalAdvice": "Verikora ne remplace ni un avocat ni un comptable.",
+    "documents": {
+      "title": "Le rapport reste.",
+      "report": {
+        "title": "Le rapport reste",
+        "text": "Vous le retrouvez quand vous voulez."
+      },
+      "access": {
+        "title": "Un accès que vous retirez",
+        "text": "Vous l’ouvrez à une adresse courriel, puis vous le fermez."
       }
     },
-    "owl": {
-      "figure": "fig. 1",
-      "label": "la chouette",
-      "promise": "lit, ne tranche pas."
-    },
     "closing": {
-      "title": "Voyez-le sur un bail."
-    },
-    "inner": {
-      "play": "Lecture",
-      "pause": "Pause"
-    },
-    "story": {
-      "label": "Du dossier à la décision",
-      "steps": {
-        "arrive": {
-          "title": "Le bail arrive."
-        },
-        "read": {
-          "title": "Il lit chaque ligne."
-        },
-        "light": {
-          "title": "La clause s'allume."
-        },
-        "attach": {
-          "title": "L'article s'y attache."
-        },
-        "decide": {
-          "title": "Vous décidez."
-        }
-      },
-      "review": "Revoir la clause",
-      "seal": "Décision notée",
-      "keep": "Garder telle quelle"
-    },
-    "demo": {
-      "title": "Choisissez une clause."
+      "title": "Que relisez-vous à la main avant de signer ?"
     }
   }
 }

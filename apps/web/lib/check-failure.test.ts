@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { DOCX_MIME } from "@verikora/core";
+import { DOCX_MIME, startAnalysis } from "@verikora/core";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -112,14 +112,32 @@ describe("the retry runs the same check again", () => {
     expect(retryRequest({ studio: "document-authenticity", inputs: {} }, "2026-10-31")).toEqual({
       studio: "document-authenticity",
     });
-    expect(retryRequest({ studio: "compliance-check", inputs: { ruleset: "qc-invoice" } }, "2026-10-31")).toEqual({
+    expect(
+      retryRequest({ studio: "compliance-check", inputs: { jurisdiction: "QC", ruleset: "qc-invoice" } }, "2026-10-31"),
+    ).toEqual({
       studio: "compliance-check",
       jurisdiction: "QC",
       asOf: "2026-10-31",
       ruleset: "qc-invoice",
     });
-    expect(retryRequest({ studio: "compliance-check", inputs: {} }, "2026-10-31")).not.toHaveProperty("ruleset");
+    expect(
+      retryRequest({ studio: "compliance-check", inputs: { jurisdiction: "QC" } }, "2026-10-31"),
+    ).not.toHaveProperty("ruleset");
   });
+
+  it.each(["QC", "FR", "BE-WAL"])("keeps the law of the failed check, and the server accepts it (%s)", (law) => {
+    const inputs = { jurisdiction: law, asOf: "2026-12-25" };
+    const request = retryRequest({ studio: "compliance-check", inputs }, "2026-12-26");
+    expect(request).toEqual({ studio: "compliance-check", jurisdiction: law, asOf: "2026-12-26" });
+    expect(startAnalysis.parse(request)).toEqual(request);
+  });
+
+  it.each([{}, { jurisdiction: "" }, { jurisdiction: "ZZ" }] as Record<string, string>[])(
+    "invents no law when the failed check holds none (%o)",
+    (inputs) => {
+      expect(retryRequest({ studio: "compliance-check", inputs }, "2026-12-26")).toBeNull();
+    },
+  );
 });
 
 describe("the « no text » message names the file's real type", () => {

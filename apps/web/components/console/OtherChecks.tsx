@@ -32,12 +32,15 @@ export function OtherChecks({
   authenticity,
   authenticityRunning,
   authenticityFailed,
+  authenticityJustEnded,
   registry,
   answers,
 }: Readonly<{
   authenticity: Analysis | undefined;
   authenticityRunning: boolean;
   authenticityFailed: boolean;
+  /** The examination has just ended on this page: its row washes, once (krizaka-internal#8351). */
+  authenticityJustEnded: boolean;
   registry: RegistryReport | null;
   answers?: Record<string, Answer>;
 }>) {
@@ -51,8 +54,13 @@ export function OtherChecks({
     state === "done"
       ? say(doneKey, { count: signals, date: formatDate(finished, locale) })
       : say(`reportFace.peer.${state}`);
-  const peer = (name: string, words: string, testId: string, body: React.ReactNode) => (
-    <li key={testId} data-testid={testId} className="rounded-lg border border-border-default bg-surface-1 p-3">
+  const peer = (name: string, words: string, testId: string, body: React.ReactNode, justEnded = false) => (
+    <li
+      key={testId}
+      data-testid={testId}
+      data-kz-arrive={justEnded ? "" : undefined}
+      className="rounded-lg border border-border-default bg-surface-1 p-3"
+    >
       {body ? (
         <details>
           <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
@@ -74,12 +82,13 @@ export function OtherChecks({
       <h2 id="other-checks" className="font-display text-lg font-bold text-fg">
         {say("reportFace.otherChecks")}
       </h2>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      <ul className="m-0 flex list-none flex-col gap-2 p-0" data-kz-arrival="flash">
         {peer(
           say("reportFace.peer.authenticity"),
           authenticityWords,
           "peer-authenticity",
           traces ? <AuthenticitySignals report={traces} runId={authenticity?.runId} answers={answers} /> : null,
+          authenticityJustEnded,
         )}
         {registry
           ? peer(

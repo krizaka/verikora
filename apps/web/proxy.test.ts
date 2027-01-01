@@ -97,13 +97,13 @@ describe("a signed-in visitor lands on their home, never on the landing page (kr
   });
   it("a signed-out visitor still gets the landing page, and a public page stays reachable signed in", () => {
     expect(goes(ask("/fr"))).toBeNull();
-    expect(goes(ask("/fr/pricing", "verikora_session=ys1.x"))).toBeNull();
+    expect(goes(ask("/fr/docs", "verikora_session=ys1.x"))).toBeNull();
   });
   it("keeps the readable hint flag in step with the cookie on a public page, never carrying the token", () => {
-    const set = ask("/fr/pricing", "verikora_session=ys1.tok").headers.get("set-cookie") ?? "";
+    const set = ask("/fr/docs", "verikora_session=ys1.tok").headers.get("set-cookie") ?? "";
     expect(set).toContain("kz-session=1");
     expect(set).not.toContain("ys1.tok");
-    expect(ask("/fr/pricing", "kz-session=1").headers.get("set-cookie") ?? "").toContain("Max-Age=0");
+    expect(ask("/fr/docs", "kz-session=1").headers.get("set-cookie") ?? "").toContain("Max-Age=0");
   });
   it("the administration console is not a landing page", () => {
     expect(goes(ask("/fr", "verikora_session=ys1.x", "admin.verikora.com"))).not.toBe("/fr/app");
@@ -119,12 +119,17 @@ describe("the API refuses a cross-site write that carries a cookie (verikora#358
         headers: { host: "www.verikora.com", ...headers },
       }),
     );
-  it("refuses a foreign Origin with a cookie", () => {
+  it("refuses a foreign Origin with the session cookie", () => {
     expect(write({ origin: "https://evil.example", cookie: "verikora_session=x" }).status).toBe(403);
-    expect(write({ origin: "null", cookie: "a=b" }, "DELETE").status).toBe(403);
+    expect(write({ origin: "https://evil.example", cookie: "__cf_bm=x; verikora_session=y" }, "PUT").status).toBe(403);
+    expect(write({ origin: "null", cookie: "verikora_session=x" }, "DELETE").status).toBe(403);
   });
-  it("refuses Sec-Fetch-Site: cross-site with a cookie, with no Origin", () => {
-    expect(write({ "sec-fetch-site": "cross-site", cookie: "a=b" }).status).toBe(403);
+  it("refuses Sec-Fetch-Site: cross-site with the session cookie, with no Origin", () => {
+    expect(write({ "sec-fetch-site": "cross-site", cookie: "verikora_session=x" }).status).toBe(403);
+  });
+  it("lets the Mac app's write through with a third-party cookie", () => {
+    const res = write({ origin: "tauri://localhost", cookie: "__cf_bm=x", authorization: "Bearer session-token" });
+    expect(res.status).toBe(200);
   });
   it("lets the same origin, a read, and a request with no cookie through", () => {
     expect(write({ origin: "https://www.verikora.com", cookie: "a=b" }).status).toBe(200);

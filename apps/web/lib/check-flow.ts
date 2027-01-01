@@ -1,4 +1,11 @@
-import type { DocumentInsight, DocumentKind, Jurisdiction, StartAnalysis } from "@verikora/core";
+import {
+  type DocumentInsight,
+  type DocumentKind,
+  documentKind,
+  type DocumentSummary,
+  type Jurisdiction,
+  type StartAnalysis,
+} from "@verikora/core";
 
 import { isPhotoFile } from "@/components/console/upload";
 
@@ -23,6 +30,13 @@ export function rulesFor(kind: CheckKind, jurisdiction: Jurisdiction = "QC", asO
   };
 }
 
+/** The request of a check whose type a person named: it says so, and the type is kept with the document (krizaka-internal#8164). */
+export function namedRulesFor(kind: CheckKind, jurisdiction: Jurisdiction = "QC", asOf: string): StartAnalysis | null {
+  const start = rulesFor(kind, jurisdiction, asOf);
+  const named = documentKind.exclude(["other"]).safeParse(kind);
+  return start?.studio === "compliance-check" && named.success ? { ...start, documentType: named.data } : start;
+}
+
 type Understanding = Pick<DocumentInsight["understanding"], "nature" | "check">;
 
 export interface CheckPlan {
@@ -34,6 +48,8 @@ export interface CheckPlan {
   mismatch: { declared: DocumentKind; detected: CheckKind } | null;
   /** No ruleset is in force for the kind: said plainly (« pas encore vérifié contre la loi »), never judged as a lease. */
   unsupported: boolean;
+  /** The kind is a lease and several territories are offered: the person is asked the territory, never « not recognised ». */
+  askTerritory?: true;
 }
 
 /**
@@ -64,9 +80,9 @@ export function planCheck({
   }
   // A lease's rules are its jurisdiction's: established only when the person is offered one; several, and the report tab asks.
   if (kind === "lease" && jurisdictions.length !== 1) {
-    return { start: null, confirm: true, tab, mismatch: null, unsupported: false };
+    return { start: null, confirm: true, tab, mismatch: null, unsupported: false, askTerritory: true };
   }
-  const start = rulesFor(kind, jurisdictions[0], asOf);
+  const start = (declared === "auto" ? rulesFor : namedRulesFor)(kind, jurisdictions[0], asOf);
   return start
     ? { start, confirm: false, tab, mismatch: null, unsupported: false }
     : { start: null, confirm: true, tab, mismatch: null, unsupported: true };
@@ -99,6 +115,10 @@ export function afterUpload({
     asOf,
   });
 }
+
+/** The type a stored document holds when a person named it; `other` when Verikora's own reading wrote it (krizaka-internal#7664, #8164). */
+export const typeNamedByPerson = (document: Pick<DocumentSummary, "kind" | "kindNamed">): DocumentKind =>
+  document.kindNamed ? document.kind : "other";
 
 /** The checking options (keep the document, photos as pages) are asked once the files are known, never before (the review's B4). */
 export const optionsShown = (files: readonly { name: string }[]): boolean => files.length > 0;

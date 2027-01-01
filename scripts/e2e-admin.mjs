@@ -90,7 +90,7 @@ try {
     )
   ).rows[0].id;
   await db.query(
-    "INSERT INTO analyses (document_id, studio, status, run_id, error) VALUES ($1, 'compliance-check', 'failed', 'run-e2e', 'sovkora unreachable')",
+    `INSERT INTO analyses (document_id, studio, status, run_id, error, inputs) VALUES ($1, 'compliance-check', 'failed', 'run-e2e', 'sovkora unreachable', '{"jurisdiction":"QC"}')`,
     [doc],
   );
 

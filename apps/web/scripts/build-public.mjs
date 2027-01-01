@@ -8,12 +8,13 @@ import { fileURLToPath } from "node:url";
 
 import {
   PUBLIC_OUT_DIR,
+  PUBLIC_ROOT_FILES,
   PUBLIC_ROOT_LOCALE,
   PUBLIC_SHARED_ENTRIES,
   rootPageFromHome,
   stagedAppFiles,
 } from "../lib/public-build/routes.mjs";
-import { checkNoPricingLinks, checkRoutes } from "./check-public-export.mjs";
+import { checkNoPricingLinks, checkRoutes, checkSharedFiles, checkSharedPicture } from "./check-public-export.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const STAGE = join(WEB, ".public-build");
@@ -31,6 +32,10 @@ function stage() {
   for (const entry of readdirSync(STAGE))
     if (entry !== ".next") rmSync(join(STAGE, entry), { recursive: true, force: true });
   for (const file of stagedAppFiles()) link(join(WEB, "app", file), join(STAGE, "app", file));
+  // The one file that is copied: Next 16.4 writes no robots.txt from a linked robots.ts.
+  const robots = join(STAGE, "app", PUBLIC_ROOT_FILES["robots.txt"]);
+  rmSync(robots);
+  cpSync(join(WEB, "app", PUBLIC_ROOT_FILES["robots.txt"]), robots);
   for (const entry of PUBLIC_SHARED_ENTRIES) link(join(WEB, entry), join(STAGE, entry));
   link(join(WEB, "next.config.public.mjs"), join(STAGE, "next.config.mjs"));
   link(join(WEB, "node_modules"), join(STAGE, "node_modules"));
@@ -70,7 +75,12 @@ writeFileSync(
   join(OUT, "index.html"),
   rootPageFromHome(readFileSync(join(OUT, PUBLIC_ROOT_LOCALE, "index.html"), "utf8")),
 );
-const problems = [...checkRoutes(OUT), ...checkNoPricingLinks(OUT)];
+const problems = [
+  ...checkRoutes(OUT),
+  ...checkNoPricingLinks(OUT),
+  ...checkSharedFiles(OUT),
+  ...checkSharedPicture(OUT),
+];
 if (problems.length) {
   console.error(problems.map((p) => `✗ ${p}`).join("\n"));
   process.exit(1);

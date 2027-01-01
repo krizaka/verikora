@@ -2,24 +2,22 @@
   "meta": {
     "siteName": "Verikora",
     "titleTemplate": "{title} · Verikora",
-    "description": "Pour qui loue au Québec. Verikora repère les clauses du bail à revoir, avec leur ligne et leur article."
+    "description": "Pour les travailleurs autonomes et les petites entreprises du Québec. Avant de signer ou de payer, Verikora montre la phrase à revoir dans un contrat, une facture ou un bail, avec son article."
   },
   "chrome": {
     "brandHome": "Verikora, accueil",
-    "navLabel": "Verikora",
+    "skip": "Aller au contenu",
+    "navLabel": "Principale",
     "nav": {
-      "what": "Ce que ça fait",
-      "demo": "Exemple de bail",
-      "privacy": "Confidentialité",
-      "docs": "Docs",
-      "pricing": "Tarifs"
+      "limites": "Ses limites",
+      "documents": "Vos documents"
     },
     "signIn": "Se connecter",
-    "themeToggle": "Thème",
+    "themeToggle": "Changer le thème",
     "languageLabel": "Langue",
     "footerLabel": "Pied de page",
-    "sourceCode": "Code source",
-    "license": "Licence FSL-1.1-ALv2",
+    "footerNav": "Liens du pied de page",
+    "home": "Accueil",
     "contact": "Contact",
     "support": "Soutien",
     "footerPlanned": "Prévu",
@@ -38,98 +36,103 @@
     "signOut": "Se déconnecter",
     "docs": "Documentation",
     "footerColumns": {
-      "code": "Code public",
-      "publisher": "Krizaka",
-      "publisherSite": "Qui publie Verikora"
+      "publisher": "Éditeur",
+      "publisherSite": "Krizaka"
     },
     "media": {
       "recorded": "Enregistré par nos tests automatiques, sur des données de démonstration fictives, dans la version en développement. Sans son."
     }
   },
   "landing": {
-    "title": "Vérifiez le dossier avant d'offrir le logement.",
+    "title": "Avant de signer",
     "status": {
       "label": "Statut",
-      "development": "En développement : les inscriptions sont fermées pendant nos essais sur de vrais baux québécois."
-    },
-    "review": "Les règles québécoises sont écrites à partir de la loi et attendent la revue d'un avocat."
+      "development": "En développement. L’accès se fait sur invitation ; les inscriptions ouvriront quand notre objectif sera atteint."
+    }
   },
   "stage": {
     "title": "Version de développement",
     "message": "Les données peuvent être réinitialisées à tout moment. Ce n'est pas encore une offre commerciale."
   },
-  "productPage": {
+  "publicHome": {
+    "contact": "Nous contacter",
     "hero": {
-      "title": "Repérez des clauses à revoir avant l'envoi.",
-      "lead": "Pour qui loue au Québec. Chaque constat cite la ligne du bail et l'article.",
-      "primary": "Demander une démo",
-      "sample": "Exemple fictif",
-      "moment": "Une clause du bail, relevée avec son article"
+      "title": "Avant de",
+      "lead": "Verikora lit votre contrat, votre facture ou votre bail, et vous montre la phrase à revoir.",
+      "audience": "Pour les travailleurs autonomes et les petites entreprises du Québec."
     },
-    "scenes": {
-      "web-binder": {
-        "title": "Chaque document, son statut.",
-        "line": "Vos documents classés par dossier, chacun avec l'état de sa vérification.",
-        "alt": "Vidéo sans son : la bibliothèque classe les documents par dossier, chacun avec l'état de sa vérification. Données fictives."
+    "example": {
+      "label": "Trois documents fictifs et ce que la lecture a rendu",
+      "given": "Donné",
+      "received": "Reçu",
+      "respected": "Rien à revoir",
+      "toReview": "{count} à revoir",
+      "met": {
+        "one": "{count} respectée",
+        "other": "{count} respectées"
       },
-      "web-report": {
-        "title": "Un rapport par bail.",
-        "line": "Ce qui a été vérifié, et selon quelles règles, prêt à montrer.",
-        "alt": "Vidéo sans son : le rapport d'un bail liste ce qui a été vérifié et les règles appliquées. Données fictives."
+      "count": "sur {total} règles",
+      "more": {
+        "one": "Et {count} autre dans le rapport.",
+        "other": "Et {count} autres dans le rapport."
       },
-      "mac-library": {
-        "title": "Vos dossiers, votre Mac.",
-        "line": "Vos documents restent sur votre Mac. Seul ce qu'une vérification demande est envoyé.",
-        "alt": "Vidéo sans son : l'app Mac ouvre un dossier de documents et affiche l'état de chaque vérification. Données fictives.",
-        "frameTitle": "Verikora pour Mac",
-        "note": "App Mac · en développement"
+      "unsigned": "Signature : aucune dans le texte"
+    },
+    "examples": {
+      "contract": {
+        "tab": "Contrat",
+        "word": "signer.",
+        "detail": "Contrat de service fictif, extrait",
+        "caption": "Exemple. Contrat fictif, en anglais ; Verikora explique en français. Lecture enregistrée le {date}, version de développement."
+      },
+      "invoice": {
+        "tab": "Facture",
+        "word": "payer.",
+        "detail": "Facture fictive, extrait",
+        "caption": "Exemple. Facture fictive. Lecture enregistrée le {date}, version de développement."
+      },
+      "lease": {
+        "tab": "Bail",
+        "word": "signer.",
+        "detail": "Bail fictif, extrait",
+        "caption": "Exemple. Bail fictif. Lecture enregistrée le {date}, version de développement."
       }
     },
     "limits": {
-      "title": "Ce qu'il ne fait pas.",
-      "items": {
-        "decide": "Il ne décide pas. Vous décidez.",
-        "law": "Il ne remplace pas un avis juridique.",
-        "files": "Il ne lit que ce que vous lui confiez."
+      "title": "Il dit ce qu’il ne vérifie pas.",
+      "checks": "Il vérifie",
+      "checksNot": "Il ne vérifie pas",
+      "contract": {
+        "label": "règles pour un contrat de service",
+        "does": "L’intérêt de retard, la cession des droits d’auteur et la signature.",
+        "doesNot": "Le Code civil du Québec : la fin du contrat, les pénalités, la non-concurrence."
+      },
+      "invoice": {
+        "label": "règles pour une facture",
+        "does": "La date, le total, les taxes, les conditions de paiement et le format des numéros de TPS et de TVQ.",
+        "doesNot": "Que les montants sont justes, ni que ces numéros existent vraiment."
+      },
+      "lease": {
+        "label": "règles pour un bail résidentiel",
+        "does": "Des mentions obligatoires et des clauses sans effet, comme un dépôt de garantie.",
+        "doesNot": "Les clauses particulières (animaux, stationnement, entretien), ni la signature des deux parties."
+      },
+      "unreviewed": "Aucun professionnel n’a encore relu nos règles."
+    },
+    "legalAdvice": "Verikora ne remplace ni un avocat ni un comptable.",
+    "documents": {
+      "title": "Le rapport reste.",
+      "report": {
+        "title": "Le rapport reste",
+        "text": "Vous le retrouvez quand vous voulez."
+      },
+      "access": {
+        "title": "Un accès que vous retirez",
+        "text": "Vous l’ouvrez à une adresse courriel, puis vous le fermez."
       }
     },
-    "owl": {
-      "figure": "fig. 1",
-      "label": "la chouette",
-      "promise": "lit, ne tranche pas."
-    },
     "closing": {
-      "title": "Voyez-le sur un bail."
-    },
-    "inner": {
-      "play": "Lecture",
-      "pause": "Pause"
-    },
-    "story": {
-      "label": "Du dossier à la décision",
-      "steps": {
-        "arrive": {
-          "title": "Le bail arrive."
-        },
-        "read": {
-          "title": "Il lit chaque ligne."
-        },
-        "light": {
-          "title": "La clause s'allume."
-        },
-        "attach": {
-          "title": "L'article s'y attache."
-        },
-        "decide": {
-          "title": "Vous décidez."
-        }
-      },
-      "review": "Revoir la clause",
-      "seal": "Décision notée",
-      "keep": "Garder telle quelle"
-    },
-    "demo": {
-      "title": "Choisissez une clause."
+      "title": "Que relisez-vous à la main avant de signer ?"
     }
   }
 }

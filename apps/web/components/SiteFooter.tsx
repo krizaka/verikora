@@ -9,35 +9,36 @@ import { type Locale, translator } from "@/lib/i18n";
 import { indexable } from "@/lib/indexing";
 import { isListed } from "@/lib/listed";
 import { publicFooter } from "@/lib/public-footer";
-import { APP_VERSION, contactHref, LICENSE_URL, pagePath, REPO_URL } from "@/lib/site";
+import { APP_VERSION, contactHref, pagePath } from "@/lib/site";
 
 /**
- * The footer is @krizaka/ui's SiteFooter in product mode (`family={false}`): the product's pages, its source and contact,
+ * The footer is @krizaka/ui's SiteFooter in product mode (`family={false}`): the product's pages and its contact, no link to the code,
  * the publisher line « A Krizaka product » (→ www.krizaka.com), DEV · the version. The signature line (« Une entreprise de
  * Technologies Krizaka · Fait à Montréal ») and the legal links (privacy, terms: once, in the legal line) are the organisation's own facts
  * (`@krizaka/org`), never typed here. « Support » is Krizaka's contact form (kind + product in the link), never an address.
  */
 export function ProductFooter({ locale }: Readonly<{ locale: Locale }>) {
-  return publicBuild ? <PublicFooter locale={locale} /> : <AppFooter locale={locale} />;
+  return publicBuild ? <ExportFooter locale={locale} /> : <AppFooter locale={locale} />;
 }
 
 /**
- * The public export's footer (krizaka-internal#4634): the same SiteFooter, drawn from its data (`content/public-footer.json`):
- * grouped columns of the pages the export holds, then one legal line (the publisher's legal identity), no version.
+ * The public export's footer (krizaka-internal#4634): the same SiteFooter as every page, drawn from its data
+ * (`content/public-footer.json`): grouped columns of the pages the export holds, then one legal line (the publisher's legal
+ * identity), no version. Not the `PublicFooter` of @krizaka/ui: its links are styled by a sheet only the home loads. What it is given
+ * travels in the page to the browser, so it gets the fields it draws and never `org`, which holds every repository (krizaka-internal#8083).
  */
-export function PublicFooter({ locale }: Readonly<{ locale: Locale }>) {
+export function ExportFooter({ locale }: Readonly<{ locale: Locale }>) {
   return (
     <FamilyFooter
       current={BRAND_ID}
       family={false}
-      org={org}
       config={publicFooter(locale)}
       aria-label={translator(locale)("chrome.footerLabel")}
     />
   );
 }
 
-/** The dev app's footer: every page it serves, its source and contact, the version and the environment. */
+/** The dev app's footer: every page it serves, its contact, the version and the environment. */
 function AppFooter({ locale }: Readonly<{ locale: Locale }>) {
   const t = translator(locale);
   // The family's status words are never drawn in product mode, but they travel in the page payload: « soon » is no offer (export guard).
@@ -75,13 +76,6 @@ function AppFooter({ locale }: Readonly<{ locale: Locale }>) {
         <SiteFooterLink asChild>
           <Link href={pagePath(locale, "docs")}>{t("chrome.docs")}</Link>
         </SiteFooterLink>
-        {isListed("pricing") ? (
-          <SiteFooterLink asChild>
-            <Link href={pagePath(locale, "pricing")}>{t("chrome.nav.pricing")}</Link>
-          </SiteFooterLink>
-        ) : null}
-        <SiteFooterLink href={REPO_URL}>{t("chrome.sourceCode")}</SiteFooterLink>
-        <SiteFooterLink href={LICENSE_URL}>{t("chrome.license")}</SiteFooterLink>
         <SiteFooterLink asChild>
           <Link href={pagePath(locale, "contact")}>{t("chrome.contact")}</Link>
         </SiteFooterLink>

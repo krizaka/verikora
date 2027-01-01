@@ -25,7 +25,7 @@ export default async function SignInPage({
   searchParams,
 }: Readonly<{
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ next?: string; verified?: string; verify?: string; reset?: string }>;
+  searchParams: Promise<{ next?: string; verified?: string; reset?: string }>;
 }>) {
   const locale = asLocale((await params).locale);
   const query = await searchParams;
@@ -62,7 +62,6 @@ export default async function SignInPage({
       }
     >
       {query.verified ? <Alert tone="success">{t.verifiedNotice}</Alert> : null}
-      {query.verify ? <Alert tone="danger">{t.invalidNotice}</Alert> : null}
       {query.reset ? <Alert tone="success">{t.resetNotice}</Alert> : null}
       <SignInForm next={next} />
       {forgot ? (

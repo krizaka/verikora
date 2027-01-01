@@ -271,6 +271,7 @@
       "id",
       "keep_consent_at",
       "kind",
+      "kind_named",
       "lease_id",
       "mime_type",
       "object_key",
@@ -406,6 +407,7 @@
     "public.screening_provider": ["adapter", "enabled", "id", "label", "note", "poll_max", "poll_minutes", "region"],
     "public.screenings": [
       "closed_at",
+      "consent_withdrawals",
       "consented_at",
       "contest_comment",
       "contested_at",
@@ -511,6 +513,7 @@
       "url"
     ],
     "public.webhook_received": ["event_id", "received_at", "source"],
+    "rate_limit.bucket": ["count", "key", "reset_at", "window_start"],
     "storage.default_provider": ["data_kind", "provider_id", "scope"],
     "storage.provider": [
       "coordinates",

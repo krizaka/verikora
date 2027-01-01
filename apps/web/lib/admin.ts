@@ -1,9 +1,14 @@
 import { PAGE } from "@krizaka/audit";
 
+import { holderOf } from "@/app/active-store";
+
+import { deleteDocumentsOf } from "./account/data";
 import { audit, trail } from "./audit";
-import { query } from "./db";
+import { query, transaction } from "./db";
+import type { ObjectHolder } from "./document-objects";
 import { isUuid } from "./documents";
 import { refuse } from "./http";
+import { PURGE_ROUNDS } from "./retention";
 
 /** What the administration console reads: counts, accounts, the audit trail, documents (metadata only), Sovkora runs. */
 
@@ -465,6 +470,7 @@ export async function deleteAccount(
   id: string,
   confirmEmail: string,
   headers?: Headers,
+  holder: ObjectHolder = holderOf,
 ): Promise<{ deleted: true; documents: number }> {
   const user = await userDetail(id);
   if (id === actor.id) throw refuse(409, "SELF_DELETE", "You cannot delete your own account");
@@ -476,9 +482,7 @@ export async function deleteAccount(
   }
   if (confirmEmail.trim().toLowerCase() !== user.email)
     throw refuse(409, "CONFIRM_MISMATCH", "The e-mail typed does not match the account");
-  // First the person goes out of the trail (the entries' actor column is cleared by the account's deletion, so it is read before it).
-  await query("UPDATE audit.entry SET actor_label = 'deleted account', ip = NULL WHERE actor_id = $1", [id]);
-  await query("DELETE FROM accounts WHERE id = $1", [id]);
+  await deleteWithFiles(id, holder);
   await audit({
     action: "admin.account_deleted",
     actorId: actor.id,
@@ -489,3 +493,27 @@ export async function deleteAccount(
   });
   return { deleted: true, documents: user.documents };
 }
+
+/** Deletes the documents with their files, then the account: again while a document arrives in between, whose file would be left behind. */
+async function deleteWithFiles(id: string, holder: ObjectHolder): Promise<void> {
+  for (let round = 0; round < PURGE_ROUNDS; round += 1) {
+    await deleteDocumentsOf(query, id, holder);
+    if (await deleteRow(id)) {
+      return;
+    }
+  }
+  throw refuse(409, "STORAGE_UNAVAILABLE", "A document is still being received");
+}
+
+/** The account's row, unless a document is there again: the lock holds back a new one. The person goes out of the trail first (the deletion clears its actor column). */
+const deleteRow = (id: string): Promise<boolean> =>
+  transaction(async (tx) => {
+    await tx("SELECT 1 FROM accounts WHERE id = $1 FOR UPDATE", [id]);
+    const left = await tx("SELECT 1 FROM documents WHERE owner_id = $1 LIMIT 1", [id]);
+    if (left.length > 0) {
+      return false;
+    }
+    await tx("UPDATE audit.entry SET actor_label = 'deleted account', ip = NULL WHERE actor_id = $1", [id]);
+    await tx("DELETE FROM accounts WHERE id = $1", [id]);
+    return true;
+  });
