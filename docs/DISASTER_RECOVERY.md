@@ -1,13 +1,16 @@
 # Disaster recovery — the database and the documents
 
-Issue krizaka/verikora#513 (split from #17, ADR-0012). Code: `deploy/backup/`. Infrastructure: `deploy/digitalocean/dev.app.yaml`
-(two scheduled jobs). Data stays in Canada (Loi 25).
+Issue krizaka/verikora#513 (split from #17, ADR-0012). Code: `deploy/backup/`. Data stays in Canada (Loi 25).
+
+**Which copies exist today (krizaka-internal#5235).** Dev has the provider's daily copies of its database cluster only: it is rebuilt
+from its seeds, so it runs no backup job of ours. Our own nightly job comes with production (krizaka-internal#3365), and everything
+below describes that job.
 
 ## What is protected, and where it is
 
 | What                                      | Where it lives                                                                           | Protected by                                                              |
 | :---------------------------------------- | :--------------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
-| Metadata, extracted text, accounts, audit | Managed PostgreSQL (DigitalOcean `tor`)                                                  | the provider's own backups **and** our nightly encrypted dump below       |
+| Metadata, extracted text, accounts, audit | Managed PostgreSQL (DigitalOcean `tor`)                                                  | the provider's own backups **and**, in production, our nightly dump below |
 | A document's bytes                        | The admin's default provider for « documents » (ADR-0012, encrypted with the object key) | the provider's durability; versioning off by design (a purge must delete) |
 | Keys                                      | The vault (`MEDIA_VAULT_KEY`, `MEDIA_DOCUMENTS_ENCRYPTION_KEY`, the age **private** key) | an offline copy, outside the cloud account                                |
 
@@ -26,7 +29,7 @@ A scheduled job **inside the DigitalOcean app** (no IP rule to open: krizaka-inf
 4. Uploads to the admin's default provider for **« backups »** (Administration → Storage → « Use for the nightly backups »): it
    must be verified and in a Canadian region (`NOT_CANADA`, never a guess in Canada's favour). The object is read back and its
    SHA-256 compared (`UPLOAD_MISMATCH`), then a manifest (`…manifest.json`: SHA-256, size, row counts, drill result) is written.
-   When `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID` and `BACKUP_S3_SECRET_ACCESS_KEY` are set on the web, the start declares that bucket as the default for « backups » when none exists (tested first; an admin's choice is never replaced), so a rebuilt dev database keeps its destination.
+   When `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID` and `BACKUP_S3_SECRET_ACCESS_KEY` are set on the web, the start declares that bucket as the default for « backups » when none exists (tested first; an admin's choice is never replaced), so a rebuilt database keeps its destination.
 5. Retention: copies older than 30 days are deleted, the newest 7 are **always** kept; names that are not ours are never touched.
 
 A second job, `backup-freshness` (08:45), fails when the newest backup is missing or older than 36 hours (`NO_BACKUP`, `STALE`).
@@ -86,7 +89,7 @@ Recovery objectives: **RPO 24 h** (nightly), **RTO 4 h** for the database plus t
    in Administration → Storage, test it, and make it the default for « the nightly backups ».
 2. Generate the age key pair offline; give the public key to the apply step (`__BACKUP_AGE_RECIPIENT__`) and `MEDIA_VAULT_KEY`
    (`__MEDIA_VAULT_KEY__`) to the jobs.
-3. Apply `deploy/digitalocean/dev.app.yaml` (`krizaka-deploy`); the `doadmin` database user must be allowed `CREATE DATABASE` for
+3. Apply the production spec with its two jobs, `backup` and `backup-freshness`; the `doadmin` database user must be allowed `CREATE DATABASE` for
    the drill (or set a dedicated drill user on the cluster).
 4. Run the job once by hand from the console, read `BACKUP_OK`, then do the hand drill once.
 
