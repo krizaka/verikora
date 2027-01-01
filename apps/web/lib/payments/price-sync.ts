@@ -3,7 +3,7 @@ import { AVAILABILITY } from "@krizaka/settings";
 
 import { PRODUCT_NAME } from "@/lib/brand";
 
-import { SOLD, SOLD_KINDS, type SoldKind } from "../pricing";
+import { SOLD, SOLD_KINDS, type SoldKind } from "../sold";
 
 /**
  * Keeps the processor's prices equal to the catalogue the administrator edits (verikora#548). The catalogue (`@krizaka/settings`) is the

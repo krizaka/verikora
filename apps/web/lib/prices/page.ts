@@ -1,6 +1,6 @@
 import { AVAILABILITY, type PublicPrice } from "@krizaka/settings";
 
-import { LIMIT } from "../pricing";
+import { LIMIT } from "../sold";
 import { money } from "./format";
 
 /**

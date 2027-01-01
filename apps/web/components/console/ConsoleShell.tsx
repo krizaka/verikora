@@ -22,7 +22,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { ButtonLink } from "@/components/ButtonLink";
-import { BRAND_ID, PRODUCT_NAME } from "@/lib/brand";
+import { BRAND_ID } from "@/lib/brand-id";
 import { activeNav, CONSOLE_ROUTES, withoutLocale } from "@/lib/console-nav";
 import { useSay } from "@/lib/i18n-client";
 import { WELCOME_ROUTE } from "@/lib/library-screen";
@@ -50,6 +50,7 @@ const SECTION_ICONS: Record<SectionId, typeof HomeIcon> = {
  */
 export function ConsoleShell({
   locale,
+  productName,
   email,
   name,
   avatarSeed,
@@ -59,6 +60,8 @@ export function ConsoleShell({
   children,
 }: Readonly<{
   locale: "en" | "fr";
+  /** Read on the server: this file never reaches the company's record (krizaka-internal#8162). */
+  productName: string;
   email: string;
   name?: string;
   avatarSeed?: string;
@@ -107,7 +110,7 @@ export function ConsoleShell({
         {say("shell.skip")}
       </a>
       <AppFrame
-        name={PRODUCT_NAME}
+        name={productName}
         mark={<VerikoraLogo size={28} animated={false} />}
         headerMark={<VerikoraLogo size={26} animated={false} />}
         homeHref={href(CONSOLE_ROUTES.library)}

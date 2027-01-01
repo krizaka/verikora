@@ -65,7 +65,7 @@ export function describeFrames(frames) {
 }
 
 /**
- * What the persona buys: one file at the catalogue price (apps/web/lib/pricing.ts, SOLD). The subscriptions are « soon » since
+ * What the persona buys: one file at the catalogue price (apps/web/lib/sold.ts, SOLD). The subscriptions are « soon » since
  * 2026-11-12: the checkout answers 409 NOT_ON_SALE for them (apps/web/lib/prices/plan.ts, onSale), so the journey never asks for one.
  */
 export const PLAN = { kind: "document", priceKey: "verikora.document" };
