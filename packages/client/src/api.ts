@@ -7,6 +7,7 @@ import {
   isExtracting,
   type StartAnalysis,
   storageDescriptor,
+  territory,
   waitForExtraction,
   type ExtractionWaitOptions,
   writeBatchManifest,
@@ -69,6 +70,8 @@ const me = z.object({
   account: z.object({ email: z.string(), name: z.string().nullable(), avatarSeed: z.string().nullable() }),
 });
 
+const territoryAnswer = z.object({ territory });
+
 const batchItem = z.object({
   id: z.string(),
   line: z.number(),
@@ -126,6 +129,8 @@ export function createVerikoraApi(port: ApiPort, session: SessionPort, wait: Ext
     },
     /** Who is signed in (`GET /api/me`, verikora#243): what the header's account menu shows. */
     fetchMe: () => get(me, "/api/me").then((r) => r.account),
+    /** The account's territory: the law its leases are checked under. */
+    fetchTerritory: () => get(territoryAnswer, "/api/me/territory").then((r) => r.territory),
     /** The limits the web applies, read from the server so the app's pre-flight is the web's. */
     async fetchLimits(): Promise<PreflightLimits> {
       return limitsFromConfig((await get(appConfig, "/api/me/app")).config);

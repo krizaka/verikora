@@ -22,7 +22,7 @@ curl https://www.verikora.com/api/v1/checks/<id> -H "Authorization: Bearer $VERI
 # poll until "state" is "done" (the "report" is there), "failed" or "refused"
 ```
 
-`check`: `compliance` (the text against the jurisdiction's rules, Québec by default) or `authenticity` (the file examined as a
+`check`: `compliance` (the text against the jurisdiction's rules: the row's, else the account's territory; refused with `LAW_NOT_NAMED` when neither names one that is offered) or `authenticity` (the file examined as a
 file); the French words `conformite` / `authenticite` work too. States: `pending` (waits: see `error`, e.g. `PAYWALL`),
 `running`, `reused` (an identical earlier check, free), `done`, `failed`, `refused` (`error` says why: `UNKNOWN_CHECK`,
 `NO_TEXT`, `NOT_A_PDF`…). A check is a batch of one row: same path, same refusals.

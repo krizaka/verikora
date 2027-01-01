@@ -263,8 +263,8 @@
   },
   {
     "id": "access-closed",
-    "promise": "While the product is closed, a visitor reads the public pages and nobody gets past them: every door says « Closed for now »",
-    "persona": "visitor",
+    "promise": "While the product is closed, Eric reads the public pages and gets no further, account or not: every door says « Closed for now »",
+    "persona": "eric",
     "platforms": ["web"],
     "steps": [
       "open the home: it says closed for now, with no form and no « Sign in »",

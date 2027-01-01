@@ -11,13 +11,20 @@ const APP = fileURLToPath(new URL("../../app", import.meta.url));
 const CLOSED = { fr: "Fermé pour l'instant", en: "Closed for now" };
 const DOORS = ["sign-in", "sign-up", "sign-up?invite=abc", "forgot-password", "reset-password?token=abc", "app"];
 
+/** One folder of `app/` as an address writes it: a language, a made-up identifier, or its own name. */
+const segmentOf = (part) => {
+  if (part === "[locale]") {
+    return "fr";
+  }
+  return part.startsWith("[") ? "x" : part;
+};
 /** The address of a file of `app/`: its route groups dropped, its parameters filled. */
 const addressOf = (file) =>
   `/${file
     .split("/")
     .slice(0, -1)
     .filter((part) => !part.startsWith("("))
-    .map((part) => (part === "[locale]" ? "fr" : part.startsWith("[") ? "x" : part))
+    .map(segmentOf)
     .join("/")}`;
 const addresses = readdirSync(APP, { recursive: true, encoding: "utf8" })
   .filter((file) => /(^|\/)(page\.tsx|route\.tsx?)$/.test(file))

@@ -513,6 +513,7 @@
       "url"
     ],
     "public.webhook_received": ["event_id", "received_at", "source"],
+    "rate_limit.bucket": ["count", "key", "reset_at", "window_start"],
     "storage.default_provider": ["data_kind", "provider_id", "scope"],
     "storage.provider": [
       "coordinates",

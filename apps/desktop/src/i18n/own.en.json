@@ -50,6 +50,7 @@
     "readFailed": "The file could not be read.",
     "startFailed": "The check could not start.",
     "paywall": "This check is not available with your account right now.",
+    "law": "Choose your territory in your Verikora profile, on the web: the lease will be read under its law.",
     "feature": "Batches are not open on your account.",
     "back": "Back to the library"
   },

@@ -5,12 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import {
-  PUBLIC_ORIGIN,
-  PUBLIC_OUT_DIR,
-  PUBLIC_ROOT_FILES,
-  PUBLIC_ROOT_ROUTE,
-} from "../lib/public-build/routes.mjs";
+import { PUBLIC_ORIGIN, PUBLIC_OUT_DIR, PUBLIC_ROOT_FILES, PUBLIC_ROOT_ROUTE } from "../lib/public-build/routes.mjs";
 import { PUBLIC_ROUTES } from "../lib/public-routes.mjs";
 
 /** HTML that is not a route: the static host's 404 page (Next writes it twice). */
