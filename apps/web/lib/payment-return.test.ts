@@ -4,7 +4,7 @@ import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
 import { paymentReturnOf } from "./payment-return";
-import { SOLD_KINDS } from "./pricing";
+import { SOLD_KINDS } from "./sold";
 
 describe("paymentReturnOf", () => {
   it("reads the kind bought", () => {

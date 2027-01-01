@@ -84,7 +84,8 @@ test("the journey asks only for what is on sale: a « soon » entry is listed bu
 });
 
 test("the plan the journey buys is on sale in the shipped catalogue, and its words are the code's", async () => {
-  const { PRICES, SOLD } = await import("../apps/web/lib/pricing");
+  const { PRICES } = await import("../apps/web/lib/pricing");
+  const { SOLD } = await import("../apps/web/lib/sold");
   const { onSale } = await import("../apps/web/lib/prices/plan");
   assert.equal(SOLD[PLAN.kind].key, PLAN.priceKey, "the kind is the one that sells this entry");
   const entry = PRICES.defaultOf(PLAN.priceKey);

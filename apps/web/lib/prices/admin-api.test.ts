@@ -3,7 +3,8 @@ import { addDays } from "date-fns";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetRateLimits } from "../limits";
-import { PRICE, PRICES } from "../pricing";
+import { PRICES } from "../pricing";
+import { PRICE } from "../sold";
 
 const state = vi.hoisted(() => ({
   role: "ADMIN" as "ADMIN" | "USER" | null,

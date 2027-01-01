@@ -15,7 +15,7 @@ import { PromoCode } from "@/components/console/PromoCode";
 import { errorKey } from "@/lib/client";
 import { formI18n } from "@/lib/form-i18n";
 import { useSay } from "@/lib/i18n-client";
-import { DEFAULT_SUBSCRIPTION, SOLD, type SoldKind } from "@/lib/pricing";
+import { DEFAULT_SUBSCRIPTION, SOLD, type SoldKind } from "@/lib/sold";
 
 type Say = (key: string, vars?: Record<string, string | number>) => string;
 

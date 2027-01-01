@@ -2,7 +2,7 @@ import { dbDiscountStore, type PaymentsPort, type PlanConfig, stripeAdapter } fr
 
 import { systemClock } from "../../app/system-clock";
 import { query } from "../db";
-import { SOLD, SOLD_KINDS } from "../pricing";
+import { SOLD, SOLD_KINDS } from "../sold";
 
 /** The settings the payments vendor needs — read from the environment by the edge (a route), passed in. */
 export interface PaymentsSettings {

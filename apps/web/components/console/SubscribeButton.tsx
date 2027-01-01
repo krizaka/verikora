@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { errorKey } from "@/lib/client";
 import { useSay } from "@/lib/i18n-client";
-import type { SoldKind } from "@/lib/pricing";
+import type { SoldKind } from "@/lib/sold";
 
 const redirect = z.object({ url: z.string().url() });
 
