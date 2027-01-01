@@ -3,9 +3,9 @@ import { z } from "zod";
 import { accountService, mailConfigured } from "@/app/accounts-edge";
 import { accountAct } from "@/lib/account/act";
 import { audit } from "@/lib/audit";
-import { appEnvironment } from "@/lib/env";
+import { env } from "@/lib/env";
 import { readJson, refuse } from "@/lib/http";
-import { assertMayMail } from "@/lib/mail/test-addresses";
+import { assertMayMail, isOneAddress } from "@/lib/mailer";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +15,9 @@ export const POST = (req: Request) =>
     if (!mailConfigured()) throw refuse(503, "MAIL_OFF", "E-mail is not available yet");
     const input = await readJson(
       req,
-      z.object({ newEmail: z.string().trim().max(320), password: z.string().min(1).max(256) }),
+      z.object({ newEmail: z.string().trim().max(320).refine(isOneAddress), password: z.string().min(1).max(256) }),
     );
-    await assertMayMail(appEnvironment(), input.newEmail);
+    await assertMayMail(env(), input.newEmail);
     await accountService().requestEmailChange(s.account.id, input, new Date());
     await audit({
       action: "profile.email_change_requested",

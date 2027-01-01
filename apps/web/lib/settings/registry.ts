@@ -1,6 +1,7 @@
 import { authSettings } from "@krizaka/auth/settings";
 import { couponSettings } from "@krizaka/coupons/settings";
 import { creditsSettings } from "@krizaka/credits/settings";
+import { mailSettings } from "@krizaka/mail/settings";
 import {
   ALL_SCOPES,
   bilingual,
@@ -17,7 +18,7 @@ import {
   WORKSPACE_SCOPES,
 } from "@krizaka/settings";
 import { storageSettings } from "@krizaka/storage/settings";
-import type { z } from "zod";
+import { z } from "zod";
 
 import { BRAND_ID, PRODUCT_NAME } from "../brand";
 import { LIMIT_SETTINGS } from "./limits";
@@ -70,8 +71,12 @@ export const SETTINGS = {
   "payments.enabled": flag(GROUP.general, true, WORKSPACE),
   "payments.display": choice(GROUP.general, [PAYMENT_DISPLAY.test, PAYMENT_DISPLAY.live], PAYMENT_DISPLAY.test),
   "audit.freeFirst": flag(GROUP.general, true, WORKSPACE),
-  // Who a deployment that is not production may mail (ADR-033, decision 8), separated by commas; production ignores it. Our two internal test addresses by default.
-  "mail.testAddresses": text(GROUP.general, "test@krizaka.com, bonjour@krizaka.com", { max: 500, empty: true }),
+  // Mail (@krizaka/mail): the reply address, who a deployment that is not production may mail (ADR-033, decision 8), how long the delivery log is kept. The provider, its keys and the environment belong to the deployment.
+  ...inGroup(GROUP.general, {
+    "mail.replyTo": { ...mailSettings["mail.replyTo"], schema: z.union([z.literal(""), z.email().max(200)]) },
+    "mail.allowlist": { ...mailSettings["mail.allowlist"], schema: z.string().trim().max(500), max: 500 },
+    "mail.retentionDays": mailSettings["mail.retentionDays"],
+  }),
   // The promo code the pricing page announces (a coupon the administrator created at /config/coupons; empty = no announcement). The offer itself (percent, months, plans, dates) is the coupon's.
   "pricing.announcedCode": text(GROUP.general, "", { max: 40, empty: true }),
   // The TAL's published rent-adjustment percentage of the year (verikora#554), as DATA the administrator edits: Section G's check compares a lease with it.

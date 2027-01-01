@@ -1,5 +1,6 @@
 import { signupInvitationsSchema } from "@krizaka/auth";
 import { checksumOf, emitMigration } from "@krizaka/db";
+import { mailSchema } from "@krizaka/mail";
 import { workspaceSchema } from "@krizaka/organize";
 import { rateLimitSchema } from "@krizaka/rate-limit";
 import { storageSchema } from "@krizaka/storage/provider-admin";
@@ -37,6 +38,15 @@ describe("the Krizaka modules", () => {
     const emitted = emitMigration(rateLimitSchema, 1, { tables: {} });
     expect(committed).toBe(emitted.trimEnd());
     expect(MODULES.some(({ schema }) => schema.module === rateLimitSchema.module)).toBe(true);
+  });
+
+  it.each([
+    [1, "0015_mail"],
+    [2, "0016_mail_not_allowlisted"],
+  ])("commit the mail tables exactly as @krizaka/mail emits them (v%i)", (version, name) => {
+    const committed = MIGRATIONS.find((m) => m.version === name)?.sql;
+    expect(committed).toBe(emitMigration(mailSchema, version, { tables: {} }).trimEnd());
+    expect(MODULES.some(({ schema }) => schema.module === mailSchema.module)).toBe(true);
   });
 
   it("commit the tables of the collection and folder kinds exactly as @krizaka/organize emits them, and the module's checksum (0010)", () => {

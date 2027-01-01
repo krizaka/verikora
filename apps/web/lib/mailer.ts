@@ -1,18 +1,35 @@
 import crypto from "node:crypto";
 
 import type { Mail as AccountsMail } from "@krizaka/auth";
-import { consoleLog, type IdempotencyStore, type MailEnv, sendEmail, type SuppressionList } from "@krizaka/email";
+import { renderEmail } from "@krizaka/email";
+import {
+  type Clock,
+  createMail,
+  DELIVERY_STATUS,
+  type FetchLike,
+  type Mail,
+  MAIL_DEFAULTS,
+  MailError,
+  type MailProvider,
+  type MailSettings,
+  type MailStore,
+  normalizeAddress,
+  providerFor,
+} from "@krizaka/mail";
+import { readMailSettings } from "@krizaka/mail/settings";
 
+import { systemClock } from "@/app/system-clock";
 import { BRAND_ID, PRODUCT_NAME } from "@/lib/brand";
+import { refuse } from "@/lib/http";
 import { currentProductName } from "@/lib/settings/display-name";
+import { appSettings } from "@/lib/settings/instance";
 
-import { pgIdempotency, pgSuppression } from "./mail/store";
-import { assertMayMail } from "./mail/test-addresses";
+import { mailStore } from "./mail/store";
 
 /**
- * Verikora's e-mail (verikora#48): every message is a template of `@krizaka/email` in Verikora's brand (never hand-written HTML), sent
- * through the `MAIL_*` provider, once per link, never to an address the provider reported, with a delivery log that holds a hash of
- * the recipient and never the address.
+ * Verikora's e-mail (verikora#48): every message is a template of `@krizaka/email` in Verikora's brand (never hand-written HTML), and
+ * `@krizaka/mail` delivers it: who may be mailed, once per link, never to an address the provider reported, with a delivery log that
+ * holds a hash of the recipient and never the address (ADR-033).
  */
 export interface MailConfig {
   /** Anything but `prod`, unset included, mails the test addresses only (ADR-033, decision 8). */
@@ -64,14 +81,49 @@ export function fromAuthMail(mail: AccountsMail): AccountMail {
   }
 }
 
-/** The `MAIL_*` settings as the package reads them; the sender defaults to `<name> <no-reply@<domain>>`. */
-export const mailEnvOf = (e: MailConfig, name = PRODUCT_NAME): MailEnv => ({
-  MAIL_PROVIDER: e.MAIL_PROVIDER,
-  MAIL_API_KEY: e.MAIL_API_KEY,
-  MAIL_DOMAIN: e.MAIL_DOMAIN,
-  MAIL_API_URL: e.MAIL_API_URL,
-  MAIL_FROM: e.MAIL_FROM ?? (e.MAIL_DOMAIN ? `${name} <no-reply@${e.MAIL_DOMAIN}>` : undefined),
-});
+/** The sender of this deployment: the one it sets, else `<name> <no-reply@<domain>>`. */
+export const senderOf = (e: MailConfig, name = PRODUCT_NAME): string =>
+  e.MAIL_FROM ?? (e.MAIL_DOMAIN ? `${name} <no-reply@${e.MAIL_DOMAIN}>` : MAIL_DEFAULTS.from);
+
+/** What an administrator sets: the reply address, the allowlist, the retention. */
+export type AdminMailSettings = Pick<MailSettings, "replyTo" | "allowlist" | "retentionDays">;
+
+const KEYS = ["mail.replyTo", "mail.allowlist", "mail.retentionDays"] as const;
+const adminSettings = (): Promise<AdminMailSettings> =>
+  readMailSettings((key) => {
+    const known = KEYS.find((k) => k === key);
+    return known && appSettings().get(known);
+  });
+
+/** The module's word for a deployment that mails everyone. */
+const MAILS_EVERYONE = "production";
+
+/** What `@krizaka/mail` reads as the environment. The deployment says it (`APP_ENVIRONMENT=prod`), never a setting: no click, and no other word, opens a test site to real addresses. */
+function environmentOf({ APP_ENVIRONMENT: name }: MailConfig): string {
+  if (name === "prod") return MAILS_EVERYONE;
+  return !name || name === MAILS_EVERYONE ? MAIL_DEFAULTS.environment : name;
+}
+
+/** 403 when this deployment may not mail the address; the address is never in the message. */
+const testOnly = () => refuse(403, "MAIL_TEST_ONLY", "This deployment mails its test addresses only");
+
+/**
+ * Refuses an address this deployment may not mail, for a route that writes before it mails: the refusal leaves nothing behind and is the
+ * same whether the address has an account or not. The delivery itself is refused by `@krizaka/mail`.
+ *
+ * @throws HttpError 403 MAIL_TEST_ONLY
+ */
+export async function assertMayMail(e: MailConfig, to: string, settings = adminSettings): Promise<void> {
+  if (e.APP_ENVIRONMENT === "prod") return;
+  const { allowlist } = await settings();
+  if (!allowlist.includes(normalizeAddress(to))) throw testOnly();
+}
+
+/**
+ * One bare address, as a route takes it from a person. « <known@x.co> » or « a, <known@x.co> » is refused: the provider reads the address
+ * in the brackets, while the suppression list and « this address is taken » compare the whole text.
+ */
+export const isOneAddress = (to: string): boolean => /^[^\s<>,;:()"]+$/.test(to.trim());
 
 /** One key per intention: the same link is mailed once (a double click, a retry), a new link is a new intention. */
 export const intentionOf = (mail: AccountMail): string =>
@@ -83,26 +135,25 @@ export const intentionOf = (mail: AccountMail): string =>
     .digest("hex")
     .slice(0, 32);
 
-type Options = Parameters<typeof sendEmail>[2];
-
 /** The pilot line of an invitation, in the invitee's language (the template takes a ready sentence, 120 characters at most). */
 const ALLOWANCE: Record<"en" | "fr", (credits: number) => string> = {
   en: (credits) => `${credits} files included while we are in pilot`,
   fr: (credits) => `${credits} fichiers inclus pendant le pilote`,
 };
 
-/** The template of a link, in Verikora's brand. */
-function send(mail: AccountMail, options: Options) {
+/** The template of a link, in Verikora's brand: the name of the delivery log, and the rendered mail. */
+function render(mail: AccountMail) {
   const brand = BRAND_ID;
+  const options = { locale: mail.locale };
   switch (mail.kind) {
     case "confirmEmail":
-      return sendEmail("confirmEmail", { brand, confirmUrl: mail.url, hours: mail.hours }, options);
+      return renderEmail("confirmEmail", { brand, confirmUrl: mail.url, hours: mail.hours }, options);
     case "passwordReset":
-      return sendEmail("passwordReset", { brand, resetUrl: mail.url, minutes: mail.minutes }, options);
+      return renderEmail("passwordReset", { brand, resetUrl: mail.url, minutes: mail.minutes }, options);
     case "emailChange":
-      return sendEmail("emailChange", { brand, confirmUrl: mail.url, hours: mail.hours }, options);
+      return renderEmail("emailChange", { brand, confirmUrl: mail.url, hours: mail.hours }, options);
     case "signupInvitation":
-      return sendEmail(
+      return renderEmail(
         "signupInvitation",
         {
           brand,
@@ -113,7 +164,7 @@ function send(mail: AccountMail, options: Options) {
         options,
       );
     case "reportLink":
-      return sendEmail(
+      return renderEmail(
         "shareLink",
         {
           brand,
@@ -127,38 +178,120 @@ function send(mail: AccountMail, options: Options) {
   }
 }
 
+/** The name of a template in the delivery log, a lower-case token: `passwordReset` is `password-reset`. */
+const TEMPLATE: Record<AccountMail["kind"], string> = {
+  confirmEmail: "confirm-email",
+  passwordReset: "password-reset",
+  emailChange: "email-change",
+  signupInvitation: "signup-invitation",
+  reportLink: "report-link",
+};
+
 export interface MailerDeps {
-  fetch?: typeof fetch;
-  log?: Parameters<typeof sendEmail>[2]["log"];
-  suppression?: SuppressionList;
-  idempotency?: IdempotencyStore;
-  /** The addresses a deployment that is not production may mail. */
-  testAddresses?: () => Promise<string>;
-  now?: () => Date;
+  fetch?: FetchLike;
+  store?: MailStore;
+  clock?: Clock;
+  /** What the administrator set, read at each mail. */
+  settings?: () => Promise<AdminMailSettings>;
+}
+
+/**
+ * Verikora never queues a mail: its links are secrets (the database keeps their hash only, ADR-007), and a queued mail would hold the link
+ * in clear. A mail is delivered at once, so its failure is known to the one who asked.
+ */
+const noQueue = {
+  append: () => Promise.reject(new Error("Verikora delivers its mails at once: a link is never written in a queue")),
+};
+
+/** What the log keeps of a refusal: « mailgun answered 500 », or the kind of error. Never the provider's own words: they can hold the address. */
+function failureInLog(error: unknown): string {
+  if (!(error instanceof Error)) return "unknown";
+  const answered = /^\w+ answered \d{3}/.exec(error.message)?.[0];
+  return answered ?? (error instanceof MailError ? error.code : error.name);
+}
+
+/** Another ask mails the same link at this moment: nothing to send, and not a failure for the one who asked. */
+class AlreadyMailed extends Error {
+  constructor() {
+    super("the link is already being mailed");
+    this.name = "AlreadyMailed";
+  }
+}
+
+/**
+ * The provider, made at the send: one without its key fails there, and that is logged as any other failure. The link is claimed just before
+ * it leaves, not after (two simultaneous asks send one mail), and given back when the send fails, so it can be asked again.
+ */
+const claimingFirst = (provider: () => MailProvider, name: string, store: MailStore, clock: Clock): MailProvider => ({
+  name,
+  send: async (mail) => {
+    if (!(await store.claimKey(mail.idempotencyKey, clock.now()))) throw new AlreadyMailed();
+    try {
+      return await provider().send(mail);
+    } catch (error) {
+      await store.releaseKey(mail.idempotencyKey);
+      throw new Error(failureInLog(error), { cause: error });
+    }
+  },
+});
+
+/** `@krizaka/mail` for this deployment: the provider, its keys and the environment come from the deployment, the rest from the administrator. */
+export function mailFor(e: MailConfig, deps: MailerDeps = {}): Mail {
+  const fetcher: FetchLike = deps.fetch ?? ((url, init) => fetch(url, init));
+  const clock = deps.clock ?? systemClock;
+  const store = deps.store ?? mailStore;
+  return createMail({
+    clock,
+    outbox: noQueue,
+    store,
+    settings: async () => ({
+      ...MAIL_DEFAULTS,
+      ...(await (deps.settings ?? adminSettings)()),
+      provider: "mailgun",
+      from: senderOf(e, await currentProductName()),
+      environment: environmentOf(e),
+    }),
+    // A provider without its key throws: a reset mail never vanishes in silence.
+    provider: (s) =>
+      claimingFirst(
+        () =>
+          providerFor(
+            s.provider,
+            { apiKey: e.MAIL_API_KEY, domain: e.MAIL_DOMAIN, apiUrl: e.MAIL_API_URL },
+            fetcher,
+            () => undefined,
+          ),
+        s.provider,
+        store,
+        clock,
+      ),
+  });
 }
 
 /**
  * The mailer of this deployment. A delivery that fails throws — sign-up must not pretend a mail left; an address on the suppression
  * list, or a link already mailed, is not an error: nothing is sent and the answer is the same (no disclosure).
- * Every mail of the app passes here, so here is where a deployment that is not production refuses a real person's address, and names itself a test.
  */
-export const mailerFor =
-  (e: MailConfig, deps: MailerDeps = {}): Mailer =>
-  async (mail) => {
-    await assertMayMail(e.APP_ENVIRONMENT, mail.to, deps.testAddresses);
-    const name = await currentProductName();
-    const options = {
-      to: mail.to,
+export const mailerFor = (e: MailConfig, deps: MailerDeps = {}): Mailer => {
+  const delivery = mailFor(e, deps);
+  return async (mail) => {
+    if (!isOneAddress(mail.to)) throw refuse(400, "BAD_REQUEST", "Not an e-mail address");
+    const { subject, text, html, category } = await render(mail);
+    const idempotencyKey = intentionOf(mail);
+    const payload = {
+      to: normalizeAddress(mail.to),
+      subject,
+      text,
+      html,
+      category,
+      template: TEMPLATE[mail.kind],
       locale: mail.locale,
-      env: mailEnvOf(e, e.APP_ENVIRONMENT === "prod" ? name : `${name} test`),
-      idempotencyKey: intentionOf(mail),
-      log: deps.log ?? consoleLog(),
-      suppression: deps.suppression ?? pgSuppression,
-      idempotency: deps.idempotency ?? pgIdempotency,
-      ...(deps.fetch ? { fetch: deps.fetch } : {}),
-      ...(deps.now ? { now: deps.now } : {}),
+      idempotencyKey,
     };
-    const result = await send(mail, options);
-    // sent, or not sent on purpose (suppressed, already mailed): the same answer
-    if ("error" in result) throw new Error("Mail provider failed: " + result.error);
+    const status = await delivery.deliver({ id: idempotencyKey, payload }).catch((error: unknown) => {
+      if (error instanceof AlreadyMailed) return DELIVERY_STATUS.duplicate;
+      throw new Error(`Mail provider failed (${failureInLog(error)})`);
+    });
+    if (status === DELIVERY_STATUS.notAllowlisted) throw testOnly();
   };
+};

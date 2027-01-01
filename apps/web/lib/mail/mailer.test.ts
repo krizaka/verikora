@@ -1,9 +1,18 @@
-import { memoryIdempotency, memoryLog, memorySuppression } from "@krizaka/email";
+import { hashAddress, memoryMailStore } from "@krizaka/mail";
 import { describe, expect, it } from "vitest";
 
-import { type AccountMail, fromAuthMail, intentionOf, type MailConfig, mailEnvOf, mailerFor } from "../mailer";
+import {
+  type AccountMail,
+  type AdminMailSettings,
+  fromAuthMail,
+  intentionOf,
+  type MailConfig,
+  mailerFor,
+  senderOf,
+} from "../mailer";
+import { SETTINGS } from "../settings/registry";
 
-/** Verikora's mail (verikora#48): templates of @krizaka/email in Verikora's brand, through the MAIL_* provider, once per link, never to a reported address. */
+/** Verikora's mail (verikora#48): templates of @krizaka/email in Verikora's brand, delivered by @krizaka/mail, once per link, never to a reported address. */
 const CONFIG: MailConfig = {
   APP_ENVIRONMENT: "prod",
   MAIL_PROVIDER: "mailgun",
@@ -36,32 +45,30 @@ const change: AccountMail = {
 function provider(status = 200) {
   const sent: { url: string; form: URLSearchParams }[] = [];
   const fetcher = (async (url: string, init: { body: unknown }) => {
-    sent.push({ url, form: new URLSearchParams(String(init.body)) });
-    return new Response(JSON.stringify({ id: "<id@mg>" }), { status });
+    const form = new URLSearchParams(String(init.body));
+    sent.push({ url, form });
+    // A refusal repeats the address, as a provider may.
+    const answer = status === 200 ? { id: "<id@mg>" } : { message: `cannot mail ${form.get("to")}` };
+    return new Response(JSON.stringify(answer), { status });
   }) as unknown as typeof fetch;
   return { sent, fetcher };
 }
-const world = (status = 200) => {
+const admin =
+  (allowlist: string[] = []) =>
+  async (): Promise<AdminMailSettings> => ({ replyTo: "", allowlist, retentionDays: 90 });
+const clock = { now: () => new Date("2027-01-01T12:00:00Z") };
+const world = (status = 200, config: MailConfig = CONFIG, allowlist: string[] = []) => {
   const { sent, fetcher } = provider(status);
-  const log = memoryLog();
-  const suppression = memorySuppression();
-  const idempotency = memoryIdempotency();
-  return {
-    sent,
-    log,
-    suppression,
-    idempotency,
-    mail: mailerFor(CONFIG, { fetch: fetcher, log, suppression, idempotency }),
-  };
+  const store = memoryMailStore();
+  return { sent, store, mail: mailerFor(config, { fetch: fetcher, store, clock, settings: admin(allowlist) }) };
 };
 
 describe("the sender", () => {
   it("defaults to Verikora at the sending domain, and keeps the one the deployment sets", () => {
-    expect(mailEnvOf(CONFIG).MAIL_FROM).toBe("Verikora <no-reply@mg.example.test>");
-    expect(mailEnvOf({ ...CONFIG, MAIL_FROM: "Verikora <bonjour@verikora.com>" }).MAIL_FROM).toBe(
+    expect(senderOf(CONFIG)).toBe("Verikora <no-reply@mg.example.test>");
+    expect(senderOf({ ...CONFIG, MAIL_FROM: "Verikora <bonjour@verikora.com>" })).toBe(
       "Verikora <bonjour@verikora.com>",
     );
-    expect(mailEnvOf({ MAIL_API_URL: "https://x.test" }).MAIL_FROM).toBeUndefined();
   });
 });
 
@@ -98,71 +105,116 @@ describe("sending the three links", () => {
   });
 
   it("never mails an address the provider reported, and says nothing of it (no disclosure)", async () => {
-    const { sent, suppression, mail } = world();
-    await suppression.add("eric@example.test", "bounce");
+    const { sent, store, mail } = world();
+    await store.suppress(hashAddress("eric@example.test"), "bounce", clock.now());
     await expect(mail(confirm)).resolves.toBeUndefined();
     expect(sent).toHaveLength(0);
   });
 
   it("throws when the provider fails — sign-up must not pretend a mail left — and lets the link be mailed again", async () => {
-    const { sent, idempotency, mail } = world(500);
+    const { sent, store, mail } = world(500);
     await expect(mail(confirm)).rejects.toThrow(/Mail provider failed/);
-    expect(await idempotency.claim(intentionOf(confirm))).toBe(true);
-    expect(sent).toHaveLength(1);
+    await expect(mail(confirm)).rejects.not.toThrow(/example/);
+    expect(await store.hasKey(intentionOf(confirm))).toBe(false);
+    expect(sent).toHaveLength(2);
+    const log = await store.recent(10);
+    expect(log[0]).toMatchObject({ status: "failed", to: hashAddress(confirm.to) });
+    expect(log[0]!.detail).toBe("mailgun answered 500");
+    expect(JSON.stringify(log)).not.toMatch(/example\.test/);
   });
 
-  it("keeps a delivery log that holds a hash of the recipient, never the address", async () => {
-    const { log, mail } = world();
-    await mail(confirm);
-    expect(log.entries).toHaveLength(1);
-    expect(JSON.stringify(log.entries)).not.toMatch(/example\.test/);
-    expect(log.entries[0]).toMatchObject({ status: "sent", locale: "fr" });
+  it("every account mail is delivered by the module, and logged with a hash", async () => {
+    const kinds = [
+      [confirm, "confirm-email"],
+      [reset, "password-reset"],
+      [change, "email-change"],
+      [{ ...change, kind: "signupInvitation", days: 7 }, "signup-invitation"],
+      [{ ...change, kind: "reportLink", senderName: "Eric", expiresOn: "2027-02-01" }, "report-link"],
+    ] as [AccountMail, string][];
+    for (const [one, template] of kinds) {
+      const { store, mail } = world();
+      await mail(one);
+      const log = await store.recent(10);
+      expect(log, template).toHaveLength(1);
+      expect(log[0]).toMatchObject({ status: "sent", template, locale: one.locale, to: hashAddress(one.to) });
+      expect(JSON.stringify(log)).not.toMatch(/example\.test|token=/);
+    }
   });
 
-  it("fails closed when the provider is not configured", async () => {
-    const mail = mailerFor(
-      { MAIL_API_URL: "https://x.test" },
-      {
-        fetch: provider().fetcher,
-        log: memoryLog(),
-        suppression: memorySuppression(),
-        idempotency: memoryIdempotency(),
-      },
-    );
-    await expect(mail(confirm)).rejects.toThrow();
-  });
-});
-
-describe("a deployment that is not production (ADR-033, decision 8)", () => {
-  const dev = (environment: string | undefined, testAddresses = "test@krizaka.com, Eric@Example.test") => {
-    const { sent, fetcher } = provider();
-    const log = memoryLog();
-    const ports = { log, suppression: memorySuppression(), idempotency: memoryIdempotency() };
-    const config = { ...CONFIG, APP_ENVIRONMENT: environment };
-    return { sent, mail: mailerFor(config, { fetch: fetcher, ...ports, testAddresses: async () => testAddresses }) };
-  };
-
-  it.each(["dev", undefined, "staging"])(
-    "%s: a person who is not a test address is refused, and nothing leaves",
-    async (environment) => {
-      const { sent, mail } = dev(environment);
-      await expect(mail(change)).rejects.toMatchObject({ status: 403, body: { code: "MAIL_TEST_ONLY" } });
-      await expect(mail(change)).rejects.not.toThrow(/example/);
+  it.each(["<eric@example.test>", "a, <eric@example.test>", "Eric <eric@example.test>", "a@b.test;eric@example.test"])(
+    "refuses %s: the suppression list and the provider would read two addresses",
+    async (to) => {
+      const { sent, store, mail } = world();
+      await store.suppress(hashAddress("eric@example.test"), "complaint", clock.now());
+      await expect(mail({ ...confirm, to })).rejects.toMatchObject({ status: 400 });
       expect(sent).toHaveLength(0);
     },
   );
 
-  it("mails a test address, whatever its case, under a name that says test", async () => {
-    const { sent, mail } = dev("dev");
-    await mail(confirm);
+  it("two simultaneous asks of one link send one mail", async () => {
+    const { sent, mail } = world();
+    await Promise.all([mail(confirm), mail(confirm)]);
     expect(sent).toHaveLength(1);
-    expect(sent[0]!.form.get("from")).toBe("Verikora test <no-reply@mg.example.test>");
+  });
+
+  it("keeps none of the provider's words, even when a long answer cuts the address", async () => {
+    const to = `${"abcdefghij".repeat(5)}@example.test`;
+    const store = memoryMailStore();
+    const fetcher = (async () => new Response("x".repeat(175) + to, { status: 400 })) as unknown as typeof fetch;
+    const mail = mailerFor(CONFIG, { fetch: fetcher, store, clock, settings: admin() });
+    await expect(mail({ ...confirm, to })).rejects.toThrow("Mail provider failed");
+    expect(JSON.stringify(await store.recent(1))).not.toContain("abcdefghij");
+  });
+
+  it("fails closed when the provider has no key", async () => {
+    const { sent, store, mail } = world(200, { APP_ENVIRONMENT: "prod", MAIL_API_URL: "https://x.test" });
+    await expect(mail(confirm)).rejects.toThrow(/Mail provider failed/);
+    expect(sent).toHaveLength(0);
+    expect((await store.recent(1))[0]).toMatchObject({ status: "failed" });
+    expect(await store.hasKey(intentionOf(confirm))).toBe(false);
+  });
+});
+
+describe("a deployment that is not production (ADR-033, decision 8)", () => {
+  const LIST = ["test@krizaka.com", "eric@example.test"];
+  const at = (environment: string | undefined, allowlist = LIST) =>
+    world(200, { ...CONFIG, APP_ENVIRONMENT: environment }, allowlist);
+
+  it("off production the subject says test and only the allowlist is mailed", async () => {
+    for (const environment of ["dev", undefined, "staging"]) {
+      const { sent, mail } = at(environment);
+      await expect(mail(change)).rejects.toMatchObject({ status: 403, body: { code: "MAIL_TEST_ONLY" } });
+      await expect(mail(change)).rejects.not.toThrow(/example/);
+      const two = { ...change, to: "new@example.test, x <eric@example.test>" };
+      await expect(mail(two)).rejects.toMatchObject({ status: 400 });
+      expect(sent).toHaveLength(0);
+      await mail(confirm);
+      expect(sent).toHaveLength(1);
+      expect(sent[0]!.form.get("subject")).toMatch(new RegExp(`^\\[test ${environment ?? "dev"}\\] Confirmez`));
+    }
+  });
+
+  it("« production » is not a word a deployment can slip in: only `prod` mails everyone", async () => {
+    const { sent, mail } = at("production");
+    await expect(mail(change)).rejects.toMatchObject({ status: 403 });
+    expect(sent).toHaveLength(0);
   });
 
   it("an empty list mails nobody", async () => {
-    const { sent, mail } = dev("dev", " , ");
+    const { sent, mail } = at("dev", []);
     await expect(mail(confirm)).rejects.toMatchObject({ body: { code: "MAIL_TEST_ONLY" } });
     expect(sent).toHaveLength(0);
+  });
+});
+
+describe("what an administrator sets", () => {
+  it("the reply address is empty or one address, and the list keeps its 500 characters", () => {
+    const { schema } = SETTINGS["mail.replyTo"];
+    for (const good of ["", "bonjour@verikora.com"]) expect(schema.safeParse(good).success, good).toBe(true);
+    for (const bad of ["not an address", "<a@b.test>", "a@b.test, c@d.test"])
+      expect(schema.safeParse(bad).success, bad).toBe(false);
+    expect(SETTINGS["mail.allowlist"].schema.safeParse("a".repeat(500)).success).toBe(true);
+    expect(SETTINGS["mail.allowlist"].schema.safeParse("a".repeat(501)).success).toBe(false);
   });
 });
 
