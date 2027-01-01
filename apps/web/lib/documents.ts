@@ -26,6 +26,7 @@ import {
 
 import { withApplicationDocuments } from "./applicant-lock";
 import { query } from "./db";
+import { REMOVAL, type Removal, removeFrom } from "./document-objects";
 import { ExtractionError } from "./extraction/isolated";
 import { isGenericName } from "./generic-name";
 import { codeOf, HttpError, refuse } from "./http";
@@ -36,7 +37,7 @@ import { createInspector } from "./preflight/inspector";
 import { type FileKind, OUTCOME, type PreflightRules, type RejectReason } from "./preflight/port";
 import { VERIKORA_RULES } from "./preflight/rules";
 import { ReadingRefused } from "./reading-refused";
-import { EXTERNAL, legacyObjectKey, objectKey, purgeDeadline, storageFor } from "./retention";
+import { EXTERNAL, HOLDS_BYTES, legacyObjectKey, objectKey, purgeDeadline, storageFor } from "./retention";
 import { localStore } from "./storage/local";
 import type { DocumentFileStore, DocumentStoreDescriptor } from "./storage/port";
 import { storedAs } from "./storage/where";
@@ -292,23 +293,25 @@ export async function getFile(
   return { filename: row.filename, mimeType: row.mime_type, content: await readBytes(row, { ownerId, id }, store) };
 }
 
-/** Deletes a document at once: its file on the store first, then the row (its reports go with it). */
-export async function deleteDocument(ownerId: string, id: string, store?: DocumentFileStore): Promise<void> {
+/** Deletes a document at once: its file on the store first, then the row (its reports go with it). Says what became of the file. */
+export async function deleteDocument(ownerId: string, id: string, store?: DocumentFileStore): Promise<Removal> {
   if (!isUuid(id)) throw refuse(404, "NOT_FOUND", "No such document");
   const [row] = await query<{ mime_type: string; storage: StorageKind; object_key: string | null }>(
     "SELECT mime_type, storage, object_key FROM documents WHERE owner_id = $1 AND id = $2",
     [ownerId, id],
   );
   if (!row) throw refuse(404, "NOT_FOUND", "No such document");
+  let removal: Removal = REMOVAL.gone;
   if (row.object_key) {
     if (!store) throw refuse(409, "STORAGE_UNAVAILABLE", "The storage that holds this document is not available");
-    await store.delete(row.object_key);
+    removal = await removeFrom(store, row.object_key);
   } else if (EXTERNAL.has(row.storage)) {
     if (!store || store.describe().kind !== row.storage)
       throw refuse(409, "STORAGE_UNAVAILABLE", "The storage that holds this document is not available");
-    await store.delete(legacyObjectKey(ownerId, id, row.mime_type));
+    removal = await removeFrom(store, legacyObjectKey(ownerId, id, row.mime_type));
   }
   await query("DELETE FROM documents WHERE owner_id = $1 AND id = $2", [ownerId, id]);
+  return removal;
 }
 
 /** What the document is and holds — read in-process from its text, for nothing; personal information as counts only. */
@@ -658,7 +661,10 @@ function failureCode(error: unknown): string {
   return refusal instanceof HttpError ? codeOf(refusal, "UNREADABLE_FILE") : "UNREADABLE_FILE";
 }
 
-/** Puts the richer file in place of the stored one while the document is still there: an applicant may have erased it during the reading (krizaka-internal#8153). */
+/**
+ * Puts the richer file in place of the stored one while the document still holds it: it may have been erased or purged during the reading.
+ * A deletion that runs during the write empties the row: the file just written is then deleted too (krizaka-internal#8153).
+ */
 async function replaceFile(args: {
   ownerId: string;
   id: string;
@@ -668,20 +674,23 @@ async function replaceFile(args: {
 }): Promise<void> {
   const { ownerId, id, mimeType, file, keptIn } = args;
   const find = () =>
-    query<{ screening_id: string | null }>("SELECT screening_id FROM documents WHERE owner_id = $1 AND id = $2", [
-      ownerId,
-      id,
-    ]);
+    query<{ screening_id: string | null }>(
+      "SELECT screening_id FROM documents WHERE owner_id = $1 AND id = $2 AND object_key = $3",
+      [ownerId, id, keptIn.key],
+    );
   const replace = async () => {
     const [still] = await find();
     if (!still) {
       return;
     }
     await keptIn.store.put(keptIn.key, file, { contentType: mimeType });
-    await query(
-      "UPDATE documents SET size_bytes = $3, source_sha256 = sha256, sha256 = $4 WHERE owner_id = $1 AND id = $2",
-      [ownerId, id, file.length, createHash("sha256").update(file).digest("hex")],
+    const [kept] = await query(
+      "UPDATE documents SET size_bytes = $3, source_sha256 = sha256, sha256 = $4 WHERE owner_id = $1 AND id = $2 AND object_key = $5 RETURNING id",
+      [ownerId, id, file.length, createHash("sha256").update(file).digest("hex"), keptIn.key],
     );
+    if (!kept) {
+      await keptIn.store.delete(keptIn.key);
+    }
   };
   const [document] = await find();
   await (document?.screening_id ? withApplicationDocuments(document.screening_id, replace) : replace());
@@ -729,8 +738,9 @@ export async function finishExtraction(args: {
       requested === "auto"
         ? kindFromNature(understanding.understand(read.text, { pages: read.pages }).nature?.id ?? null)
         : requested;
+    // A document purged during the reading keeps no text: only the reading ends.
     await query(
-      "UPDATE documents SET text = $3, pages = $4, kind = $5, title = $6, text_source = COALESCE($7, text_source), extraction = 'done', extraction_error = NULL, extraction_at = now() WHERE owner_id = $1 AND id = $2 AND extraction IN ('queued', 'running')",
+      `UPDATE documents SET text = CASE WHEN ${HOLDS_BYTES} THEN $3 ELSE text END, pages = $4, kind = $5, title = CASE WHEN ${HOLDS_BYTES} THEN $6 ELSE title END, text_source = COALESCE($7, text_source), extraction = 'done', extraction_error = NULL, extraction_at = now() WHERE owner_id = $1 AND id = $2 AND extraction IN ('queued', 'running')`,
       [ownerId, id, read.text, read.pages, kind, titleFor(filename, read.text), read.source],
     );
   } catch (error) {

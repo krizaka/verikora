@@ -3,10 +3,10 @@ import { STORAGE_MODE, type StorageMode } from "@verikora/core";
 import type { QueryResultRow } from "pg";
 
 import { refuse } from "../http";
+import { disconnectedStore } from "./disconnected";
 import { noneStore } from "./none";
 import {
   cloudBucketStore,
-  disconnectedStore,
   ownBucketStore,
   type OwnProviders,
   registerOwnS3,
@@ -121,7 +121,7 @@ export async function saveSettings(
     `INSERT INTO storage_settings (owner_id, mode, keep_default, s3_endpoint, s3_region, s3_bucket, s3_access_key_id, provider_id, tested_at, updated_at)
      VALUES ($1, 's3', $2, $3, $4, $5, $6, $7, $8, $8)
      ON CONFLICT (owner_id) DO UPDATE SET mode = 's3', keep_default = excluded.keep_default, s3_endpoint = excluded.s3_endpoint, s3_region = excluded.s3_region,
-       s3_bucket = excluded.s3_bucket, s3_access_key_id = excluded.s3_access_key_id, s3_secret_sealed = NULL, provider_id = excluded.provider_id, tested_at = excluded.tested_at, updated_at = excluded.updated_at`,
+       s3_bucket = excluded.s3_bucket, s3_access_key_id = excluded.s3_access_key_id, s3_secret_sealed = NULL, cloud_connector = NULL, provider_id = excluded.provider_id, tested_at = excluded.tested_at, updated_at = excluded.updated_at`,
     [owner, input.keepDefault, s3.endpoint, s3.region, s3.bucket, s3.accessKeyId, providerId, now],
   );
   return loadSettings(q, owner);
@@ -206,6 +206,45 @@ export async function storeForOwner(
     return { store: theirs, settings };
   }
   return { store: krizaka, settings };
+}
+
+/**
+ * Another place replaces the person's own storage only when no document is left on it: a document's file is asked, and deleted, where the
+ * settings point now, so the wrong place would answer « deleted » for a file that stays (krizaka-internal#8153).
+ */
+export async function assertOwnStorageEmpty(q: Query, owner: string): Promise<void> {
+  const [inUse] = await q(
+    "SELECT 1 FROM documents WHERE owner_id = $1 AND storage_owner = 'workspace' AND storage <> 'none' LIMIT 1",
+    [owner],
+  );
+  if (inUse) {
+    throw refuse(409, "STORAGE_IN_USE", "Documents are kept on this storage: export or delete them first");
+  }
+}
+
+interface OwnPlace {
+  mode: StorageMode;
+  connector?: string;
+  s3?: { endpoint: string; bucket: string } | null;
+}
+
+/** The person's own place for files, named; null when their files are not kept in a store of their own. */
+const ownPlace = ({ mode, connector, s3 }: OwnPlace): string | null => {
+  if (mode === STORAGE_MODE.s3) {
+    return `s3 ${s3?.endpoint.replace(/\/$/, "")} ${s3?.bucket}`;
+  }
+  return mode === STORAGE_MODE.cloud ? `cloud ${connector}` : null;
+};
+
+/** True when a save or a connection points the person's own storage to another place than the one their documents name, a disconnected cloud included. */
+export function movesOwnStorage(current: StorageChoice, next: OwnPlace): boolean {
+  const connector = current.cloud?.connector;
+  const target = ownPlace({ connector, ...next });
+  if (connector && current.mode !== STORAGE_MODE.cloud && current.mode !== STORAGE_MODE.s3) {
+    return target !== null && target !== ownPlace({ mode: STORAGE_MODE.cloud, connector });
+  }
+  const place = ownPlace({ mode: current.mode, connector, s3: current.s3 });
+  return place !== null && target !== place;
 }
 
 /** A connected cloud becomes where the person's kept documents go. */

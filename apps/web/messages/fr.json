@@ -4459,7 +4459,8 @@
       },
       "results": {
         "deleted": "effacé du stockage",
-        "cleared": "vidé de la base de données"
+        "cleared": "vidé de la base de données",
+        "left-in-owner-cloud": "resté dans le nuage du gestionnaire, qu’il a déconnecté : Verikora n’y a plus accès"
       },
       "rules": {
         "after-check": "Effacé après ses vérifications",

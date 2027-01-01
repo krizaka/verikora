@@ -4459,7 +4459,8 @@
       },
       "results": {
         "deleted": "deleted from the store",
-        "cleared": "emptied from the database"
+        "cleared": "emptied from the database",
+        "left-in-owner-cloud": "left in the manager's own cloud, which they disconnected: Verikora can no longer reach it"
       },
       "rules": {
         "after-check": "Deleted after its checks",

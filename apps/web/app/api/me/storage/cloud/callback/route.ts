@@ -1,3 +1,5 @@
+import { STORAGE_MODE } from "@verikora/core";
+
 import { cloudFlow } from "@/app/cloud-flow";
 import { providers } from "@/app/storage-providers";
 import { requireSession } from "@/lib/access";
@@ -9,7 +11,7 @@ import { assertFeature, assertUserConnectors } from "@/lib/settings/guards";
 import { CLOUD, completeConnection } from "@/lib/storage/cloud-connect";
 import { registerCloud } from "@/lib/storage/own-providers";
 import { actorOf } from "@/lib/storage/providers";
-import { saveCloud } from "@/lib/storage/settings";
+import { assertOwnStorageEmpty, loadSettings, movesOwnStorage, saveCloud } from "@/lib/storage/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +43,9 @@ export const GET = (req: Request) =>
       }
       const grant = await completeConnection(flow, session.account.id, { code, state });
       const connector = CLOUD[grant.cloud];
+      if (movesOwnStorage(await loadSettings(query, session.account.id), { mode: STORAGE_MODE.cloud, connector })) {
+        await assertOwnStorageEmpty(query, session.account.id);
+      }
       const providerId = await registerCloud(own, actorOf(session.account), session.account.id, {
         connector,
         clientId: grant.clientId,

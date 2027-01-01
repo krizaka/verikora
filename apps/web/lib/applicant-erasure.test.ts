@@ -13,6 +13,8 @@ import { requestApplicantFile, uploadApplicantDocument } from "./applicant-file"
 import { migrate, query } from "./db";
 import { storeDocument } from "./documents";
 import { cleanPdf } from "./preflight/fixtures";
+import { purgeDocument } from "./retention";
+import { disconnectedStore } from "./storage/disconnected";
 import { noneStore } from "./storage/none";
 import { DocumentStoreError } from "./storage/port";
 
@@ -237,5 +239,58 @@ describe.runIf(enabled)("an erasure and an upload that meet (krizaka-internal#81
     await eraseApplication(file.id, landlord.id, async () => heldBy, NOW);
     await finish!();
     expect([...file.keys]).toEqual([]);
+  });
+
+  /** A document that is not kept, whose reading has not ended: `finish` ends it with words and a richer file. */
+  const beingRead = async (held: Parameters<typeof unkept>[0], name: string, screeningId: string) => {
+    const own = await pdf(`${name}-${n}`);
+    const read = async () => ({ text: "words", source: null, file: own.bytes });
+    const stored = await storeDocument(landlord.id, own, own.bytes, "other", unkept(held), read as never, {
+      defer: true,
+    });
+    await attachToApplication(landlord.id, stored.summary.id, screeningId, stored.heldBy);
+    return { id: stored.summary.id, finish: stored.finish! };
+  };
+  const textOf = async (id: string) =>
+    (
+      await query<{ text: string; object_key: string | null }>("SELECT text, object_key FROM documents WHERE id = $1", [
+        id,
+      ])
+    )[0];
+
+  it("a reading that ends after a purge brings back neither the file nor its text", async () => {
+    const file = await unkeptFile();
+    const document = await beingRead(file.held, "purged", file.id);
+    expect(await purgeDocument(query, document.id, "after-check", async () => file.held)).toBe(true);
+    await document.finish();
+    expect([...file.keys]).toEqual([]);
+    expect(await textOf(document.id)).toEqual({ text: "", object_key: null });
+  });
+
+  it("a purge that runs while the reading writes its file leaves no file", async () => {
+    const file = await fileWithADocument();
+    const before = [...file.keys];
+    const document = await beingRead(file.store, "meeting", file.id);
+    const writing = file.stopAt("put");
+    const reading = document.finish();
+    await writing;
+    expect(await purgeDocument(query, document.id, "after-check", async () => file.store)).toBe(true);
+    file.release();
+    await reading;
+    expect([...file.keys]).toEqual(before);
+    expect(await textOf(document.id)).toEqual({ text: "", object_key: null });
+  });
+
+  it("a file left in the cloud its owner disconnected is never said deleted", async () => {
+    const file = await fileWithADocument();
+    const [document] = await query<{ id: string }>("SELECT id FROM documents WHERE screening_id = $1", [file.id]);
+    await eraseApplication(file.id, landlord.id, async () => disconnectedStore("dropbox"), NOW);
+    expect(await query("SELECT 1 FROM documents WHERE screening_id = $1", [file.id])).toEqual([]);
+    const [receipt] = await query<{ body: string }>("SELECT body FROM deletion_receipts WHERE document_id = $1", [
+      document!.id,
+    ]);
+    const { objects } = (JSON.parse(receipt!.body) as { payload: { objects: { kind: string; result: string }[] } })
+      .payload;
+    expect(objects.find((o) => o.kind === "file")).toMatchObject({ result: "left-in-owner-cloud" });
   });
 });

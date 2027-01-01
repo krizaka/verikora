@@ -3,9 +3,9 @@ import { type Actor, memoryProviderStore, type ProviderService } from "@krizaka/
 import type { QueryResultRow } from "pg";
 import { describe, expect, it } from "vitest";
 
+import { disconnectedStore } from "./disconnected";
 import {
   cloudBucketStore,
-  disconnectedStore,
   forgetGrant,
   migratedProviderId,
   migrateOwnS3,

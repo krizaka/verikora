@@ -27,7 +27,7 @@ import { audit } from "./audit";
 import { releaseAudit, reserveAudit } from "./billing";
 import { query } from "./db";
 import { DELETION_RULE, HELD_COLUMNS, type HeldRow, recordDeletionReceipt } from "./deletion-receipt";
-import { removeObject } from "./document-objects";
+import { REMOVAL, type Removal, removeObject } from "./document-objects";
 import { type AnalysisRow, inspectUpload, isUuid, type StoragePolicy, storeDocument } from "./documents";
 import { codeOf, HttpError, refuse } from "./http";
 import { EXTERNAL, HOLDS_BYTES, legacyObjectKey, purgeIfDone } from "./retention";
@@ -406,17 +406,18 @@ export async function purgeApplicationFiles(
     `SELECT ${HELD_COLUMNS}, mime_type, storage_owner FROM documents WHERE owner_id = $1 AND screening_id = $2 AND id <> ALL($3::uuid[]) AND (storage <> 'none' OR ${HOLDS_BYTES} OR text <> '')`,
     [ownerId, screeningId, keepIds],
   );
+  const removals = new Map<string, Removal>();
   for (const d of docs) {
     // A file in the store (ADR-0012) leaves it first; a store that does not answer keeps the file whole.
     if (d.object_key) {
-      if (
-        !(await removeObject(
-          { owner_id: ownerId, storage: d.storage, storage_owner: d.storage_owner, object_key: d.object_key },
-          documentHolder,
-        ))
-      ) {
+      const removal = await removeObject(
+        { owner_id: ownerId, storage: d.storage, storage_owner: d.storage_owner, object_key: d.object_key },
+        documentHolder,
+      );
+      if (!removal) {
         throw refuse(409, "STORAGE_UNAVAILABLE", "The storage that holds these documents is not available");
       }
+      removals.set(d.id, removal);
       continue;
     }
     if (!EXTERNAL.has(d.storage as StorageKind)) {
@@ -445,6 +446,7 @@ export async function purgeApplicationFiles(
       docs.find((d) => d.id === p.id)!,
       DELETION_RULE.afterDecision,
       now,
+      removals.get(p.id) ?? REMOVAL.gone,
     );
   }
   return purged.length;

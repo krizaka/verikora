@@ -10,7 +10,7 @@ import {
   type HeldRow,
   recordDeletionReceipt,
 } from "./deletion-receipt";
-import { noHolder, type ObjectHolder, removeObject } from "./document-objects";
+import { noHolder, type ObjectHolder, type Removal, removeObject } from "./document-objects";
 import type { DocumentStoreDescriptor } from "./storage/port";
 import { TENANT_ID } from "./tenant";
 
@@ -72,13 +72,14 @@ async function purgeWhere(
     values,
   );
   const ready: string[] = [];
-  const held = new Map<string, HeldRow>();
+  const held = new Map<string, { row: HeldRow; removal: Removal }>();
   for (const c of candidates) {
-    if (c.object_key && !(await removeObject(c, holder))) {
+    const removal = await removeObject(c, holder);
+    if (!removal) {
       continue;
     }
     ready.push(c.id);
-    held.set(c.id, c);
+    held.set(c.id, { row: c, removal });
   }
   if (ready.length === 0) {
     return [];
@@ -91,7 +92,8 @@ async function purgeWhere(
   for (const r of rows) {
     await record(String(r.id));
     // The receipt comes last: the store confirmed the object gone (above) and the row is emptied.
-    await recordDeletionReceipt(q, held.get(String(r.id))!, receipt.rule, receipt.now);
+    const { row, removal } = held.get(String(r.id))!;
+    await recordDeletionReceipt(q, row, receipt.rule, receipt.now, removal);
   }
   return rows.map((r) => String(r.id));
 }

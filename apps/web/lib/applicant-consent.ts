@@ -266,8 +266,8 @@ async function eraseUnderLock(
   ]);
   for (const d of docs) {
     // deleteDocument deletes from the store first and throws when it does not answer: no receipt for an object still there.
-    await deleteDocument(ownerId, d.id, await storeOf(d.id));
-    await recordDeletionReceipt(query, d, DELETION_RULE.applicantRequest, now);
+    const removal = await deleteDocument(ownerId, d.id, await storeOf(d.id));
+    await recordDeletionReceipt(query, d, DELETION_RULE.applicantRequest, now, removal);
   }
   // The file is marked first, then its consents are withdrawn, as one: a consent that arrives now is withdrawn too, or refused.
   await transaction(async (tx) => {
