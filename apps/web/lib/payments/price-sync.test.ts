@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import type { StripeCall } from "@krizaka/payments";
 import { describe, expect, it } from "vitest";
 
-import { PRICE, SOLD, SOLD_KINDS } from "../pricing";
+import { PRICE, SOLD, SOLD_KINDS } from "../sold";
 import { LiveRefused, PORTAL, PROCESSOR_PLANS, processorCatalogue, syncProcessorPrices } from "./price-sync";
 
 const ENTRIES = [
