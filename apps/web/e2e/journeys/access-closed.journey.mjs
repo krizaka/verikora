@@ -49,6 +49,23 @@ test("every route outside the public list is closed", async ({ request }) => {
   expect(await (await request.get("/api/healthz")).json()).toMatchObject({ access: "closed" });
 });
 
+test("every file a public page names in its head is served", async ({ page, request }) => {
+  const named = new Set();
+  for (const path of PUBLIC_ROUTES) {
+    await page.goto(path);
+    const links = await page
+      .locator('head link[rel~="icon"], head link[rel="apple-touch-icon"], head link[rel="manifest"]')
+      .all();
+    for (const link of links) {
+      named.add(new URL(await link.getAttribute("href"), page.url()).pathname);
+    }
+  }
+  expect(named.size).toBeGreaterThan(3);
+  for (const path of named) {
+    expect((await request.get(path)).status(), path).toBe(200);
+  }
+});
+
 test("the home and every door page say closed for now", async ({ page }) => {
   for (const [locale, words] of Object.entries(CLOSED)) {
     await page.goto(`/${locale}`);

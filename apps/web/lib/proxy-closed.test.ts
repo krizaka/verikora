@@ -1,9 +1,11 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+
 import { ACCESS_CLOSED } from "@krizaka/auth";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { config, proxy } from "../proxy";
-
 import { isPublicPath, PUBLIC_ROUTES } from "./public-routes.mjs";
 
 const HOST = "www.verikora.com";
@@ -50,6 +52,12 @@ describe("the proxy of a closed product (krizaka-internal#8043)", () => {
     expect(answer.headers.get("x-middleware-rewrite")).toBe(`https://${HOST}/${path.slice(1, 3)}/closed`);
   });
 
+  it("the pictures and the manifest the pages name are served: every one of `app/`", () => {
+    const named = readdirSync(join(__dirname, "../app")).filter((file) => /\.(?:png|svg|ico|webmanifest)$/.test(file));
+    expect(named.length).toBeGreaterThan(5);
+    expect(named.filter((file) => !isPublicPath(`/${file}`))).toEqual([]);
+  });
+
   it("the console's host serves nothing, its home included", () => {
     expect(ask("/fr", { host: "admin.verikora.com" }).status).toBe(403);
   });
@@ -61,6 +69,10 @@ describe("the proxy of a closed product (krizaka-internal#8043)", () => {
   it("open, a plain file and a localised address with a dot pass as before", () => {
     vi.stubEnv("APP_ACCESS", "open");
     expect(ask("/anything.json").status).toBe(200);
+    expect(
+      ask("/_next/image?url=%2Fog.png&w=64&q=75").headers.get("location"),
+      "no language is added to it",
+    ).toBeNull();
     expect(ask("/fr/screening/missing.pdf").headers.get("x-middleware-request-x-locale")).toBe("fr");
   });
 

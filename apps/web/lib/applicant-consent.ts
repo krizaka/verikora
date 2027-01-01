@@ -5,7 +5,7 @@ import { withApplicationDocuments } from "./applicant-lock";
 import { audit } from "./audit";
 import { query, transaction } from "./db";
 import { DELETION_RULE, HELD_COLUMNS, type HeldRow, recordDeletionReceipt } from "./deletion-receipt";
-import { deleteDocument, isUuid } from "./documents";
+import { deleteDocument, deleteListed, isUuid } from "./documents";
 import { refuse } from "./http";
 import type { DocumentFileStore } from "./storage/port";
 
@@ -232,7 +232,7 @@ export async function attachUnderLock(
   try {
     await requireConsent(screeningId, CONSENT_PURPOSE.DOCUMENT_CHECK);
   } catch (error) {
-    await deleteDocument(ownerId, documentId, store);
+    await deleteDocument(ownerId, documentId, async () => store);
     throw error;
   }
 }
@@ -265,8 +265,8 @@ async function eraseUnderLock(
     ownerId,
   ]);
   for (const d of docs) {
-    // deleteDocument deletes from the store first and throws when it does not answer: no receipt for an object still there.
-    const removal = await deleteDocument(ownerId, d.id, await storeOf(d.id));
+    // deleteListed deletes from the store first and throws when it does not answer: no receipt for an object still there.
+    const removal = await deleteListed(ownerId, d.id, storeOf);
     await recordDeletionReceipt(query, d, DELETION_RULE.applicantRequest, now, removal);
   }
   // The file is marked first, then its consents are withdrawn, as one: a consent that arrives now is withdrawn too, or refused.

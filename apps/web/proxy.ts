@@ -101,9 +101,9 @@ function closedResponse(request: NextRequest, locale: "en" | "fr"): NextResponse
   return NextResponse.rewrite(new URL(`/${locale}/closed`, request.url), { status, request: { headers: forwarded } });
 }
 
-/** A file's address without a language: nothing of it is routed by language or host. */
+/** An address without a language that nothing routes by language or host: a file, or what the framework serves (`/_next/image`). */
 const isPlainFile = (pathname: string): boolean =>
-  pathname.includes(".") &&
+  (pathname.includes(".") || pathname.startsWith("/_next/")) &&
   !LOCALISED.test(pathname) &&
   !MACHINE_FILES.has(pathname) &&
   !pathname.startsWith("/api/") &&

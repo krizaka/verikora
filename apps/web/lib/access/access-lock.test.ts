@@ -15,6 +15,9 @@ vi.mock("../db", () => {
 
 import { pageSession, requireAdmin, requireSession } from "../access";
 import { requireApiKey } from "../api-access";
+import { fileByToken } from "../applicant-file";
+import { openShare } from "../owner-report-shares";
+import { viewForTenant } from "../screening";
 import { ACCESS_CLOSED } from "./access";
 
 const API = join(__dirname, "../../app/api");
@@ -64,6 +67,14 @@ describe("closed: the second lock, each way in by itself (krizaka-internal#8043)
       status: 403,
       body: { code: ACCESS_CLOSED },
     });
+  });
+
+  it("a link sent before opens nothing: the pages that read its token refuse by themselves", async () => {
+    const closed = { status: 403, body: { code: ACCESS_CLOSED } };
+    await expect(fileByToken("t")).rejects.toMatchObject(closed);
+    await expect(viewForTenant("t", new Date())).rejects.toMatchObject(closed);
+    await expect(openShare("t", new Date())).rejects.toMatchObject(closed);
+    expect(touched.queries).toBe(0);
   });
 
   it("each way in refuses by itself when closed", async () => {

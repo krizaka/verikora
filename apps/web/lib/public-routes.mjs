@@ -21,8 +21,11 @@ const PUBLIC_FILES = [
   "/llms.txt",
   "/og.png",
   "/icon.svg",
+  "/icon1.png",
+  "/icon2.png",
+  "/icon3.png",
   "/apple-icon.png",
-  "/favicon.ico",
+  "/manifest.webmanifest",
   "/api/healthz",
 ];
 
