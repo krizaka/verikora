@@ -189,8 +189,8 @@ describe.runIf(enabled)("invitation-only sign-up", () => {
     expect(await codeOf(again)).toBe("INVITE_INVALID");
   });
 
-  /** Uses the invitation while another transaction holds the address: `hold` runs first, and is committed once the sign-up waits for it. */
-  const whileHeld = async (email: string, invite: string, hold: string) => {
+  /** Uses the invitation while another transaction holds the address: `hold` runs first, `then` once the sign-up waits for it, then the commit. */
+  const whileHeld = async (email: string, invite: string, hold: string, then?: string) => {
     const other = await pool().connect();
     try {
       await other.query("BEGIN");
@@ -205,6 +205,9 @@ describe.runIf(enabled)("invitation-only sign-up", () => {
         },
         { timeout: 10_000 },
       );
+      if (then) {
+        await other.query(then, [email]);
+      }
       await other.query("COMMIT");
       return await opening;
     } catch (error) {
@@ -222,15 +225,22 @@ describe.runIf(enabled)("invitation-only sign-up", () => {
     expect(res.status).toBe(201);
     expect(await query("SELECT locale FROM accounts WHERE email = $1", [email])).toEqual([{ locale: "fr" }]);
     expect((await signIn(json("/api/auth/sign-in", { email, password: PASSWORD }))).status).toBe(200);
-  });
+  }, 20_000);
 
   it("an unconfirmed account deleted at the same moment leaves the address free for the invitation", async () => {
     const email = address("deleted");
     const { token } = await invited(email);
     await query("INSERT INTO accounts (email, locale) VALUES ($1, 'en')", [email]);
-    expect((await whileHeld(email, token, "DELETE FROM accounts WHERE email = $1")).status).toBe(201);
+    // The order of the administration's deletion: the row is locked, then deleted.
+    const res = await whileHeld(
+      email,
+      token,
+      "SELECT id FROM accounts WHERE email = $1 FOR UPDATE",
+      "DELETE FROM accounts WHERE email = $1",
+    );
+    expect(res.status).toBe(201);
     expect((await signIn(json("/api/auth/sign-in", { email, password: PASSWORD }))).status).toBe(200);
-  });
+  }, 20_000);
 
   it("an address confirmed at the same moment keeps its account, and the link stays good", async () => {
     const email = address("confirmed");
@@ -240,7 +250,7 @@ describe.runIf(enabled)("invitation-only sign-up", () => {
     expect(res.status).toBe(409);
     expect(await codeOf(res)).toBe("ACCOUNT_EXISTS");
     expect((await peekInvitation(query, token, new Date()))?.email).toBe(email);
-  });
+  }, 20_000);
 
   it("two sign-ups racing on one link: exactly one account", async () => {
     const { token } = await invited(address("race"));
