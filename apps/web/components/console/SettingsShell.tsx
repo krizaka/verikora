@@ -7,7 +7,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { useAppConfig } from "@/lib/app-config-client";
-import { BRAND_ID } from "@/lib/brand";
+import { BRAND_ID } from "@/lib/brand-id";
 import { SETTINGS_SECTIONS, type SettingsSection } from "@/lib/console-nav";
 import { useSay } from "@/lib/i18n-client";
 

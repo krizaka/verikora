@@ -13,7 +13,10 @@ export function noneStore(): DocumentFileStore {
     async signedUrl() {
       return null;
     },
-    async delete() {},
+    // It holds nothing, so it proves no deletion (krizaka-internal#8153): the object is in another store.
+    async delete() {
+      throw new DocumentStoreError(409, "No store holds this document");
+    },
     describe: () => ({
       kind: "none",
       endpoint: null,

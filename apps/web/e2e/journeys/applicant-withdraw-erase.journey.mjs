@@ -9,6 +9,7 @@ import { expect, test } from "@playwright/test";
 import { activePurposes, heldOf, prepareApplicantLink } from "./applicant-link-fixture.mjs";
 import { BASE, SCREENS } from "./session.mjs";
 
+const FR = JSON.parse(readFileSync(new URL("../../messages/fr.json", import.meta.url), "utf8"));
 const JOURNEY = JSON.parse(readFileSync(new URL("./journeys.json", import.meta.url), "utf8")).find(
   (j) => j.id === "applicant-withdraw-erase",
 );
@@ -51,7 +52,7 @@ for (const screen of SCREENS) {
     await erase.click();
     await erase.click();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByRole("alert").or(page.getByRole("status")).first()).toBeVisible();
+    await expect(page.getByTestId("applicant-file"), "the page says it").toContainText(FR.applicant.erased);
     await expect(page.getByTestId("applicant-erase"), "nothing left to erase").toHaveCount(0);
 
     const held = await heldOf(id);

@@ -4,6 +4,7 @@ import type { QueryResultRow } from "pg";
 import { z } from "zod";
 
 import { audit } from "./audit";
+import { REMOVAL, type Removal } from "./document-objects";
 import { canonicalJson, sha256 } from "./report";
 import type { SigningKey } from "./report-key";
 import { signingKey } from "./report-signer";
@@ -26,8 +27,16 @@ export const DELETION_RULE = {
 } as const;
 export type DeletionRule = (typeof DELETION_RULE)[keyof typeof DELETION_RULE];
 
-/** `deleted`: the store confirmed the object is gone; `cleared`: the bytes were held in the database and emptied. */
-export type DeletionResult = "deleted" | "cleared";
+/**
+ * `deleted`: the store confirmed the object is gone; `cleared`: the bytes were held in the database and emptied; `left-in-owner-cloud`: the
+ * file stays in the cloud its owner disconnected, out of our reach: we forgot it and say so, never that it is deleted.
+ */
+export const DELETION_RESULT = {
+  deleted: "deleted",
+  cleared: "cleared",
+  leftInOwnerCloud: "left-in-owner-cloud",
+} as const;
+export type DeletionResult = (typeof DELETION_RESULT)[keyof typeof DELETION_RESULT];
 export interface DeletedObject {
   kind: "file" | "text";
   sha256: string;
@@ -56,7 +65,7 @@ export const deletionReceiptPayload = z
           kind: z.enum(["file", "text"]),
           sha256: hex,
           store: z.string(),
-          result: z.enum(["deleted", "cleared"]),
+          result: z.enum([DELETION_RESULT.deleted, DELETION_RESULT.cleared, DELETION_RESULT.leftInOwnerCloud]),
         })
         .strict(),
     ),
@@ -170,7 +179,7 @@ export const receiptView = (result: ReceiptVerification): DeletionReceiptView =>
 export type Query = <T extends QueryResultRow>(text: string, values?: unknown[]) => Promise<T[]>;
 
 /** What a row holds, read BEFORE it is emptied: the columns every deletion path selects (the file's hash, the text's hash, where it lives). */
-export const HELD_COLUMNS = `id, owner_id, screening_id, storage, object_key, sha256,
+export const HELD_COLUMNS = `id, owner_id, screening_id, storage, object_key, sha256, source_sha256,
   (object_key IS NOT NULL OR octet_length(content) > 0) AS has_file,
   (text <> '') AS has_text,
   encode(sha256(convert_to(text, 'UTF8')), 'hex') AS text_sha256`;
@@ -182,30 +191,35 @@ export interface HeldRow {
   storage: string;
   object_key: string | null;
   sha256: string;
+  /** Set when the reading replaced the file received by a richer one: with `sha256`, it says which file the row names. */
+  source_sha256: string | null;
   has_file: boolean;
   has_text: boolean;
   text_sha256: string;
 }
 
+const storedResult = (removal: Removal): DeletionResult =>
+  removal === REMOVAL.left ? DELETION_RESULT.leftInOwnerCloud : DELETION_RESULT.deleted;
+
 /** The objects a deletion removed, from the row as it was: the file (in the store, or in the database) and its text. */
-export const objectsOf = (row: HeldRow): DeletedObject[] => [
+export const objectsOf = (row: HeldRow, removal: Removal): DeletedObject[] => [
   ...(row.has_file
     ? [
         {
           kind: "file" as const,
           sha256: row.sha256,
           store: row.object_key ? row.storage : "database",
-          result: row.object_key ? ("deleted" as const) : ("cleared" as const),
+          result: row.object_key ? storedResult(removal) : DELETION_RESULT.cleared,
         },
       ]
     : []),
   ...(row.has_text
-    ? [{ kind: "text" as const, sha256: row.text_sha256, store: "database", result: "cleared" as const }]
+    ? [{ kind: "text" as const, sha256: row.text_sha256, store: "database", result: DELETION_RESULT.cleared }]
     : []),
 ];
 
 /**
- * Writes the receipt of a deletion that is DONE: call it only after the store confirmed the object is gone. One receipt per
+ * Writes the receipt of a deletion that is DONE: call it only after the store confirmed the object is gone (or is the cloud its owner disconnected: `removal`). One receipt per
  * document and rule. A receipt that cannot be written never undoes the deletion (the bytes are gone): the failure is audited, with no name.
  */
 export async function recordDeletionReceipt(
@@ -213,6 +227,7 @@ export async function recordDeletionReceipt(
   row: HeldRow,
   rule: DeletionRule,
   now: Date | undefined,
+  removal: Removal,
   key: () => SigningKey = signingKey,
 ): Promise<void> {
   try {
@@ -220,7 +235,14 @@ export async function recordDeletionReceipt(
     // The caller's clock when it has one, else the database's: the deletion is recorded at the moment it was done.
     const at = now ?? (await q<{ t: Date }>("SELECT now() AS t"))[0]!.t;
     const { body, sha256: fileSha256 } = issueDeletionReceipt(
-      { receiptId, documentId: row.id, applicationId: row.screening_id, rule, deletedAt: at, objects: objectsOf(row) },
+      {
+        receiptId,
+        documentId: row.id,
+        applicationId: row.screening_id,
+        rule,
+        deletedAt: at,
+        objects: objectsOf(row, removal),
+      },
       key(),
     );
     await q(

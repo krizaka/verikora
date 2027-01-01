@@ -1,7 +1,8 @@
 import { memoryPriceStore, priceCatalogue, publicCatalogue } from "@krizaka/settings";
 import { describe, expect, it } from "vitest";
 
-import { PRICE, PRICES } from "../pricing";
+import { PRICES } from "../pricing";
+import { PRICE } from "../sold";
 import { paywallFigures } from "./paywall";
 
 const NOW = new Date("2026-10-25T12:00:00Z");

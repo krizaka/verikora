@@ -5,7 +5,7 @@ import { ApplicantFile } from "@/components/applicant/ApplicantFile";
 import { DISPLAY_TIME_ZONE, INTL } from "@/components/console/format";
 import { SiteHeader } from "@/components/SiteChrome";
 import { ProductFooter } from "@/components/SiteFooter";
-import { activeConsents, NOTICE_VERSION } from "@/lib/applicant-consent";
+import { consentState, NOTICE_VERSION } from "@/lib/applicant-consent";
 import { applicantFileState, fileByToken } from "@/lib/applicant-file";
 import { loadApplicantPage } from "@/lib/applicant-page";
 import { asLocale, getDictionary } from "@/lib/i18n";
@@ -20,7 +20,7 @@ export default async function ApplicantFilePage({
   const { locale: raw, token } = await params;
   const locale = asLocale(raw);
   const now = new Date();
-  const loaded = await loadApplicantPage(token, now, { fileByToken, applicantFileState, activeConsents });
+  const loaded = await loadApplicantPage(token, now, { fileByToken, applicantFileState, consentState });
   if (!loaded) {
     notFound();
   }

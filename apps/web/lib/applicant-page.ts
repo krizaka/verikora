@@ -1,4 +1,5 @@
 import { CONSENT_PURPOSE, type ConsentPurpose, LINK, type LinkState } from "./applicant-file-rules";
+import type { ConsentState } from "./applicant-consent";
 import { HttpError } from "./http";
 import type { ApplicantSignal } from "./signal-answers";
 
@@ -64,7 +65,7 @@ export function applicantPageOf(state: ApplicantFileState, consents: readonly Co
 export interface ApplicantPageDeps {
   fileByToken: (token: string) => Promise<{ id: string }>;
   applicantFileState: (token: string, now: Date) => Promise<ApplicantFileState>;
-  activeConsents: (applicationId: string) => Promise<ConsentPurpose[]>;
+  consentState: (applicationId: string) => Promise<ConsentState>;
 }
 
 /** The page's data by link: null when no applicant file answers to the token (unknown, or a screening's — it has its own page). */
@@ -72,10 +73,10 @@ export async function loadApplicantPage(
   token: string,
   now: Date,
   deps: ApplicantPageDeps,
-): Promise<{ state: ApplicantFileState; consents: ConsentPurpose[] } | null> {
+): Promise<{ state: ApplicantFileState; consents: ConsentState } | null> {
   try {
     const row = await deps.fileByToken(token);
-    const [state, consents] = await Promise.all([deps.applicantFileState(token, now), deps.activeConsents(row.id)]);
+    const [state, consents] = await Promise.all([deps.applicantFileState(token, now), deps.consentState(row.id)]);
     return { state, consents };
   } catch (error) {
     if (error instanceof HttpError && error.status === 404) {
