@@ -166,5 +166,5 @@ export function POST(req: Request) {
       headers: req.headers,
     });
     return Response.json({ result }, { headers: { "Cache-Control": "no-store" } });
-  });
+  }, req);
 }

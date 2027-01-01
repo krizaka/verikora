@@ -14,5 +14,5 @@ export function GET(req: Request, { params }: { params: Promise<{ id: string; an
     const found = await getAnalysis(session.account.id, id, analysisId);
     const lang = asLocale(new URL(req.url).searchParams.get("lang") ?? undefined);
     return Response.json({ analysis: found, closingNote: closingNoteOf(found, lang) });
-  });
+  }, req);
 }

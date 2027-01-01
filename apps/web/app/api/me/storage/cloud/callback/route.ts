@@ -80,4 +80,4 @@ export const GET = (req: Request) =>
       const code = (error as { body?: { code?: unknown } }).body?.code;
       return back(typeof code === "string" ? code : "failed");
     }
-  });
+  }, req);

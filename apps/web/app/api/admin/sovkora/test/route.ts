@@ -31,4 +31,4 @@ export const POST = (req: Request) =>
       });
       return Response.json({ ok: false, ms: Math.round(performance.now() - started), code, studios: [] });
     }
-  });
+  }, req);

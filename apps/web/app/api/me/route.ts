@@ -36,4 +36,4 @@ export const GET = (req: Request) =>
     }
     await limit("accountRead", req, account?.id ?? null, "me");
     return meResponse({ signupOpen: await signupOpenNow(env()), account });
-  });
+  }, req);

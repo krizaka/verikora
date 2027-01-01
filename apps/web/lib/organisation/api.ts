@@ -24,5 +24,5 @@ export function act(
       audit({ action, actorId: session.account.id, actorLabel: session.account.email, detail, headers: req.headers });
     const body = await run({ owner: session.account.id, q: query, note });
     return Response.json(body ?? { ok: true }, { status, headers: { "Cache-Control": "private, no-store" } });
-  });
+  }, req);
 }

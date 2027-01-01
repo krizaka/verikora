@@ -31,5 +31,5 @@ export function POST(req: Request) {
       headers: req.headers,
     });
     return Response.json({ check }, { status: 201 });
-  });
+  }, req);
 }

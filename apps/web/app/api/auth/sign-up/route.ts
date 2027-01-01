@@ -60,5 +60,5 @@ export function POST(req: Request) {
     const e = env();
     await signUp({ query, mail: mailAfterAnswer(), baseUrl: e.APP_PUBLIC_URL }, input, new Date());
     return Response.json({ ok: true }, { status: 202 });
-  });
+  }, req);
 }

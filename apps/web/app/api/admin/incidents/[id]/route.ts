@@ -12,4 +12,4 @@ export const POST = (req: Request, ctx: { params: Promise<{ id: string }> }) =>
     const { id } = await ctx.params;
     const step = await readJson(req, incidentStepInput);
     return Response.json({ incident: await stepIncident(session.account, id, step, req.headers) });
-  });
+  }, req);

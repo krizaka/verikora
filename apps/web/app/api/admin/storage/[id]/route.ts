@@ -13,4 +13,4 @@ export const DELETE = (req: Request, ctx: { params: Promise<{ id: string }> }) =
     const { id } = await ctx.params;
     const { service } = managedProviders(providers);
     return Response.json({ provider: await guarded(() => service.disable(actorOf(session.account), id)) });
-  });
+  }, req);

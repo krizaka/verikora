@@ -43,5 +43,5 @@ export function GET(req: Request, { params }: { params: Promise<{ sha256: string
       },
       { headers: { "cache-control": "public, max-age=300" } },
     );
-  });
+  }, req);
 }

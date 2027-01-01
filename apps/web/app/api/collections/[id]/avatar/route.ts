@@ -37,7 +37,7 @@ export function GET(req: Request, { params }: Params) {
         "X-Content-Type-Options": "nosniff",
       },
     });
-  });
+  }, req);
 }
 
 /** Uploads the image (multipart, field `file`): checked, made square without metadata, kept under its own prefix. */

@@ -28,7 +28,7 @@ export const GET = (req: Request, { params }: Params) =>
       { configuration: await workspaceFor({ clock: systemClock }).config.get(kind) },
       { headers: { "Cache-Control": "private, no-store" } },
     );
-  });
+  }, req);
 
 /**
  * The administration changes the vocabulary (the decision set, its words and tones, the tag rules, the system views): checked by the
@@ -48,4 +48,4 @@ export const PUT = (req: Request, { params }: Params) =>
       ),
     );
     return Response.json({ configuration: saved }, { headers: { "Cache-Control": "private, no-store" } });
-  });
+  }, req);

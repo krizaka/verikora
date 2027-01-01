@@ -33,5 +33,5 @@ export function POST(req: Request) {
         headers: req.headers,
       });
     return Response.json({ requested: true }, { status: 202, headers: { "Cache-Control": "no-store" } });
-  });
+  }, req);
 }

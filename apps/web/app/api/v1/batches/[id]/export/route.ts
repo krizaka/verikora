@@ -22,5 +22,5 @@ export function GET(req: Request, { params }: { params: Promise<{ id: string }> 
       { action: "api.batch.exported", actorId: caller.account.id, actorLabel: `api-key:${caller.keyId}` },
       req.headers,
     );
-  });
+  }, req);
 }

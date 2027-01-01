@@ -16,7 +16,7 @@ export function GET(req: Request) {
       { blockers: rows, live: gateState(await liveFlag(), rows) },
       { headers: { "Cache-Control": "private, no-store" } },
     );
-  });
+  }, req);
 }
 
 /** Marks a blocker done WITH the date and the reference of its evidence, or reopens it. */
@@ -37,5 +37,5 @@ export function PUT(req: Request) {
     );
     await setBlocker({ id: session.account.id, email: session.account.email }, input, req.headers);
     return Response.json({ ok: true });
-  });
+  }, req);
 }

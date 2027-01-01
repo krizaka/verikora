@@ -33,5 +33,5 @@ export function POST(req: Request) {
         environment: appEnvironment(),
       }),
     );
-  });
+  }, req);
 }

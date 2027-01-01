@@ -31,4 +31,4 @@ export const POST = (req: Request) =>
       headers: req.headers,
     });
     return Response.json({ sync: result });
-  });
+  }, req);

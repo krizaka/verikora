@@ -24,7 +24,7 @@ export function accountSettingRoute<K extends string, V extends string>(config: 
       handle(async () => {
         const session = await requireSession(req);
         return Response.json({ [field]: read(session.account) }, { headers: NO_STORE });
-      }),
+      }, req),
     PUT: (req: Request) =>
       handle(async () => {
         const session = await requireSession(req);
@@ -40,6 +40,6 @@ export function accountSettingRoute<K extends string, V extends string>(config: 
           headers: req.headers,
         });
         return Response.json({ [field]: value }, { headers: NO_STORE });
-      }),
+      }, req),
   };
 }

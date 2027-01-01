@@ -28,7 +28,7 @@ export function GET(req: Request) {
       { screenings: await listForLandlord(session.account.id, new Date()), offered },
       { headers: { "Cache-Control": "private, no-store" } },
     );
-  });
+  }, req);
 }
 
 /** Asks a tenant's consent to check their application. Returns the link's token once; the landlord hands it to the applicant. */
@@ -53,5 +53,5 @@ export function POST(req: Request) {
       req.headers,
     );
     return Response.json(made, { status: 201, headers: { "Cache-Control": "no-store" } });
-  });
+  }, req);
 }

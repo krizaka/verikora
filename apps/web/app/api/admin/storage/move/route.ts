@@ -19,4 +19,4 @@ export const POST = (req: Request) =>
       { move: await guarded(() => startMove(deps, actorOf(session.account), input)) },
       { status: 201 },
     );
-  });
+  }, req);

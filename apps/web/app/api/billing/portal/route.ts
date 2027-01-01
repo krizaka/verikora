@@ -25,5 +25,5 @@ export function POST(req: Request) {
       session.account.locale,
     );
     return Response.json({ url });
-  });
+  }, req);
 }

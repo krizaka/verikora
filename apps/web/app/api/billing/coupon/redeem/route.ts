@@ -40,5 +40,5 @@ export function POST(req: Request) {
       expiresAt: redeemed.expiresAt.toISOString(),
       replayed: redeemed.replayed,
     });
-  });
+  }, req);
 }

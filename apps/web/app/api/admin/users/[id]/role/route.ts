@@ -14,5 +14,5 @@ export function POST(req: Request, { params }: { params: Promise<{ id: string }>
     const session = await requireAdmin(req);
     const { role } = await readJson(req, body);
     return Response.json({ user: await setUserRole(session.account, (await params).id, role, req.headers) });
-  });
+  }, req);
 }

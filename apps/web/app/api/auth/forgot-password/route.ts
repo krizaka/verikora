@@ -23,5 +23,5 @@ export function POST(req: Request) {
     const input = await readJson(req, body);
     await requestReset({ accounts: await resetAccountService(), audit }, input, req, new Date());
     return Response.json({ ok: true }, { status: 202, headers: { "Cache-Control": "no-store" } });
-  });
+  }, req);
 }

@@ -9,5 +9,5 @@ export function DELETE(req: Request, { params }: { params: Promise<{ id: string 
   return handle(async () => {
     const session = await requireAdmin(req);
     return Response.json(await revokeUserSessions(session.account, (await params).id, req.headers));
-  });
+  }, req);
 }

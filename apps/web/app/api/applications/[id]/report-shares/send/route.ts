@@ -34,5 +34,5 @@ export function POST(req: Request, { params }: { params: Promise<{ id: string }>
       req.headers,
     );
     return Response.json({ sentTo }, { status: 202, headers: { "Cache-Control": "private, no-store" } });
-  });
+  }, req);
 }

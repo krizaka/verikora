@@ -42,5 +42,5 @@ export function workspaceAct(
       status: options.status ?? 200,
       headers: { "Cache-Control": "private, no-store" },
     });
-  });
+  }, req);
 }

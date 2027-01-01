@@ -17,7 +17,7 @@ export function GET(req: Request, { params }: { params: Promise<{ id: string }> 
     return Response.json(await applicantFileOf(session.account.id, id, new Date()), {
       headers: { "Cache-Control": "private, no-store" },
     });
-  });
+  }, req);
 }
 
 /** The manager's actions: revoke the link, or close the file (the decision: every document is purged, the reports stay). */
@@ -50,5 +50,5 @@ export function POST(req: Request, { params }: { params: Promise<{ id: string }>
       input.retention,
     );
     return Response.json(closed, { headers: { "Cache-Control": "no-store" } });
-  });
+  }, req);
 }

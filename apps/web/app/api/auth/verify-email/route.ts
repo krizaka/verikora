@@ -54,5 +54,5 @@ export function POST(req: Request) {
       throw refuse(400, "VERIFY_INVALID", "This link is invalid or has expired");
     }
     return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
-  });
+  }, req);
 }

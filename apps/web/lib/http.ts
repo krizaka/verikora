@@ -34,33 +34,39 @@ export const requestIdOf = (req: Request): string => {
   return /^[\w.-]{8,64}$/.test(sent) ? sent : randomUUID();
 };
 
-/** The refusal of a request that has an id, in the log: the line a person quotes the id against. */
-function logRefusal(requestId: string | null, error: HttpError, code: string): void {
-  if (requestId) {
-    logWarn(`api: request ${requestId} refused ${error.status} ${code}: ${error.message}`);
-  }
+/** The refusal of a request, in the log: the line a person quotes the id against. */
+function logRefusal(requestId: string, error: HttpError, code: string): void {
+  logWarn(`api: request ${requestId} refused ${error.status} ${code}: ${error.message}`);
 }
 
-/** Runs a route handler: an HttpError becomes its JSON answer; anything else is a 500 that leaks nothing. With the request, every error carries its request id (body, header and log line). */
-export async function handle(run: () => Promise<Response>, req?: Request): Promise<Response> {
-  const requestId = req ? requestIdOf(req) : null;
-  const ids = requestId ? { requestId } : {};
-  const idHeader: Record<string, string> = requestId ? { "X-Request-Id": requestId } : {};
+/** The same answer with more headers; a redirect's own headers are read-only, so the answer is copied, its body untouched. */
+function withHeaders(answer: Response, extra: Readonly<Record<string, string>>): Response {
+  const headers = new Headers(answer.headers);
+  for (const [name, value] of Object.entries(extra)) {
+    headers.set(name, value);
+  }
+  return new Response(answer.body, { status: answer.status, statusText: answer.statusText, headers });
+}
+
+/** Runs a route handler: an HttpError becomes its JSON answer; anything else is a 500 that leaks nothing. The request is required: every answer carries its request id (header), a refusal in its body and its log line too. */
+export async function handle(run: () => Promise<Response>, req: Request): Promise<Response> {
+  const requestId = requestIdOf(req);
+  const idHeader = { "X-Request-Id": requestId };
   try {
-    return await run();
+    return withHeaders(await run(), idHeader);
   } catch (error) {
     if (error instanceof HttpError) {
       // The code also rides in a header: the DigitalOcean ingress replaces a 502's body with its own page and keeps the headers (krizaka-internal#3214).
       const code = codeOf(error, "");
       logRefusal(requestId, error, code);
       return Response.json(
-        { error: error.message, ...error.body, ...ids },
+        { error: error.message, ...error.body, requestId },
         { status: error.status, headers: { ...error.headers, ...idHeader, ...(code ? { "X-Error-Code": code } : {}) } },
       );
     }
-    logError(requestId ? `api: unexpected error (request ${requestId})` : "api: unexpected error", error);
+    logError(`api: unexpected error (request ${requestId})`, error);
     return Response.json(
-      { error: "Something went wrong", code: "INTERNAL", ...ids },
+      { error: "Something went wrong", code: "INTERNAL", requestId },
       { status: 500, headers: idHeader },
     );
   }

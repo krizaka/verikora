@@ -18,7 +18,7 @@ export const GET = (req: Request, { params }: Ctx) =>
     if (!coupon) throw refuse(404, "COUPON_NOT_FOUND", "No such coupon");
     const redemptions = await guarded(() => coupons.admin.redemptions(query, { ...filter, couponId: id }));
     return Response.json({ coupon, redemptions }, { headers: { "Cache-Control": "private, no-store" } });
-  });
+  }, req);
 
 /** Changes a coupon: its window, limits, plans, status and partner. Its terms are locked once anyone has used it (409 COUPON_TERMS_LOCKED). */
 export const PATCH = (req: Request, { params }: Ctx) =>
@@ -34,7 +34,7 @@ export const PATCH = (req: Request, { params }: Ctx) =>
       ),
     );
     return Response.json({ coupon });
-  });
+  }, req);
 
 /** Pauses, resumes or archives a coupon; revokes a credit redemption (what is left of its grant is written off, what was spent is never taken back). */
 export const POST = (req: Request, { params }: Ctx) =>
@@ -55,4 +55,4 @@ export const POST = (req: Request, { params }: Ctx) =>
         return Response.json({ coupon: await change(tx, actor, id) });
       }),
     );
-  });
+  }, req);

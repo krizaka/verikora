@@ -24,5 +24,5 @@ export function GET(req: Request) {
         ? await fetchPaymentHistory(stripeCall({ secretKey }).call, row.payment_customer_id)
         : [];
     return Response.json({ payments }, { headers: { "Cache-Control": "private, no-store" } });
-  });
+  }, req);
 }

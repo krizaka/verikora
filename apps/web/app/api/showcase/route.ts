@@ -17,5 +17,5 @@ export function GET(req: Request) {
         { status: 404, headers: { "Cache-Control": "public, max-age=60" } },
       );
     return Response.json({ showcase }, { headers: { "Cache-Control": "public, max-age=300" } });
-  });
+  }, req);
 }

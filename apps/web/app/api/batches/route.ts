@@ -14,7 +14,7 @@ export function GET(req: Request) {
   return handle(async () => {
     const session = await requireSession(req);
     return Response.json({ batches: await listBatches(session.account.id) });
-  });
+  }, req);
 }
 
 /** Creates a batch from `manifest` (the CSV) and `files` (multipart), stores its documents and starts the first rows. */
@@ -39,5 +39,5 @@ export function POST(req: Request) {
       headers: req.headers,
     });
     return Response.json({ batch }, { status: 201 });
-  });
+  }, req);
 }

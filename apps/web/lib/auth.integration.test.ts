@@ -125,7 +125,9 @@ describe.runIf(enabled)("sign-in, sessions and the administration's locks", () =
       post("/api/auth/sign-in", { email: `nobody-${stamp}@verikora.test`, password: PASSWORD }),
     );
     expect([wrong.status, unknown.status]).toEqual([401, 401]);
-    expect(await wrong.json()).toEqual(await unknown.json());
+    // The same words but for the id of each call, which names no account.
+    const sameWords = { ...(await wrong.json()), requestId: expect.any(String) };
+    expect(await unknown.json()).toEqual(sameWords);
     expect((await login("suspended", "not the password at all")).status).toBe(401);
     expect((await login("suspended")).status).toBe(403);
     expect(jar.set).toEqual([]);

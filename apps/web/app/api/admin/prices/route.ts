@@ -13,14 +13,14 @@ import { SOLD, SOLD_KINDS } from "@/lib/sold";
 
 export const dynamic = "force-dynamic";
 
-async function run(fn: () => Promise<Response>) {
+async function run(req: Request, fn: () => Promise<Response>) {
   return handle(async () => {
     try {
       return await fn();
     } catch (error) {
       throw settingsRefusal(error) ?? error;
     }
-  });
+  }, req);
 }
 
 /** What the processor charges for each sold entry, to show beside the catalogue's (null when payments are off or the price is missing). */
@@ -47,7 +47,7 @@ async function processorAmounts(): Promise<{ mode: "test" | "live" | null; amoun
 
 /** The price catalogue as the admin screen draws it: every entry in force, what is scheduled, its history, and what the processor charges. */
 export const GET = (req: Request) =>
-  run(async () => {
+  run(req, async () => {
     await requireAdmin(req);
     const catalogue = appPrices();
     const now = new Date();
@@ -72,7 +72,7 @@ const change = z.object({
 
 /** Schedules a change of one entry from a date: a new version (the catalogue writes its audit line), and a line in the administration's trail. */
 export const POST = (req: Request) =>
-  run(async () => {
+  run(req, async () => {
     const session = await requireAdmin(req);
     const { key, effectiveFrom, ...fields } = await readJson(req, change);
     const now = new Date();

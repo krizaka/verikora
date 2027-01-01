@@ -27,5 +27,5 @@ export function POST(req: Request) {
       throw error;
     }
     return Response.json({ received: true, outcome });
-  });
+  }, req);
 }

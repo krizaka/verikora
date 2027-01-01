@@ -18,7 +18,7 @@ export function GET(req: Request, { params }: Ctx) {
     return Response.json(await listSharing(session.account.id, id, analysisId, new Date()), {
       headers: { "Cache-Control": "private, no-store" },
     });
-  });
+  }, req);
 }
 
 const body = z.object({
@@ -58,5 +58,5 @@ export function POST(req: Request, { params }: Ctx) {
       { grantId: made.grantId, status: made.member ? "member" : "invited" },
       { status: 201, headers: { "Cache-Control": "no-store" } },
     );
-  });
+  }, req);
 }

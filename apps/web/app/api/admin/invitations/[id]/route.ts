@@ -41,4 +41,4 @@ export const POST = (req: Request, { params }: { params: Promise<{ id: string }>
       now,
     );
     return Response.json({ invitation }, { headers: { "Cache-Control": "private, no-store" } });
-  });
+  }, req);

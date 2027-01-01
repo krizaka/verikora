@@ -16,4 +16,4 @@ export const PUT = (req: Request, ctx: { params: Promise<{ id: string }> }) =>
     return Response.json({
       provider: await guarded(() => service.changeKey(actorOf(session.account), id, input.credentials)),
     });
-  });
+  }, req);

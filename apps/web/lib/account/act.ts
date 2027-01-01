@@ -24,5 +24,5 @@ export function accountAct(
       if (error instanceof AccountError) throw refuse(error.status, error.code, error.message);
       throw error;
     }
-  });
+  }, req);
 }

@@ -14,5 +14,5 @@ export function DELETE(req: Request, { params }: { params: Promise<{ id: string 
     const session = await requireAdmin(req);
     const { confirmEmail } = await readJson(req, body);
     return Response.json(await deleteAccount(session.account, (await params).id, confirmEmail, req.headers));
-  });
+  }, req);
 }

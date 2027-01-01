@@ -22,4 +22,4 @@ export const POST = (req: Request, ctx: { params: Promise<{ id: string }> }) =>
     return Response.json({
       provider: await guarded(() => service.setDefault(actorOf(session.account), id, ORG_SCOPE, input.dataKind)),
     });
-  });
+  }, req);

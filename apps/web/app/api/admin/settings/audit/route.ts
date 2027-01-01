@@ -13,4 +13,4 @@ export const GET = (req: Request) =>
       { history: await appSettings().history({ key, limit: 100 }) },
       { headers: { "Cache-Control": "private, no-store" } },
     );
-  });
+  }, req);

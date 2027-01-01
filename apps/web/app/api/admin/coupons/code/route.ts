@@ -13,4 +13,4 @@ export const GET = (req: Request) =>
       { code: await guarded(() => coupons.admin.generateCode(query)) },
       { headers: { "Cache-Control": "private, no-store" } },
     );
-  });
+  }, req);

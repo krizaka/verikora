@@ -19,7 +19,7 @@ export const GET = (req: Request) =>
       },
       { headers: { "Cache-Control": "private, no-store" } },
     );
-  });
+  }, req);
 
 /** Creates a coupon (audited in the same transaction). The package refuses a free discount, an unlimited credit and a credit without an expiry. */
 export const POST = (req: Request) =>
@@ -31,4 +31,4 @@ export const POST = (req: Request) =>
       transaction((tx) => coupons.admin.create(tx, { id: session.account.id, label: session.account.email }, input)),
     );
     return Response.json({ coupon }, { status: 201 });
-  });
+  }, req);

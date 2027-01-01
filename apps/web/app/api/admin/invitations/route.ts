@@ -16,7 +16,7 @@ export const GET = (req: Request) =>
     const now = new Date();
     const [invitations, pilots] = await Promise.all([pendingInvitations(query, now), pilotCoupons(query, now)]);
     return Response.json({ invitations, pilots }, { headers: { "Cache-Control": "private, no-store" } });
-  });
+  }, req);
 
 /** Invites a property manager by address, with an optional pilot coupon; the link is mailed, never answered (503 MAIL_OFF while mail is not configured). Audited, rate-limited per admin. */
 export const POST = (req: Request) =>
@@ -35,4 +35,4 @@ export const POST = (req: Request) =>
       new Date(),
     );
     return Response.json({ invitation }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
-  });
+  }, req);

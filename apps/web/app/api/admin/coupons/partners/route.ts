@@ -14,7 +14,7 @@ export const GET = (req: Request) =>
       { partners: await guarded(() => coupons.admin.partners.list(query, { includeArchived: true })) },
       { headers: { "Cache-Control": "private, no-store" } },
     );
-  });
+  }, req);
 
 export const POST = (req: Request) =>
   handle(async () => {
@@ -30,4 +30,4 @@ export const POST = (req: Request) =>
       ),
     );
     return Response.json({ partner }, { status: 201 });
-  });
+  }, req);
