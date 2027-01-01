@@ -60,6 +60,11 @@ const NOT_DECLARED: Record<string, string> = {
   MEDIA_DOCUMENTS_PREFIX: "has a default (verikora): the object-key prefix",
   MEDIA_DOCUMENTS_ENCRYPTION_KEY:
     "optional: bootstrap of an already-used provider only; the vault key seals what is stored now",
+  BACKUP_S3_ENDPOINT: "optional: the destination of the nightly backup job, which comes with production; dev has none",
+  BACKUP_S3_REGION: "optional: see BACKUP_S3_ENDPOINT",
+  BACKUP_S3_BUCKET: "optional: see BACKUP_S3_ENDPOINT",
+  BACKUP_S3_ACCESS_KEY_ID: "optional: see BACKUP_S3_ENDPOINT",
+  BACKUP_S3_SECRET_ACCESS_KEY: "optional: see BACKUP_S3_ENDPOINT",
   MEDIA_S3_ENDPOINT: "optional: bootstrap of an S3 provider only; dev uses bunny",
   MEDIA_S3_REGION: "optional: see MEDIA_S3_ENDPOINT",
   MEDIA_S3_BUCKET: "optional: see MEDIA_S3_ENDPOINT",
