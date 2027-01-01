@@ -189,6 +189,69 @@ describe.runIf(enabled)("invitation-only sign-up", () => {
     expect(await codeOf(again)).toBe("INVITE_INVALID");
   });
 
+  /** Uses the invitation while another transaction holds the address: `hold` runs first, `then` once the sign-up waits for it, then the commit. */
+  const whileHeld = async (email: string, invite: string, hold: string, then?: string) => {
+    const other = await pool().connect();
+    try {
+      await other.query("BEGIN");
+      await other.query(hold, [email]);
+      const opening = signUp({ email, invite });
+      await vi.waitFor(
+        async () => {
+          const waiting = await query(
+            "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE 'INSERT INTO accounts%'",
+          );
+          expect(waiting.length).toBeGreaterThan(0);
+        },
+        { timeout: 10_000 },
+      );
+      if (then) {
+        await other.query(then, [email]);
+      }
+      await other.query("COMMIT");
+      return await opening;
+    } catch (error) {
+      await other.query("ROLLBACK");
+      throw error;
+    } finally {
+      other.release();
+    }
+  };
+
+  it("an address signed up at the same moment still opens with the invitation", async () => {
+    const email = address("moment");
+    const { token } = await invited(email);
+    const res = await whileHeld(email, token, "INSERT INTO accounts (email, locale) VALUES ($1, 'en')");
+    expect(res.status).toBe(201);
+    expect(await query("SELECT locale FROM accounts WHERE email = $1", [email])).toEqual([{ locale: "fr" }]);
+    expect((await signIn(json("/api/auth/sign-in", { email, password: PASSWORD }))).status).toBe(200);
+  }, 20_000);
+
+  it("an unconfirmed account deleted at the same moment leaves the address free for the invitation", async () => {
+    const email = address("deleted");
+    const { token } = await invited(email);
+    await query("INSERT INTO accounts (email, locale) VALUES ($1, 'en')", [email]);
+    // The order of the administration's deletion: the row is locked, then deleted.
+    const res = await whileHeld(
+      email,
+      token,
+      "SELECT id FROM accounts WHERE email = $1 FOR UPDATE",
+      "DELETE FROM accounts WHERE email = $1",
+    );
+    expect(res.status).toBe(201);
+    expect((await signIn(json("/api/auth/sign-in", { email, password: PASSWORD }))).status).toBe(200);
+  }, 20_000);
+
+  it("an address confirmed at the same moment keeps its account, and the link stays good", async () => {
+    const email = address("confirmed");
+    const { token } = await invited(email);
+    await query("INSERT INTO accounts (email, locale) VALUES ($1, 'en')", [email]);
+    const res = await whileHeld(email, token, "UPDATE accounts SET email_verified_at = now() WHERE email = $1");
+    expect(res.status).toBe(409);
+    expect(await codeOf(res)).toBe("ACCOUNT_EXISTS");
+    expect((await peekInvitation(query, token, new Date()))?.email).toBe(email);
+  }, 20_000);
+
   it("two sign-ups racing on one link: exactly one account", async () => {
     const { token } = await invited(address("race"));
     const [a, b] = await Promise.all([
