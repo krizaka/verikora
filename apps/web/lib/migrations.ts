@@ -2083,4 +2083,9 @@ UPDATE public.screenings s SET consent_withdrawals = w.n
   FROM (SELECT screening_id, count(withdrawn_at)::int AS n FROM public.application_consents GROUP BY screening_id) w
  WHERE w.screening_id = s.id AND w.n > 0;`,
   },
+  {
+    // krizaka-internal#8164: whether a person named the document's type, or Verikora's reading wrote it. Nobody knows it for the rows already there: none is taken for named.
+    version: "0012_document_kind_named",
+    sql: "ALTER TABLE public.documents ADD COLUMN kind_named boolean NOT NULL DEFAULT false;",
+  },
 ];
