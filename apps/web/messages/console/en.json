@@ -540,6 +540,7 @@
       "authenticityTitle": "Signs of editing",
       "authenticityText": "The PDF file itself: producer, dates, successive saves.",
       "jurisdiction": "Jurisdiction",
+      "jurisdictionPick": "Choose the law to apply",
       "documentType": "What the document is",
       "documentTypes": {
         "lease": "A residential lease",
