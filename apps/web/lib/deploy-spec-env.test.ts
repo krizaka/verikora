@@ -55,13 +55,26 @@ describe("the DigitalOcean specs give the container every key its boot requires"
 
   it.each(serviceSpecs)("%s: productionProblems is empty for the web service's env", (name) => {
     const env = { ...webEnv(readSpec(name)), NODE_ENV: "production" };
-    expect(productionProblems(readEnv(env))).toEqual([]);
+    expect(productionProblems(env)).toEqual([]);
+  });
+
+  it("only the commit is read at build and no secret reaches the build", () => {
+    for (const name of specs) {
+      const entries = [...readSpec(name).matchAll(/- \{([^}]*)\}/gs)].map((m) => m[1]!);
+      const built = entries.filter((entry) => /scope:\s*\S*BUILD_TIME/.test(entry));
+      expect(
+        built.map((entry) => /key:\s*([A-Z0-9_]+)/.exec(entry)?.[1]).filter((key) => key !== "APP_COMMIT_SHA"),
+        name,
+      ).toEqual([]);
+      expect(
+        built.filter((entry) => /type:\s*SECRET/.test(entry)),
+        name,
+      ).toEqual([]);
+    }
   });
 
   it("refuses a spec that forgets the tenant (the test sees what #3878 was)", () => {
     const { MEDIA_DOCUMENTS_TENANT: _omitted, ...without } = webEnv(readSpec("dev.app.yaml"));
-    expect(productionProblems(readEnv({ ...without, NODE_ENV: "production" })).join()).toContain(
-      "MEDIA_DOCUMENTS_TENANT",
-    );
+    expect(productionProblems({ ...without, NODE_ENV: "production" }).join()).toContain("MEDIA_DOCUMENTS_TENANT");
   });
 });

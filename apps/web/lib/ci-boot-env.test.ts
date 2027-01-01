@@ -11,7 +11,7 @@ import { productionProblems, readEnv } from "./env";
 const root = new URL("../../../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
 
-const requiredKeys = productionProblems(readEnv({ NODE_ENV: "production" }))
+const requiredKeys = productionProblems({ NODE_ENV: "production" })
   .map((problem) => /^[A-Z][A-Z0-9_]+/.exec(problem)?.[0])
   .filter((key): key is string => Boolean(key));
 

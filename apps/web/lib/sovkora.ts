@@ -3,7 +3,7 @@ import { type RunPayload, sovkoraRun, type Studio } from "@verikora/core";
 import { z } from "zod";
 
 import { systemClock } from "../app/system-clock";
-import { readEnv } from "./env";
+import { engineKey, readEnv } from "./env";
 import { codeOf, HttpError, refuse } from "./http";
 import { logInfo } from "./log";
 import { engineDoor, standingConsent } from "./screening-checks/engine-door";
@@ -221,7 +221,7 @@ const holder = globalThis as unknown as { __verikoraSovkora?: AnalysisEngine };
 export function sovkora(): AnalysisEngine {
   if (holder.__verikoraSovkora) return holder.__verikoraSovkora;
   const env = readEnv();
-  holder.__verikoraSovkora = createAnalysisEngine({ baseUrl: env.AI_API_URL, apiKey: env.AI_API_KEY });
+  holder.__verikoraSovkora = createAnalysisEngine({ baseUrl: env.AI_API_URL, apiKey: engineKey(env) });
   return holder.__verikoraSovkora;
 }
 
@@ -234,7 +234,7 @@ export function useSovkoraClient(client: AnalysisEngine | null) {
 export function checksDoor(): ChecksDoor {
   const env = readEnv();
   return engineDoor(
-    createSharedClient({ baseUrl: env.AI_API_URL, apiKey: env.AI_API_KEY, clock: systemClock }),
+    createSharedClient({ baseUrl: env.AI_API_URL, apiKey: engineKey(env), clock: systemClock }),
     standingConsent,
   );
 }

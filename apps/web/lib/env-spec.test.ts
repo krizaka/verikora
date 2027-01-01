@@ -33,6 +33,8 @@ function declared(): Map<string, Declared> {
  */
 const NOT_DECLARED: Record<string, string> = {
   NODE_ENV: "set by the Dockerfile (production); never a spec value",
+  APP_ACCESS:
+    "optional until the gate reads it (krizaka-internal#8043): unset = the boot asks for everything, as today",
   APP_VISUAL_NOW: "visual runs only (a frozen clock); refused in production, must never sit in the live spec",
   APP_DOCUMENTS_BACKFILL: "has a default (on): the ADR-0012 backfill runs unless turned off",
   APP_DEMO_ACCOUNT_EMAIL: "optional: the local demo persona seed only",
