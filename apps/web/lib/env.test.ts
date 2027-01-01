@@ -117,6 +117,27 @@ describe("env", () => {
     expect(() => assertProductionEnv(CLOSED)).not.toThrow();
   });
 
+  it.each([
+    ["prod", "DATABASE_URL"],
+    ["prod", "DATABASE_DIRECT_URL"],
+    [undefined, "DATABASE_URL"],
+  ])("a closed deployment (%s) given %s needs every key of one that holds data", (stage, key) => {
+    const problems = productionProblems({ ...CLOSED, APP_ENVIRONMENT: stage, [key]: PROD.DATABASE_URL }, STATED);
+    expect(problems).toEqual(
+      expect.arrayContaining([
+        "AUTH_SESSION_SECRET must be at least 32 characters",
+        "APP_REPORT_SIGNING_KEY is not set",
+        "MEDIA_DOCUMENTS_TENANT is not set (the installation's tenant id, e.g. verikora-prod)",
+      ]),
+    );
+  });
+
+  it("a deployment that says who may come in says which stage it is", () => {
+    expect(productionProblems({ ...CLOSED, APP_ENVIRONMENT: undefined })).toEqual([
+      "APP_ENVIRONMENT is not set (dev or prod)",
+    ]);
+  });
+
   it("a closed prod that is given a key still answers for where its data goes", () => {
     expect(productionProblems({ ...CLOSED, MAIL_API_KEY: "key" }).join()).toContain('transfer "mail"');
   });
