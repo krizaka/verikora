@@ -40,7 +40,8 @@ describe.runIf(enabled)("the action limits in the database", () => {
     await attempt();
     await expect(attempt()).rejects.toMatchObject({ status: 429 });
     const keys = await query<{ key: string }>("SELECT key FROM rate_limit.bucket WHERE key LIKE $1", [`${counter}:%`]);
-    expect(keys.some(({ key }) => key.includes("example.test"))).toBe(false);
+    expect(keys, "one window for the address the request came from, one for its subject").toHaveLength(2);
+    expect(keys.filter(({ key }) => /example\.test|203\.0\.113/.test(key))).toEqual([]);
   });
 
   it("the sweep deletes the ended windows and keeps the open ones", async () => {

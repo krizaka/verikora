@@ -62,7 +62,8 @@ function refusal(error: unknown): unknown {
 
 async function enforce(limiter: Limiter, counter: string, req: { headers: Headers }, subject: string | null) {
   try {
-    await limiter.enforce(counter, { ip: clientAddress(req.headers), subject: subject && limitSubject(subject) });
+    const ip = clientAddress(req.headers);
+    await limiter.enforce(counter, { ip: ip && limitSubject(ip), subject: subject && limitSubject(subject) });
   } catch (error) {
     throw refusal(error);
   }
