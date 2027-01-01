@@ -145,12 +145,14 @@ describe("the law the new-check form starts on (krizaka-internal#8168)", () => {
     expect(law().value).toBe("QC");
   });
 
-  it.each([
-    ["FR", "FR"],
-    ["ZZ", ""],
-  ])("a failed check of another kind names no law for a lease (%s)", async (territory, expected) => {
-    await open(territory, { analyses: [failedUnder("QC", "qc-visit-notice")] });
-    expect(law().value).toBe(expected);
+  it("a failed check of another kind names no law for a lease", async () => {
+    await open("FR", { analyses: [failedUnder("QC", "qc-visit-notice")] });
+    expect(law().value).toBe("FR");
+  });
+
+  it("a failed check of another kind leaves an unknown territory to be asked", async () => {
+    await open("ZZ", { analyses: [failedUnder("QC", "qc-visit-notice")] });
+    expect(law().value).toBe("");
   });
 
   it("an unknown territory asks for a choice", async () => {
