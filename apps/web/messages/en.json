@@ -1017,6 +1017,7 @@
       "SIGNAL_NOT_FOUND": "This trace is no longer in the file.",
       "LINK_USED": "This link was already used.",
       "LIVE_PRICES_ARE_THE_OWNERS": "Live prices are changed by the owner only.",
+      "CONSENT_OUTDATED": "A consent was withdrawn since you opened this page. This is what is recorded: you can choose again.",
       "NOTICE_CHANGED": "The notice changed since you read it. Read it again.",
       "NOT_A_DRAFT": "Only a draft can be changed.",
       "NOT_A_LEASE": "This document does not look like a lease.",
@@ -4209,6 +4210,7 @@
     "error": {
       "CONSENT_REQUIRED": "No document is checked without your consent for this purpose.",
       "NOTICE_CHANGED": "The notice changed since you read it. Read it again, then consent.",
+      "CONSENT_OUTDATED": "A consent was withdrawn since you opened this page. This is what is recorded: you can choose again.",
       "APPLICATION_ERASED": "This application was erased."
     }
   },
@@ -4461,7 +4463,8 @@
       },
       "results": {
         "deleted": "deleted from the store",
-        "cleared": "emptied from the database"
+        "cleared": "emptied from the database",
+        "left-in-owner-cloud": "left in the manager's own cloud, which they disconnected: Verikora can no longer reach it"
       },
       "rules": {
         "after-check": "Deleted after its checks",
