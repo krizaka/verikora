@@ -76,15 +76,15 @@ export function jurisdictionsFor(offered: readonly Jurisdiction[], territory: st
 }
 
 /**
- * The law the lease form starts on: the one of the check that failed, else the account's own; null when neither is offered, and the
- * person chooses. A check is paid work, never prepared under a guessed law (krizaka-internal#8168).
+ * The law the lease form starts on: the one of the last check of this lease, else the account's own; null when it is not offered (any
+ * more), and the person chooses. A check is paid work, never prepared under a guessed law (krizaka-internal#8168).
  */
 export function startingLaw(
   offered: readonly Jurisdiction[],
   territory: string | null,
-  failedUnder: string | null = null,
+  checkedUnder: string | null = null,
 ): Jurisdiction | null {
-  return offered.find((j) => j === failedUnder) ?? offered.find((j) => j === territory) ?? null;
+  return offered.find((j) => j === (checkedUnder ?? territory)) ?? null;
 }
 
 /**

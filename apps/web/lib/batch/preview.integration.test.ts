@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { seedAudits } from "../audit-credits.testkit";
 import { migrate, query } from "../db";
 import { storeDocument } from "../documents";
+import { seedDatabase } from "../flows";
 import { cleanPdf, javascriptPdf } from "../preflight/fixtures";
 import { LAW_TIME_ZONE } from "../rulesets";
 import { settingsFor } from "../settings/guards";
@@ -15,8 +16,14 @@ const enabled = process.env.DATABASE_IT === "1" && !!process.env.DATABASE_URL;
 describe.runIf(enabled)("the preview of a batch (verikora#232)", () => {
   let owner = "";
   const pdf = (name: string, bytes: Uint8Array) => ({ name, type: "application/pdf", bytes });
+  const context = async () => ({
+    settings: await settingsFor(owner),
+    now: new Date(),
+    environment: "dev" as const,
+  });
   beforeAll(async () => {
     await migrate();
+    await seedDatabase();
     const [row] = await query<{ id: string }>("INSERT INTO accounts (email) VALUES ($1) RETURNING id", [
       `batch-${Date.now()}-${Math.random().toString(16).slice(2, 8)}@verikora.test`,
     ]);
@@ -36,15 +43,14 @@ describe.runIf(enabled)("the preview of a batch (verikora#232)", () => {
       "piege.pdf,compliance,LOC-4",
     ].join("\n");
     const preview = await previewBatch(
-      owner,
+      { id: owner, perspective: null },
       manifest,
       [
         pdf("bail.pdf", await cleanPdf()),
         pdf("piege.pdf", await javascriptPdf()),
         pdf("extra.pdf", await cleanPdf("autre")),
       ],
-      await settingsFor(owner),
-      new Date(),
+      await context(),
     );
     expect(preview.rows.map((r) => [r.line, r.state, r.errors])).toEqual([
       [2, "check", []],
@@ -76,11 +82,10 @@ describe.runIf(enabled)("the preview of a batch (verikora#232)", () => {
     );
     await seedAudits(owner, { credits: 5 });
     const preview = await previewBatch(
-      owner,
+      { id: owner, perspective: null },
       "file,check\ndeja.pdf,compliance\nneuf.pdf,compliance",
       [pdf("deja.pdf", bytes), pdf("neuf.pdf", await cleanPdf("BAIL NEUF"))],
-      await settingsFor(owner),
-      new Date(),
+      await context(),
     );
     expect(preview.rows.map((r) => r.state)).toEqual(["reuse", "check"]);
     expect(preview.cost).toMatchObject({ audits: 1, covered: true, credits: 5 });
@@ -100,18 +105,17 @@ describe.runIf(enabled)("the preview of a batch (verikora#232)", () => {
       [summary.id, JSON.stringify({ jurisdiction: "QC", asOf: "2026-03-01" })],
     );
     const preview = await previewBatch(
-      owner,
+      { id: owner, perspective: null },
       "file,check\nautre.pdf,compliance",
       [pdf("autre.pdf", bytes)],
-      await settingsFor(owner),
-      new Date(),
+      await context(),
     );
     expect(preview.rows.map((r) => r.state)).toEqual(["check"]);
   });
 
   it("a batch over the workspace's row limit is refused with the limit", async () => {
     const rows = ["file,check", ...Array.from({ length: 201 }, (_, i) => `f${i}.pdf,compliance`)].join("\n");
-    await expect(previewBatch(owner, rows, [], await settingsFor(owner), new Date())).rejects.toMatchObject({
+    await expect(previewBatch({ id: owner, perspective: null }, rows, [], await context())).rejects.toMatchObject({
       status: 413,
       body: { code: "BATCH_TOO_LARGE", limit: 200 },
     });

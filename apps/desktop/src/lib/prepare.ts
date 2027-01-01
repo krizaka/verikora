@@ -5,7 +5,7 @@ import { bytesOf, isNativeError, verikoraNative } from "./desktop";
 /** Why a file did not become a check: a refusal of the pre-flight, or the server's. */
 export class Refused extends Error {
   constructor(
-    readonly reason: PreflightReason | "paywall" | "unreadable" | "failed" | "feature",
+    readonly reason: PreflightReason | "paywall" | "unreadable" | "failed" | "feature" | "law",
     /** The server's limit, for « too large »: what the person reads. */
     readonly megabytes?: number,
   ) {

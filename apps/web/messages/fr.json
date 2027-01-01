@@ -947,6 +947,7 @@
       "MISSING_FILE": "Aucun fichier n'est nommé sur cette ligne.",
       "UNKNOWN_CHECK": "Vérification inconnue : écrivez « compliance » ou « authenticity ».",
       "INVALID_OPTIONS": "Les options de cette vérification ne sont pas valides (juridiction, règles).",
+      "LAW_NOT_NAMED": "Aucune loi nommée : écrivez-la dans la colonne « jurisdiction » (QC, FR ou BE-WAL), ou choisissez votre territoire dans votre profil.",
       "UNKNOWN_DOCUMENT_TYPE": "Type de document inconnu : bail, contrat, facture ou autre.",
       "DUPLICATE_ROW": "Ce document et cette vérification sont déjà demandés plus haut.",
       "FILE_NOT_SENT": "Ce fichier n'a pas été déposé avec le CSV.",
@@ -3956,7 +3957,7 @@
     "check": {
       "intro": "Une vérification lit un document et dit ce qu'elle y a trouvé. Verikora ne juge pas le document lui-même : chaque vérification est une exécution de Sovkora, le moteur d'analyse de Krizaka, et son identifiant est conservé avec le rapport.",
       "kindsTitle": "Deux sortes de vérification",
-      "compliance": "La conformité lit le texte d'un document à la lumière des règles d'un territoire (le Québec par défaut pour un bail résidentiel).",
+      "compliance": "La conformité lit le texte d'un document à la lumière des règles d'un territoire (pour un bail résidentiel : celui du propriétaire, sauf si un autre est choisi).",
       "authenticity": "L'authenticité examine le fichier lui-même, en tant que fichier : son producteur, ses dates et ses enregistrements successifs.",
       "findingTitle": "Ce que cite un constat",
       "finding": "Chaque constat nomme la règle appliquée, donne son verdict et sa gravité, cite l'article sur lequel il s'appuie et éclaire le passage du document dont il découle. Quand le document ne dit rien sur un point, le constat le dit.",

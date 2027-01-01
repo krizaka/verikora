@@ -50,6 +50,7 @@
     "readFailed": "Le fichier n'a pas pu être lu.",
     "startFailed": "La vérification n'a pas pu démarrer.",
     "paywall": "Cette vérification n'est pas disponible avec votre compte pour l'instant.",
+    "law": "Choisissez votre territoire dans votre profil Verikora, sur le web : le bail sera lu selon sa loi.",
     "feature": "Les lots ne sont pas ouverts sur votre compte.",
     "back": "Retour à la bibliothèque"
   },
