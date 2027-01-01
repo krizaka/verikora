@@ -24,7 +24,7 @@ import { z } from "zod";
 import { ButtonLink } from "@/components/ButtonLink";
 import { Paywall } from "@/components/console/Paywall";
 import { noTextKeyOf } from "@/lib/check-failure";
-import { planCheck, rulesFor } from "@/lib/check-flow";
+import { namedRulesFor, planCheck } from "@/lib/check-flow";
 import type { RolesByKind } from "@/lib/check-offer";
 import { errorKey } from "@/lib/client";
 import { CONSOLE_ROUTES } from "@/lib/console-nav";
@@ -53,7 +53,7 @@ const authenticity = createKrizakaForm({
   defaultValues: { expectedIssuer: "" },
 });
 
-/** The compliance form: the kinds offered (a lease always), the one preselected, and the request built by the kind's ruleset in force (`rulesFor`). */
+/** The compliance form: the kinds offered (a lease always), the one preselected, and the request built by the kind's ruleset in force (`namedRulesFor`). */
 function StartCompliance({
   documentId,
   disabled,
@@ -83,7 +83,7 @@ function StartCompliance({
     refused === "PAYWALL" || refused === "FAIR_USE" ? refused : null,
   );
   const start = useMutation({
-    // The request is the kind's ruleset in force on the check's date (lib/check-flow `rulesFor`): never a lease's rules for another kind.
+    // The request is the kind's ruleset in force on the check's date (lib/check-flow `namedRulesFor`): never a lease's rules for another kind.
     mutationFn: (request: StartAnalysis) =>
       krizakaFetch(`/api/documents/${documentId}`, { method: "POST", json: request }),
     onSuccess: (data) => {
@@ -99,7 +99,7 @@ function StartCompliance({
       if (values.documentType === "lease" && !values.jurisdiction) {
         return setProblem(say("analysis.jurisdictionPick"));
       }
-      const request = rulesFor(values.documentType, values.jurisdiction || undefined, values.asOf);
+      const request = namedRulesFor(values.documentType, values.jurisdiction || undefined, values.asOf);
       if (!request) {
         return setProblem(say("analysis.notVerified"));
       }
@@ -282,7 +282,8 @@ function ComplianceBody({
     return <CheckNotOffered kind={wanted} roles={offer.rolesByKind[wanted] ?? []} />;
   }
   const options = complianceOptions(compliancePlan.mismatch, offered, doc.kind);
-  if (doc.insight?.understanding.nature && !doc.insight.understanding.check)
+  const named = doc.kindNamed === true && isCheckKind(doc.kind);
+  if (!named && doc.insight?.understanding.nature && !doc.insight.understanding.check)
     return <Alert tone="info">{say("insight.noCheck")}</Alert>;
   if (!doc.hasText) return <Alert tone="info">{say(noTextKeyOf(doc.mimeType))}</Alert>;
   if (compliancePlan.unsupported) return <Alert tone="info">{say("analysis.notVerified")}</Alert>;
