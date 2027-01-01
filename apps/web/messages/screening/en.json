@@ -148,6 +148,7 @@
     "error": {
       "CONSENT_REQUIRED": "No document is checked without your consent for this purpose.",
       "NOTICE_CHANGED": "The notice changed since you read it. Read it again, then consent.",
+      "CONSENT_OUTDATED": "A consent was withdrawn since you opened this page. This is what is recorded: you can choose again.",
       "APPLICATION_ERASED": "This application was erased."
     }
   },

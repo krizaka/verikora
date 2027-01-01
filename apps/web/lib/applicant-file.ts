@@ -8,10 +8,11 @@ import { refresh, startAnalysis } from "./analyses";
 import {
   activeConsents,
   assertUploadForApplication,
-  attachToApplication,
+  attachUnderLock,
   CONSENT_PURPOSE,
   type ConsentPurpose,
   hasConsent,
+  withApplicationDocuments,
 } from "./applicant-consent";
 import {
   assertOpen,
@@ -24,7 +25,7 @@ import {
 } from "./applicant-file-rules";
 import { audit } from "./audit";
 import { releaseAudit, reserveAudit } from "./billing";
-import { query, withBlockingLock } from "./db";
+import { query } from "./db";
 import { DELETION_RULE, HELD_COLUMNS, type HeldRow, recordDeletionReceipt } from "./deletion-receipt";
 import { removeObject } from "./document-objects";
 import { type AnalysisRow, inspectUpload, isUuid, type StoragePolicy, storeDocument } from "./documents";
@@ -259,6 +260,14 @@ async function runChecks(
   return { started, skipped };
 }
 
+/** How long the document is held: the manager's rule or the type's own, and kept until the decision only with the applicant's consent. */
+async function keepingOf(link: FileRow, type: DocumentType, ctx: UploadContext) {
+  const keepConsent = hasConsent(await activeConsents(link.id), CONSENT_PURPOSE.DOCUMENT_KEEP);
+  const policy = await policyFor(link.landlord_id, type.id);
+  const retention = retentionOf(policy?.purgeOn ?? type.retentionPolicy, keepConsent);
+  return { retention, keep: retention === "after-decision" && ctx.keepAllowed };
+}
+
 /**
  * The applicant uploads one document of a type the request asked for. The gates run before any byte is stored: the link is
  * open, the type was asked for, the DOCUMENT_CHECK consent stands (a withdrawal during the upload deletes the document), the
@@ -278,16 +287,11 @@ export async function uploadApplicantDocument(
     throw refuse(422, "TYPE_NOT_REQUESTED", "This document was not asked for", { type: typeId });
   }
   const type = await documentTypeOf(typeId);
-  // The consent to the document check comes first (verikora#131): no byte is stored without it.
-  await assertUploadForApplication(link.landlord_id, link.id);
-  const keepConsent = hasConsent(await activeConsents(link.id), CONSENT_PURPOSE.DOCUMENT_KEEP);
-  const retention = retentionOf(
-    (await policyFor(link.landlord_id, typeId))?.purgeOn ?? type.retentionPolicy,
-    keepConsent,
-  );
-  const keep = retention === "after-decision" && ctx.keepAllowed;
 
-  return withBlockingLock(`applicant-file:${link.id}`, async () => {
+  return withApplicationDocuments(link.id, async () => {
+    // The consent to the document check comes first (verikora#131): no byte is stored without it, nor on a file erased meanwhile.
+    await assertUploadForApplication(link.landlord_id, link.id);
+    const { retention, keep } = await keepingOf(link, type, ctx);
     const [count] = await query<{ n: number }>("SELECT count(*)::int AS n FROM documents WHERE screening_id = $1", [
       link.id,
     ]);
@@ -313,7 +317,7 @@ export async function uploadApplicantDocument(
       throw refuse(409, "DUPLICATE_DOCUMENT", "This file was already sent");
     }
     // Linked to the application, then the consent is checked again: a withdrawal during the upload deletes it.
-    await attachToApplication(link.landlord_id, summary.id, link.id, ctx.store);
+    await attachUnderLock(link.landlord_id, summary.id, link.id, ctx.store);
     await query("UPDATE documents SET document_type = $2, retention_policy = $3 WHERE id = $1", [
       summary.id,
       typeId,

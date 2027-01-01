@@ -31,7 +31,7 @@ const pageOf = (file = state(), consents: Purpose[] = [], locale: "en" | "fr" = 
     <ApplicantFile
       token={"t".repeat(30)}
       initial={{ ...file, documents: file.documents.map((d) => ({ signals: [], ...d })) } as never}
-      consents={consents}
+      consents={{ active: consents, withdrawals: 0 }}
       noticeVersion="2026-10-30.1"
       words={{
         applicant: t.applicant,
@@ -173,6 +173,8 @@ describe("the applicant's page, as drawn (verikora#341)", () => {
  */
 function applicantRoute(given: Purpose[], file = state()) {
   const active = new Set<string>(given);
+  let withdrawals = 0;
+  const based: number[] = [];
   const waiting: { body: { action: string; purpose?: Purpose }; settle: (lost: boolean) => void }[] = [];
   const sent: string[] = [];
   let status: string = file.status;
@@ -181,6 +183,7 @@ function applicantRoute(given: Purpose[], file = state()) {
       active.add(purpose!);
     }
     if (action === "withdraw") {
+      withdrawals += 1;
       active.delete(purpose!);
     }
     if (action === "erase") {
@@ -193,6 +196,7 @@ function applicantRoute(given: Purpose[], file = state()) {
     }
     return {
       purposes: ["DOCUMENT_CHECK", "DOCUMENT_KEEP"].map((p) => ({ purpose: p, granted: active.has(p) })),
+      withdrawals,
       file: { ...file, status, documents: file.documents.map((d) => ({ signals: [], ...d })) },
     };
   };
@@ -202,6 +206,9 @@ function applicantRoute(given: Purpose[], file = state()) {
       new Promise<Response>((resolve, reject) => {
         const body = JSON.parse(init.body);
         sent.push(body.action);
+        if (body.action === "grant") {
+          based.push(body.withdrawals);
+        }
         const settle = (lost: boolean) => {
           const answer = answerTo(body);
           return lost ? reject(new TypeError("connection lost")) : resolve(Response.json(answer));
@@ -214,7 +221,7 @@ function applicantRoute(given: Purpose[], file = state()) {
       waiting.shift()!.settle(lost);
       await new Promise((done) => setTimeout(done, 0));
     });
-  return { sent, active, answer: () => answerNext(false), loseTheAnswer: () => answerNext(true) };
+  return { sent, active, based, answer: () => answerNext(false), loseTheAnswer: () => answerNext(true) };
 }
 
 describe("what the person last chose is what is recorded (krizaka-internal#8145)", () => {
@@ -262,6 +269,16 @@ describe("what the person last chose is what is recorded (krizaka-internal#8145)
     expect(route.sent).toEqual(["grant", "withdraw"]);
     expect([...route.active]).toEqual(["DOCUMENT_CHECK"]);
     expect(isOn("DOCUMENT_KEEP")).toBe(false);
+  });
+
+  it("a consent says which state it is based on, so the server refuses one that arrives late (krizaka-internal#8153)", async () => {
+    const route = await open([]);
+    for (let n = 0; n < 3; n += 1) {
+      await click(box("DOCUMENT_KEEP"));
+      await route.answer();
+    }
+    expect(route.sent).toEqual(["grant", "withdraw", "grant"]);
+    expect(route.based).toEqual([0, 1]);
   });
 
   it("the page stays busy until the new state is shown", async () => {

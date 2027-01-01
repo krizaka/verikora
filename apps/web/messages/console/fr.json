@@ -1013,6 +1013,7 @@
       "SIGNAL_NOT_FOUND": "Cette trace n'est plus dans le dossier.",
       "LINK_USED": "Ce lien a déjà été utilisé.",
       "LIVE_PRICES_ARE_THE_OWNERS": "Seul le propriétaire change les prix en vigueur.",
+      "CONSENT_OUTDATED": "Un consentement a été retiré depuis l'ouverture de cette page. Voici ce qui est enregistré : vous pouvez choisir de nouveau.",
       "NOTICE_CHANGED": "L'avis a changé depuis votre lecture. Lisez-le de nouveau.",
       "NOT_A_DRAFT": "Seul un brouillon peut être modifié.",
       "NOT_A_LEASE": "Ce document ne ressemble pas à un bail.",

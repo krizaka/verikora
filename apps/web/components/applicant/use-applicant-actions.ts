@@ -1,12 +1,14 @@
 import { krizakaFetch } from "@krizaka/query";
 import { useRef, useState } from "react";
 
+import type { ConsentState } from "@/lib/applicant-consent";
 import type { ConsentPurpose } from "@/lib/applicant-file-rules";
 import type { ApplicantFileState } from "@/lib/applicant-page";
 
 /** What `/api/applicant` answers: the consents and the file as they stand after the action, or that it was sent or erased. */
 interface ApplicantAnswer {
   purposes?: { purpose: ConsentPurpose; granted: boolean }[];
+  withdrawals?: number;
   file?: ApplicantFileState;
   submitted?: boolean;
   erased?: boolean;
@@ -23,7 +25,7 @@ export function useApplicantActions({
   onError,
 }: {
   token: string;
-  initial: { file: ApplicantFileState; consents: readonly ConsentPurpose[] };
+  initial: { file: ApplicantFileState; consents: ConsentState };
   /** Says the failure of an action, or `null` when a new one starts. */
   onError: (error: unknown) => void;
 }) {
@@ -35,8 +37,9 @@ export function useApplicantActions({
   const post = async (body: Record<string, unknown>) =>
     krizakaFetch("/api/applicant", { method: "POST", json: { token, ...body } }) as Promise<ApplicantAnswer>;
   const adopt = (answer: ApplicantAnswer) => {
-    if (answer.purposes) {
-      setConsents(answer.purposes.filter((p) => p.granted).map((p) => p.purpose));
+    const { purposes, withdrawals } = answer;
+    if (purposes && withdrawals !== undefined) {
+      setConsents({ active: purposes.filter((p) => p.granted).map((p) => p.purpose), withdrawals });
     }
     if (answer.file) {
       setFile(answer.file);

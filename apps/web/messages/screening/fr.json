@@ -148,6 +148,7 @@
     "error": {
       "CONSENT_REQUIRED": "Aucun document n'est vérifié sans votre consentement pour cette finalité.",
       "NOTICE_CHANGED": "L'avis a changé depuis votre lecture. Relisez-le, puis consentez.",
+      "CONSENT_OUTDATED": "Un consentement a été retiré depuis l'ouverture de cette page. Voici ce qui est enregistré : vous pouvez choisir de nouveau.",
       "APPLICATION_ERASED": "Cette demande a été supprimée."
     }
   },

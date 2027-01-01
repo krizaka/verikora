@@ -12,6 +12,7 @@ import {
   assertUploadForApplication,
   CONSENT_PURPOSE,
   CONSENT_PURPOSES,
+  consentState,
   eraseApplication,
   grantConsent,
   hasConsent,
@@ -184,6 +185,50 @@ describe.runIf(process.env.DATABASE_IT === "1" && !!process.env.DATABASE_URL)("c
     ]);
     await withdrawConsent(app, CONSENT_PURPOSE.DOCUMENT_KEEP, NOW);
     expect(await activeConsents(app)).not.toContain(CONSENT_PURPOSE.DOCUMENT_KEEP);
+  });
+
+  // krizaka-internal#8153: a request held up on the network is based on what its page had read, not on what came after.
+  it("a consent that arrives after a later withdrawal never stands", async () => {
+    const KEEP = CONSENT_PURPOSE.DOCUMENT_KEEP;
+    const late = { ...GIVEN, withdrawalsSeen: (await consentState(app)).withdrawals };
+    await grantConsent(app, KEEP, late, NOW);
+    await withdrawConsent(app, KEEP, NOW);
+    await expect(grantConsent(app, KEEP, late, NOW)).rejects.toMatchObject({
+      status: 409,
+      body: { code: "CONSENT_OUTDATED" },
+    });
+    expect(await activeConsents(app)).not.toContain(KEEP);
+
+    const { withdrawals } = await consentState(app);
+    expect(withdrawals).toBe(late.withdrawalsSeen + 1);
+    expect(await grantConsent(app, KEEP, { ...GIVEN, withdrawalsSeen: withdrawals }, NOW)).toBe(true);
+  });
+
+  it("a late consent that meets the withdrawal waits for it, then is refused", async () => {
+    const KEEP = CONSENT_PURPOSE.DOCUMENT_KEEP;
+    await grantConsent(app, KEEP, GIVEN, NOW);
+    const late = { ...GIVEN, withdrawalsSeen: (await consentState(app)).withdrawals };
+    let withdrawal: Promise<unknown> = Promise.resolve();
+    let consent: Promise<unknown> = Promise.resolve();
+    await transaction(async (tx) => {
+      await tx("SELECT 1 FROM screenings WHERE id = $1 FOR NO KEY UPDATE", [app]);
+      withdrawal = withdrawConsent(app, KEEP, NOW);
+      await vi.waitFor(async () => expect(await waitingForALock()).toBe(1), { timeout: 5_000 });
+      consent = grantConsent(app, KEEP, late, NOW).catch((error: unknown) => error);
+      await vi.waitFor(async () => expect(await waitingForALock()).toBe(2), { timeout: 5_000 });
+    });
+    await withdrawal;
+    expect(await consent).toMatchObject({ body: { code: "CONSENT_OUTDATED" } });
+    expect(await activeConsents(app)).not.toContain(KEEP);
+  });
+
+  it("a withdrawal is accepted whatever state it was based on", async () => {
+    const KEEP = CONSENT_PURPOSE.DOCUMENT_KEEP;
+    await grantConsent(app, KEEP, GIVEN, NOW);
+    await withdrawConsent(app, KEEP, NOW);
+    await grantConsent(app, KEEP, GIVEN, NOW); // given again in another window; the first one still shows the older state
+    expect(await withdrawConsent(app, KEEP, NOW)).toBe(true);
+    expect(await activeConsents(app)).not.toContain(KEEP);
   });
 
   it("a consent that arrives during the erasure never stands on the erased file", async () => {
