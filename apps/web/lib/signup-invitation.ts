@@ -284,28 +284,25 @@ async function grantPilot(tx: Query, deps: RedeemDeps, accountId: string, code: 
   }
 }
 
-/** The account of the invited address: a new one, or the unconfirmed one an earlier sign-up left (the link proves the mailbox). A confirmed account is refused. */
+/**
+ * The account of the invited address: a new one, or the unconfirmed one an earlier sign-up left (the link proves the mailbox). A confirmed account is refused. The row
+ * is written first, then read under lock: a sign-up of the same address at the same moment is waited for, never met as an error (krizaka-internal#8774).
+ */
 async function accountFor(tx: Query, email: string, input: InvitedSignUpInput, now: Date): Promise<string> {
-  const [existing] = await tx<{ id: string; verified: boolean }>(
+  const passwordHash = await hashPassword(input.password);
+  await tx("INSERT INTO accounts (email, locale) VALUES ($1, $2) ON CONFLICT DO NOTHING", [email, input.locale]);
+  const [account] = await tx<{ id: string; verified: boolean }>(
     "SELECT id, email_verified_at IS NOT NULL AS verified FROM accounts WHERE email = $1 FOR UPDATE",
     [email],
   );
-  if (existing?.verified) {
+  if (account!.verified) {
     throw refuse(409, ACCOUNT_EXISTS, "This address already has an account");
   }
-  const values = [email, input.locale, await hashPassword(input.password), TERMS_VERSION, now];
-  if (existing) {
-    await tx(
-      "UPDATE accounts SET locale = $2, password_hash = $3, terms_version = $4, terms_accepted_at = $5, privacy_accepted_at = $5, email_verified_at = $5 WHERE id = $6",
-      [...values, existing.id],
-    );
-    return existing.id;
-  }
-  const [row] = await tx<{ id: string }>(
-    "INSERT INTO accounts (email, locale, password_hash, terms_version, terms_accepted_at, privacy_accepted_at, email_verified_at) VALUES ($1, $2, $3, $4, $5, $5, $5) RETURNING id",
-    values,
+  await tx(
+    "UPDATE accounts SET locale = $2, password_hash = $3, terms_version = $4, terms_accepted_at = $5, privacy_accepted_at = $5, email_verified_at = $5 WHERE id = $1",
+    [account!.id, input.locale, passwordHash, TERMS_VERSION, now],
   );
-  return row!.id;
+  return account!.id;
 }
 
 /**

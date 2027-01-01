@@ -189,6 +189,28 @@ describe.runIf(enabled)("invitation-only sign-up", () => {
     expect(await codeOf(again)).toBe("INVITE_INVALID");
   });
 
+  it("an address signed up at the same moment still opens with the invitation", async () => {
+    const email = address("moment");
+    const { token } = await invited(email);
+    const other = await pool().connect();
+    try {
+      // The public sign-up of the address has written its row and has not committed yet.
+      await other.query("BEGIN");
+      await other.query("INSERT INTO accounts (email, locale) VALUES ($1, 'en')", [email]);
+      const opening = signUp({ email, invite: token });
+      await vi.waitFor(async () => {
+        const waiting = await query("SELECT 1 FROM pg_locks WHERE NOT granted AND locktype = 'transactionid'");
+        expect(waiting.length).toBeGreaterThan(0);
+      });
+      await other.query("COMMIT");
+      expect((await opening).status).toBe(201);
+    } finally {
+      other.release();
+    }
+    expect(await query("SELECT locale FROM accounts WHERE email = $1", [email])).toEqual([{ locale: "fr" }]);
+    expect((await signIn(json("/api/auth/sign-in", { email, password: PASSWORD }))).status).toBe(200);
+  });
+
   it("two sign-ups racing on one link: exactly one account", async () => {
     const { token } = await invited(address("race"));
     const [a, b] = await Promise.all([
