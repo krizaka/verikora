@@ -6,6 +6,7 @@ import { dirname, join, relative } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
+  checkAppScripts,
   checkNoCodeAddress,
   checkNoOrgRecord,
   checkNoPricingLinks,
@@ -144,6 +145,14 @@ describe("the org record check", () => {
   it("passes on a clean export", () => {
     cleanExport();
     expect(checkNoOrgRecord(dir, ["yomizaka"])).toEqual([]);
+  });
+
+  it("a retired code name in a signed-in script is refused", () => {
+    expect(() => checkAppScripts(dir, ["yomizaka"])).toThrow(/run the build first/);
+    put(".next/static/chunks/app/page.js", 'let e={yomizaka:"folioviv"};');
+    expect(checkAppScripts(dir, ["yomizaka"])).toEqual(["organisation record in chunks/app/page.js: yomizaka"]);
+    put(".next/static/chunks/app/page.js", "let e={};");
+    expect(checkAppScripts(dir, ["yomizaka"])).toEqual([]);
   });
 
   it("refuses to judge without a code name to look for", () => {

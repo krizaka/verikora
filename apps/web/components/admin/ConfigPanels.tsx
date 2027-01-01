@@ -1,6 +1,7 @@
 "use client";
 
 import { krizakaFetch, useMutation, useQuery } from "@krizaka/query";
+import type { Scope } from "@krizaka/settings";
 import { Alert } from "@krizaka/ui/alert";
 import { Badge } from "@krizaka/ui/badge";
 import { Button } from "@krizaka/ui/button";
@@ -15,11 +16,11 @@ import { z } from "zod";
 import type { AdminFlow } from "@/lib/flows";
 import { formI18n } from "@/lib/form-i18n";
 import { useSay } from "@/lib/i18n-client";
-import { SCOPE, type Scope } from "@/lib/settings/registry";
+import { SCOPE_NAME } from "@/lib/settings/names";
 
 import type { ScopeState } from "./ConfigView";
 
-const SCOPE_CHOICES = [SCOPE.global, SCOPE.workspace, SCOPE.user] as const;
+const SCOPE_CHOICES = [SCOPE_NAME.global, SCOPE_NAME.workspace, SCOPE_NAME.user] as const;
 
 /** The scope the settings are shown and changed at: global, a workspace or a person — it is in the URL (`?scope=user&id=…`). */
 const idForm = createKrizakaForm({
@@ -55,7 +56,7 @@ export function ScopeBar({ scope }: Readonly<{ scope: ScopeState }>) {
   const path = usePathname() ?? "";
   const id = scope.id;
   const go = (next: Scope, nextId: string) =>
-    router.push(next === SCOPE.global ? path : `${path}?scope=${next}&id=${encodeURIComponent(nextId)}`);
+    router.push(next === SCOPE_NAME.global ? path : `${path}?scope=${next}&id=${encodeURIComponent(nextId)}`);
   return (
     <section aria-label={say("adminConfig.scope.label")} className="flex flex-col gap-2" data-testid="scope-bar">
       {/* @ephemeral: already in the URL (?scope=&id=, two linked parameters written by go()) */}
@@ -63,7 +64,7 @@ export function ScopeBar({ scope }: Readonly<{ scope: ScopeState }>) {
         variant="segmented"
         label={say("adminConfig.scope.label")}
         value={scope.scope}
-        onValueChange={(v: string) => go(v as Scope, v === SCOPE.global ? "" : id)}
+        onValueChange={(v: string) => go(v as Scope, v === SCOPE_NAME.global ? "" : id)}
       >
         {SCOPE_CHOICES.map((s) => (
           <RadioGroup.Segment key={s} value={s}>
@@ -71,10 +72,10 @@ export function ScopeBar({ scope }: Readonly<{ scope: ScopeState }>) {
           </RadioGroup.Segment>
         ))}
       </RadioGroup.Root>
-      {scope.scope === SCOPE.global ? null : <ScopeId key={scope.scope} scope={scope} onGo={go} />}
+      {scope.scope === SCOPE_NAME.global ? null : <ScopeId key={scope.scope} scope={scope} onGo={go} />}
       <p className="m-0 text-xs text-fg-muted">
         {say("adminConfig.scope.resolution")}{" "}
-        {scope.scope === SCOPE.workspace ? say("adminConfig.scope.workspaceNote") : ""}
+        {scope.scope === SCOPE_NAME.workspace ? say("adminConfig.scope.workspaceNote") : ""}
       </p>
     </section>
   );

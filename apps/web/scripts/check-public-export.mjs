@@ -160,8 +160,26 @@ export function guardArgs(dir, orgModule) {
   return [`./${dir}`, "--product", "verikora", "--status", status, ...codeNames];
 }
 
+/** The scripts of the whole application, signed-in pages included: where `next build` writes them, and the option that reads them. */
+const APP_SCRIPTS_DIR = ".next/static";
+const APP_SCRIPTS_OPTION = "--app-scripts";
+
+/** The application's own scripts hold no more of the company's record than the public ones (krizaka-internal#8162). */
+export function checkAppScripts(appDir, codeNames) {
+  const dir = join(appDir, APP_SCRIPTS_DIR);
+  if (!existsSync(dir)) {
+    throw new Error(`no built scripts in ${APP_SCRIPTS_DIR}: run the build first`);
+  }
+  return checkNoOrgRecord(dir, codeNames);
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  if (process.argv[2] === APP_SCRIPTS_OPTION) {
+    const held = checkAppScripts(appDir, Object.keys((await import("@krizaka/org")).CODE_NAMES));
+    console.log(held.map((p) => `✗ ${p}`).join("\n") || "no script of the application holds the organisation's record");
+    process.exit(held.length ? 1 : 0);
+  }
   const dir = exportDirOf(process.argv[2], appDir);
   const org = await import("@krizaka/org");
   const problems = [
