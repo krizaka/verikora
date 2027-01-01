@@ -948,6 +948,7 @@
       "MISSING_FILE": "No file is named on this row.",
       "UNKNOWN_CHECK": "Unknown check: write « compliance » or « authenticity ».",
       "INVALID_OPTIONS": "This check's options are not valid (jurisdiction, rules).",
+      "LAW_NOT_NAMED": "No law named: write it in the « jurisdiction » column (QC, FR or BE-WAL), or choose your territory in your profile.",
       "UNKNOWN_DOCUMENT_TYPE": "Unknown document type: lease, contract, invoice or other.",
       "DUPLICATE_ROW": "This document and check are already asked for above.",
       "FILE_NOT_SENT": "This file was not dropped with the CSV.",

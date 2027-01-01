@@ -948,6 +948,7 @@
       "MISSING_FILE": "No file is named on this row.",
       "UNKNOWN_CHECK": "Unknown check: write « compliance » or « authenticity ».",
       "INVALID_OPTIONS": "This check's options are not valid (jurisdiction, rules).",
+      "LAW_NOT_NAMED": "No law named: write it in the « jurisdiction » column (QC, FR or BE-WAL), or choose your territory in your profile.",
       "UNKNOWN_DOCUMENT_TYPE": "Unknown document type: lease, contract, invoice or other.",
       "DUPLICATE_ROW": "This document and check are already asked for above.",
       "FILE_NOT_SENT": "This file was not dropped with the CSV.",
@@ -3963,7 +3964,7 @@
     "check": {
       "intro": "A check reads one document and says what it found. Verikora does not judge the document itself: every check is a run of Sovkora, Krizaka's analysis engine, and the run id is kept with the report.",
       "kindsTitle": "Two kinds of check",
-      "compliance": "Compliance reads the text of a document against the rules of a jurisdiction (Québec by default for a residential lease).",
+      "compliance": "Compliance reads the text of a document against the rules of a jurisdiction (for a residential lease: the landlord's territory, unless another is chosen).",
       "authenticity": "Authenticity examines the file itself as a file: its producer, its dates and its successive saves.",
       "findingTitle": "What a finding cites",
       "finding": "Each finding names the rule it applies, gives its verdict and severity, quotes the article it relies on and lights the passage of the document it rests on. When the document says nothing on a point, the finding says so.",

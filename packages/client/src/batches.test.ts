@@ -57,7 +57,7 @@ describe("batches from the apps (verikora#154, #232)", () => {
     expect(call?.init?.method).toBe("POST");
     const form = call?.init?.body as FormData;
     expect(form.get("name")).toBe("Baux");
-    const manifest = readBatchManifest(String(form.get("manifest")));
+    const manifest = readBatchManifest(String(form.get("manifest")), "QC");
     expect(manifest.rows.map((r) => [r.file, r.request?.studio, r.errors])).toEqual([
       ["bail.pdf", "compliance-check", []],
       ["bail, annexe.pdf", "compliance-check", []],

@@ -3,6 +3,7 @@ import { useQuery } from "@krizaka/query";
 import { Badge } from "@krizaka/ui/badge";
 import { EmptyState } from "@krizaka/ui/empty-state";
 import { List } from "@krizaka/ui/list";
+import { checkLabelKey } from "@verikora/client";
 import { ANALYSIS_STATUS, type AnalysisStatus } from "@verikora/core";
 
 import { useI18n } from "../i18n";
@@ -68,7 +69,7 @@ export function DocumentView({ documentId, go: _go }: Readonly<{ documentId: str
         error={document.isError ? t("common.offline") : undefined}
         empty={<p className="text-fg-secondary">{t("reports.none")}</p>}
         row={(a) => ({
-          title: t(a.studio === "compliance-check" ? "check.compliance" : "check.authenticity"),
+          title: t(checkLabelKey(a.studio, a.inputs.jurisdiction)),
           description: when(a.createdAt),
           href: hashOf({ screen: "check", documentId, analysisId: a.id }),
           meta: <Badge tone={SHOWN[a.status].tone}>{t(`steps.state.${SHOWN[a.status].state}`)}</Badge>,

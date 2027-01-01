@@ -1,14 +1,7 @@
 import { ApiError } from "@krizaka/app-client";
 import { useMutation, useQuery, useQueryClient } from "@krizaka/query";
 import { Badge, Button, Card, Screen, Txt } from "@krizaka/ui/native";
-import {
-  availableChecks,
-  DEFAULT_LIMITS,
-  keys,
-  preflight,
-  PREFLIGHT_REASON,
-  type PreflightReason,
-} from "@verikora/client";
+import { DEFAULT_LIMITS, firstCheck, keys, preflight, PREFLIGHT_REASON, type PreflightReason } from "@verikora/client";
 import { useRouter } from "expo-router";
 import * as React from "react";
 import { View } from "react-native";
@@ -59,9 +52,11 @@ export default function Verify() {
       if (!picked) return null;
       const result = preflight(picked, limits);
       if (!result.ok) throw new Refused(result.reason);
+      const territory = await verikora.fetchTerritory();
       const { document } = await verikora.uploadDocument(uploadForm(result.file));
       deviceStore.keep(document.id, picked.name, picked.uri);
-      const [first] = availableChecks(document);
+      // No check of its own, or a law to choose: the document's screen offers what there is.
+      const first = firstCheck(document, territory);
       if (!first) return { document, analysisId: null };
       try {
         return { document, analysisId: (await verikora.startAnalysis(document.id, first)).analysis.id };
