@@ -349,6 +349,9 @@ importers:
       '@krizaka/ui':
         specifier: ^5.17.0
         version: 5.17.0(@krizaka/query@0.4.0(@types/react@19.3.0)(csstype@3.2.3)(next@16.4.6(@babel/core@7.29.13)(@playwright/test@1.64.0)(@types/node@24.19.2)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react@19.3.1))(@krizaka/tailwind@5.17.0)(@shopify/flash-list@2.3.2(@babel/runtime@7.29.14)(react-native@0.88.0(@babel/core@7.29.13)(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(expo-image-picker@58.0.10(expo@58.0.17))(pdfjs-dist@6.4.299)(react-dom@19.3.1(react@19.3.1))(react-native-svg@15.16.0(react-native@0.88.0(@babel/core@7.29.13)(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1))(react-native@0.88.0(@babel/core@7.29.13)(@react-native/metro-config@0.88.0(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.3)(vitest@4.1.12)
+      '@krizaka/visits':
+        specifier: ^2.1.0
+        version: 2.1.0(@krizaka/db@2.0.0)
       '@krizaka/webhooks':
         specifier: 2.0.0
         version: 2.0.0(vitest@4.1.12)(zod@4.6.7)
@@ -2380,6 +2383,15 @@ packages:
       react-native-svg:
         optional: true
       tailwindcss:
+        optional: true
+
+  '@krizaka/visits@2.1.0':
+    resolution: {integrity: sha512-SnMzcAqlRzkJdVBBd6v2rpgA4P02OlYlmOwcbgyCcLDKlXSD2pbXHoi2eAHOVWCtqqmoLfoKHBCfsICpdQShIw==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@krizaka/db': '>=0'
+    peerDependenciesMeta:
+      '@krizaka/db':
         optional: true
 
   '@krizaka/webhooks@2.0.0':
@@ -11275,6 +11287,12 @@ snapshots:
       - octane
       - tailwind-merge
       - vitest
+
+  '@krizaka/visits@2.1.0(@krizaka/db@2.0.0)':
+    dependencies:
+      '@krizaka/intl': 0.4.1
+    optionalDependencies:
+      '@krizaka/db': 2.0.0
 
   '@krizaka/webhooks@2.0.0(vitest@4.1.12)(zod@4.6.7)':
     dependencies:
