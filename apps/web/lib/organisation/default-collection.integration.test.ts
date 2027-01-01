@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { migrate, pool, query } from "../db";
+import { deleteDocument } from "../documents";
 import { BACKFILL_DEFAULT_COLLECTIONS } from "./default-collection";
 import * as org from "./store";
 
@@ -58,7 +59,9 @@ describe.runIf(enabled)("the default collection", () => {
   it("is never deleted: refused by the store (409 DEFAULT_COLLECTION), by the library's deletion and by the database itself", async () => {
     const owner = await account();
     const [home] = await defaults(owner);
-    await expect(org.deleteCollection(query, owner, home!.id, { files: "delete" })).rejects.toMatchObject({
+    await expect(
+      org.deleteCollection(query, owner, home!.id, { files: "delete" }, deleteDocument),
+    ).rejects.toMatchObject({
       status: 409,
       body: { code: "DEFAULT_COLLECTION" },
     });
@@ -89,7 +92,7 @@ describe.runIf(enabled)("the default collection", () => {
     // the old one is a collection like any other now: it can go, and its files move to the new default
     const d = await doc(owner);
     await org.placeDocument(query, owner, d, { collectionId: home!.id, folderId: null });
-    await org.deleteCollection(query, owner, home!.id, { files: "move", to: null });
+    await org.deleteCollection(query, owner, home!.id, { files: "move", to: null }, deleteDocument);
     expect(await collectionOf(d)).toBe(other.id);
     // an account cannot be left without one, even by hand
     await expect(query("UPDATE collections SET is_default = false WHERE id = $1", [other.id])).rejects.toThrow(
@@ -109,9 +112,9 @@ describe.runIf(enabled)("the default collection", () => {
     const f = await org.createFolder(query, owner, c.id, "2026");
     const d = await doc(owner);
     await org.placeDocument(query, owner, d, { collectionId: c.id, folderId: f.id });
-    await org.deleteFolder(query, owner, f.id, { files: "move", to: null });
+    await org.deleteFolder(query, owner, f.id, { files: "move", to: null }, deleteDocument);
     expect(await collectionOf(d)).toBe(c.id);
-    await org.deleteCollection(query, owner, c.id, { files: "move", to: null });
+    await org.deleteCollection(query, owner, c.id, { files: "move", to: null }, deleteDocument);
     expect(await collectionOf(d)).toBe(home!.id);
   });
 
