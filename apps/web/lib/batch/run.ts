@@ -6,7 +6,7 @@ import {
   type StartAnalysis,
 } from "@verikora/core";
 
-import { holderOf as documentHolder, storesOf, workingStore } from "@/app/active-store";
+import { holderOf as documentHolder, storeForDocument, storesOf, workingStore } from "@/app/active-store";
 
 import { getAnalysis } from "../analyses";
 import { startCheck } from "../checks";
@@ -88,6 +88,7 @@ export async function createBatch(
     keep: false,
     store: stores.write,
     working: await workingStore(),
+    storeOf: (documentId: string) => storeForDocument(account.id, documentId),
     now,
     purgeAfterHours: settings["limits.purgeAfterHours"].value as number,
     tenant,
