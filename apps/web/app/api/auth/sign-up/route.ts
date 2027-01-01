@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 
+import { mailAfterAnswer } from "@/app/accounts-edge";
 import { clientAddress } from "@/lib/client-address";
 import { checkPilotCode } from "@/lib/coupons/pilot";
 import { query, transaction } from "@/lib/db";
 import { env } from "@/lib/env";
 import { handle, readJson, refuse } from "@/lib/http";
 import { limit } from "@/lib/limits";
-import { mailerFor } from "@/lib/mailer";
 import { assertOpen } from "@/lib/settings/guards";
 import { signupOpenNow } from "@/lib/settings/signup";
 import { signUp, signUpBody } from "@/lib/signup";
@@ -55,7 +55,7 @@ export function POST(req: Request) {
       await checkPilotCode(input.pilotCode, clientAddress(req.headers));
     }
     const e = env();
-    await signUp({ query, mail: mailerFor(e), baseUrl: e.APP_PUBLIC_URL }, input, new Date());
+    await signUp({ query, mail: mailAfterAnswer(), baseUrl: e.APP_PUBLIC_URL }, input, new Date());
     return Response.json({ ok: true }, { status: 202 });
   });
 }
