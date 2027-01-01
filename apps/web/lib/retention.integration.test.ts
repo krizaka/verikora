@@ -361,13 +361,21 @@ describe.runIf(enabled)("a failed check, and the same file dropped again (krizak
     });
   });
 
-  it("a recent report is offered again, and the file dropped for it is erased at once", async () => {
+  it("a file dropped again for a check that failed is still there once another check's recent report is offered", async () => {
     const { id: owner } = await account();
     const { summary } = await drop(owner, "recent");
     const report = await end(owner, summary.id, "SUCCEEDED");
     await drop(owner, "recent");
     expect(await start(owner, summary.id)).toMatchObject({ reused: true, analysis: { id: report.id } });
-    expect((await place(owner, summary.id)).purged).toBe(true);
+    const waiting = await place(owner, summary.id);
+    expect(waiting.purged).toBe(false);
+    expect(waiting.retainUntil).not.toBeNull();
+
+    // The authenticity check reads a PDF: the fake engine looks at no byte of it.
+    await query("UPDATE documents SET mime_type = 'application/pdf' WHERE id = $1", [summary.id]);
+    const authenticity = { studio: "document-authenticity" } as const;
+    const other = await startCheck({ id: owner, perspective: null }, summary.id, authenticity, new Date(), "dev");
+    expect(other.reused).toBe(false);
   });
 
   it("a report shared with someone stays theirs once its file is dropped again", async () => {

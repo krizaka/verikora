@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { ConsoleShell } from "@/components/console/ConsoleShell";
 import { pageSession } from "@/lib/access";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { query } from "@/lib/db";
 import { appEnvironment } from "@/lib/env";
 import { applicantFilesOffered, availableFlows } from "@/lib/flows";
@@ -32,6 +33,7 @@ export default async function ConsoleLayout({
       applicantFiles={applicantFiles}
       toDecide={toDecide}
       locale={locale}
+      productName={PRODUCT_NAME}
       email={session.account.email}
       name={session.account.name ?? undefined}
       avatarSeed={session.account.avatarSeed ?? undefined}

@@ -1,4 +1,4 @@
-import { isSoldKind, type SoldKind } from "./pricing";
+import { isSoldKind, type SoldKind } from "./sold";
 
 /** The query parameter the checkout's return URLs carry (`/api/billing/checkout`): the kind bought, or `cancelled`. */
 export const PAID_KEY = "paid";

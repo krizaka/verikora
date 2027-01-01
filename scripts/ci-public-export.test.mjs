@@ -39,7 +39,12 @@ describe("the public export in the CI build", () => {
   it("builds the app, then the public export, then checks it, once each", () => {
     expect(runBuildCi()).toEqual({
       status: 0,
-      calls: ["turbo run build", "pnpm build:public", "pnpm --filter @verikora/web check:public"],
+      calls: [
+        "turbo run build",
+        "pnpm --filter @verikora/web check:app-scripts",
+        "pnpm build:public",
+        "pnpm --filter @verikora/web check:public",
+      ],
     });
   });
 
@@ -48,7 +53,14 @@ describe("the public export in the CI build", () => {
   });
 
   it("fails the build step when build:public fails, and checks nothing", () => {
-    expect(runBuildCi("build:public")).toEqual({ status: 3, calls: ["turbo run build", "pnpm build:public"] });
+    expect(runBuildCi("build:public")).toEqual({
+      status: 3,
+      calls: ["turbo run build", "pnpm --filter @verikora/web check:app-scripts", "pnpm build:public"],
+    });
+  });
+
+  it("fails the build step when a signed-in script holds the company record", () => {
+    expect(runBuildCi("check:app-scripts").status).toBe(3);
   });
 
   it("is the build step of the CI gate's pipeline", () => {

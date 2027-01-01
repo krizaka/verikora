@@ -19,6 +19,7 @@ vi.mock("next/navigation", () => ({
 process.env.NEXT_PUBLIC_APP_VERSION = "0.1.0+abc1234";
 const { ConsoleShell } = await import("./ConsoleShell");
 
+const PRODUCT_NAME = "Verikora";
 const MESSAGES = { en: { console: en.console }, fr: { console: fr.console } } as const;
 const EMAIL = "eric.persona@example.test";
 const render = (
@@ -31,6 +32,7 @@ const render = (
         <KrizakaQueryProvider>
           <ConsoleShell
             locale={locale}
+            productName={PRODUCT_NAME}
             email={EMAIL}
             role={props.role ?? "USER"}
             name={props.name}

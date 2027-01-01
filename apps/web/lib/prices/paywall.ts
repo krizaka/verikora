@@ -1,4 +1,4 @@
-import { PRICE } from "../pricing";
+import { PRICE } from "../sold";
 import { money } from "./format";
 
 /** A price on sale as the BFF sends it (`/api/billing`, from `publicCatalogue`). */
