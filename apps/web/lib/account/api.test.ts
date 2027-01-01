@@ -73,6 +73,20 @@ describe("the account routes", () => {
     expect(await res.json()).toMatchObject({ code: "MAIL_OFF" });
   });
 
+  it("off production, a new address that is not a test address is refused before the account service hears of it", async () => {
+    const asked: string[] = [];
+    state.service = {
+      requestEmailChange: async (_id: string, input: { newEmail: string }) => void asked.push(input.newEmail),
+    };
+    const { POST } = await import("../../app/api/me/email/route");
+    const res = await POST(json("POST", { newEmail: "person@verikora.test", password: "x" }));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: "MAIL_TEST_ONLY" });
+    expect(asked).toEqual([]);
+    expect((await POST(json("POST", { newEmail: "test@krizaka.com", password: "x" }))).status).toBe(200);
+    expect(asked).toEqual(["test@krizaka.com"]);
+  });
+
   it("deleting the account asks for the typed address first, before anything is touched", async () => {
     let touched = false;
     state.service = {
