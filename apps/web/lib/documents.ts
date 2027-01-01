@@ -313,6 +313,16 @@ export async function deleteDocument(ownerId: string, id: string, store?: Docume
   throw refuse(409, "STORAGE_UNAVAILABLE", "This document is still being read");
 }
 
+/** Deletes a file, or says that its store did not answer: the document then stays whole, and the person can try again. */
+async function removeOrRefuse(store: DocumentFileStore, key: string): Promise<Removal> {
+  try {
+    return await removeFrom(store, key);
+  } catch (error) {
+    logError("documents: the store did not delete a file", error);
+    throw refuse(409, "STORAGE_UNAVAILABLE", "The storage that holds this document did not answer");
+  }
+}
+
 /** One deletion of a document; null when its reading replaced its file meanwhile: the row stays, and the new file is to delete too. */
 async function deleteOnce(ownerId: string, id: string, store?: DocumentFileStore): Promise<Removal | null> {
   const [row] = await query<{
@@ -329,11 +339,11 @@ async function deleteOnce(ownerId: string, id: string, store?: DocumentFileStore
   let removal: Removal = REMOVAL.gone;
   if (row.object_key) {
     if (!store) throw refuse(409, "STORAGE_UNAVAILABLE", "The storage that holds this document is not available");
-    removal = await removeFrom(store, row.object_key);
+    removal = await removeOrRefuse(store, row.object_key);
   } else if (EXTERNAL.has(row.storage)) {
     if (!store || store.describe().kind !== row.storage)
       throw refuse(409, "STORAGE_UNAVAILABLE", "The storage that holds this document is not available");
-    removal = await removeFrom(store, legacyObjectKey(ownerId, id, row.mime_type));
+    removal = await removeOrRefuse(store, legacyObjectKey(ownerId, id, row.mime_type));
   }
   await query(
     "DELETE FROM documents WHERE owner_id = $1 AND id = $2 AND sha256 = $3 AND source_sha256 IS NOT DISTINCT FROM $4",

@@ -313,8 +313,34 @@ export const defaultCollectionId = (q: Query, owner: string): Promise<string> =>
 export const setDefaultCollection = (q: Query, owner: string, id: string): Promise<void> =>
   guard(() => organizeOver(q).collections.setDefault(owner, id));
 
+/** Deletes one document for good: its file on the store that holds it, then its row. */
+export type RemoveDocument = (owner: string, id: string) => Promise<unknown>;
+
+/** Deletes the documents of a container one by one, file first: a store that does not answer stops here, with the container and the rest whole. */
+async function removeDocumentsOf(
+  q: Query,
+  owner: string,
+  container: "collection_id" | "folder_id",
+  id: string,
+  remove: RemoveDocument,
+): Promise<void> {
+  const held = await q<{ id: string }>(
+    `SELECT id FROM documents WHERE owner_id = $1 AND ${container} = $2 ORDER BY id`,
+    [owner, id],
+  );
+  for (const document of held) {
+    await remove(owner, document.id);
+  }
+}
+
 /** Deletes a collection after saying what becomes of its files (and its folders go with it): moved to another collection (the default one when none is named), or deleted. The default collection is never deleted. */
-export async function deleteCollection(q: Query, owner: string, id: string, choice: DeleteChoice): Promise<void> {
+export async function deleteCollection(
+  q: Query,
+  owner: string,
+  id: string,
+  choice: DeleteChoice,
+  remove: RemoveDocument,
+): Promise<void> {
   const collection = await ownedCollection(q, owner, id);
   if (collection.is_default)
     throw refuse(
@@ -322,8 +348,7 @@ export async function deleteCollection(q: Query, owner: string, id: string, choi
       "DEFAULT_COLLECTION",
       "The default collection cannot be deleted: make another one the default first",
     );
-  if (choice.files === "delete")
-    await q("DELETE FROM documents WHERE owner_id = $1 AND collection_id = $2", [owner, id]);
+  if (choice.files === "delete") await removeDocumentsOf(q, owner, "collection_id", id, remove);
   else {
     if (choice.to === id) throw refuse(400, "BAD_REQUEST", "Choose another destination");
     const to =
@@ -338,9 +363,15 @@ export async function deleteCollection(q: Query, owner: string, id: string, choi
 }
 
 /** Deletes a folder after saying what becomes of its files: moved up to its collection, or deleted. */
-export async function deleteFolder(q: Query, owner: string, id: string, choice: DeleteChoice): Promise<void> {
+export async function deleteFolder(
+  q: Query,
+  owner: string,
+  id: string,
+  choice: DeleteChoice,
+  remove: RemoveDocument,
+): Promise<void> {
   const folder = await ownedFolder(q, owner, id);
-  if (choice.files === "delete") await q("DELETE FROM documents WHERE owner_id = $1 AND folder_id = $2", [owner, id]);
+  if (choice.files === "delete") await removeDocumentsOf(q, owner, "folder_id", id, remove);
   else {
     if (choice.to !== null) {
       const target = await ownedFolder(q, owner, choice.to);

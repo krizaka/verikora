@@ -201,6 +201,55 @@ describe.runIf(enabled)("export and erasure (Loi 25)", () => {
     expect(JSON.stringify(await query("SELECT * FROM audit.entry WHERE actor_label = '${label}'"))).toBe("[]");
   });
 
+  /** A photo not read yet: `finish` ends its reading, which puts a richer file in place of the stored one. */
+  const beingRead = async (owner: string, store: ReturnType<typeof dev>, name: string) => {
+    const photo = bytes(name);
+    const read = async () => ({ text: "words", source: null, file: bytes(`${name}, read`) });
+    const stored = await storeDocument(owner, file, photo, "lease", policy(true, store), read as never, {
+      defer: true,
+    });
+    return stored.finish!;
+  };
+  /** The store, where something happens once, right after its first deletion. */
+  const afterFirstDeletion = (store: ReturnType<typeof dev>, happens: () => Promise<unknown>) => {
+    let pending = true;
+    return {
+      ...store,
+      delete: async (key: string) => {
+        await store.delete(key);
+        if (pending) {
+          pending = false;
+          await happens();
+        }
+      },
+    };
+  };
+  const nothingLeft = async (owner: string, store: ReturnType<typeof dev>) => {
+    expect(store.size(), "no file is left in the store").toBe(0);
+    expect(await query("SELECT 1 FROM documents WHERE owner_id = $1", [owner])).toHaveLength(0);
+    expect(await query("SELECT 1 FROM accounts WHERE id = $1", [owner])).toHaveLength(0);
+  };
+
+  it("a reading that ends during the erasure leaves no row and no file", async () => {
+    const owner = await account();
+    const store = dev();
+    const finish = await beingRead(owner, store, "reading");
+    const racing = afterFirstDeletion(store, finish);
+    await eraseAccount({ query, stores: () => racing, holder: async () => racing }, owner);
+    await nothingLeft(owner, store);
+  });
+
+  it("a document that arrives during the erasure leaves no row and no file", async () => {
+    const owner = await account();
+    const store = dev();
+    await storeDocument(owner, file, bytes("first"), "lease", policy(true, store));
+    const racing = afterFirstDeletion(store, () =>
+      storeDocument(owner, file, bytes("arrives"), "lease", policy(true, store)),
+    );
+    await eraseAccount({ query, stores: () => racing, holder: async () => racing }, owner);
+    await nothingLeft(owner, store);
+  });
+
   it("refuses while a subscription is active: cancel it in the portal first", async () => {
     const owner = await account("plan='PRO'");
     await query("UPDATE accounts SET subscription_status = 'active' WHERE id = $1", [owner]);
