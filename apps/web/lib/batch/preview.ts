@@ -146,6 +146,7 @@ async function previewRow(
       jurisdiction: r.studio === "compliance-check" ? r.jurisdiction : null,
       ruleset: r.studio === "compliance-check" ? (r.ruleset ?? null) : null,
       expectedIssuer: r.studio === "document-authenticity" ? (r.expectedIssuer ?? null) : null,
+      asOf: r.studio === "compliance-check" ? (r.asOf ?? null) : null,
     });
     if (reusable) return { ...base, state: PREVIEW_ROW.reuse, errors: [] };
   }

@@ -17,6 +17,7 @@ interface ReuseLookup {
   jurisdiction: string | null;
   ruleset: string | null;
   expectedIssuer: string | null;
+  asOf: string | null;
 }
 
 const world: {
@@ -188,6 +189,8 @@ describe("previewing a batch before anything runs", () => {
       documentId: "doc-9",
       studio: "compliance-check",
       expectedIssuer: null,
+      // A row names no date: it is a check for today.
+      asOf: null,
     });
   });
 

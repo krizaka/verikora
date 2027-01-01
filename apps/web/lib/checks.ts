@@ -70,6 +70,7 @@ export async function startCheck(
     jurisdiction: request.studio === "compliance-check" ? request.jurisdiction : null,
     ruleset: request.studio === "compliance-check" ? (request.ruleset ?? null) : null,
     expectedIssuer: request.studio === "document-authenticity" ? (request.expectedIssuer ?? null) : null,
+    asOf: request.studio === "compliance-check" ? (request.asOf ?? null) : null,
   });
   if (reusable) {
     await recordPreflight(query, account.id, "reused");

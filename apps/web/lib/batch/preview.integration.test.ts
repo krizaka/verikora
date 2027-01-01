@@ -1,3 +1,4 @@
+import { localDay } from "@krizaka/intl";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { seedAudits } from "../audit-credits.testkit";
@@ -5,6 +6,7 @@ import { migrate, query } from "../db";
 import { storeDocument } from "../documents";
 import { seedDatabase } from "../flows";
 import { cleanPdf, javascriptPdf } from "../preflight/fixtures";
+import { LAW_TIME_ZONE } from "../rulesets";
 import { settingsFor } from "../settings/guards";
 import { previewBatch } from "./preview";
 
@@ -76,7 +78,7 @@ describe.runIf(enabled)("the preview of a batch (verikora#232)", () => {
     );
     await query(
       "INSERT INTO analyses (document_id, studio, status, run_id, blueprint_version, inputs) VALUES ($1, 'compliance-check', 'succeeded', 'run-batch-1', '1.0.0', $2)",
-      [summary.id, JSON.stringify({ jurisdiction: "QC" })],
+      [summary.id, JSON.stringify({ jurisdiction: "QC", asOf: localDay(new Date(), LAW_TIME_ZONE) })],
     );
     await seedAudits(owner, { credits: 5 });
     const preview = await previewBatch(
@@ -87,6 +89,29 @@ describe.runIf(enabled)("the preview of a batch (verikora#232)", () => {
     );
     expect(preview.rows.map((r) => r.state)).toEqual(["reuse", "check"]);
     expect(preview.cost).toMatchObject({ audits: 1, covered: true, credits: 5 });
+  });
+
+  it("another date is a new check", async () => {
+    // A manifest row names no date, so it asks for today: a held run made for a chosen date is not its answer.
+    const bytes = await cleanPdf("BAIL AUTRE DATE");
+    const { summary } = await storeDocument(
+      owner,
+      { name: "autre.pdf", type: "application/pdf", size: bytes.length },
+      bytes,
+      "auto",
+    );
+    await query(
+      "INSERT INTO analyses (document_id, studio, status, run_id, blueprint_version, inputs) VALUES ($1, 'compliance-check', 'succeeded', 'run-batch-2', '1.0.0', $2)",
+      [summary.id, JSON.stringify({ jurisdiction: "QC", asOf: "2026-03-01" })],
+    );
+    const preview = await previewBatch(
+      owner,
+      "file,check\nautre.pdf,compliance",
+      [pdf("autre.pdf", bytes)],
+      await settingsFor(owner),
+      new Date(),
+    );
+    expect(preview.rows.map((r) => r.state)).toEqual(["check"]);
   });
 
   it("a batch over the workspace's row limit is refused with the limit", async () => {
