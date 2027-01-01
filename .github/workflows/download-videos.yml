@@ -33,7 +33,7 @@ jobs:
           persist-credentials: false
           ref: main
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -96,7 +96,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
-    uses: krizaka/.github/.github/workflows/mobile-e2e.yml@d917d05a492b99e8125098316cd5ee00021960a1 # main (krizaka/.github#318)
+    uses: krizaka/.github/.github/workflows/mobile-e2e.yml@d2c26eb377c259ec6157b978319cffd0d65dbc5d # main (krizaka/.github#318)
     with:
       app-id: com.krizaka.verikora
       app-directory: apps/mobile
@@ -135,7 +135,7 @@ jobs:
           persist-credentials: false
           ref: main
       # The shared film tooling (ffmpeg and the recorder, krizaka-rust film/), pinned by SHA like the org's other actions.
-      - uses: krizaka/krizaka-rust/.github/actions/film@4224e7e66c17f56e5bee0f6ada9d00605d3d54c8 # main
+      - uses: krizaka/krizaka-rust/.github/actions/film@c3bb12f72a0501d62c9733331ad0b193a85d4f2f # main
         id: film
       # One clip per language and theme, as the web clips (verikora#3974): the app runs in each, the library holds a folder named like a
       # person's own, and a recording whose screens are in the other language or theme fails the journey before the manifest.
@@ -175,7 +175,7 @@ jobs:
     permissions:
       contents: write # commits the generated videos
       pull-requests: write # opens the pull request with the generated videos
-    uses: krizaka/.github/.github/workflows/app-videos.yml@d917d05a492b99e8125098316cd5ee00021960a1 # main (krizaka/.github#374: sites/<product>/download)
+    uses: krizaka/.github/.github/workflows/app-videos.yml@d2c26eb377c259ec6157b978319cffd0d65dbc5d # main (krizaka/.github#374: sites/<product>/download)
     with:
       product: verikora
       manifest: apps/web/content/app-videos.json
