@@ -541,6 +541,7 @@
       "authenticityTitle": "Traces de modification",
       "authenticityText": "Le fichier PDF lui-même : producteur, dates, enregistrements successifs.",
       "jurisdiction": "Juridiction",
+      "jurisdictionPick": "Choisissez la loi à appliquer",
       "documentType": "Nature du document",
       "documentTypes": {
         "lease": "Un bail de logement",
