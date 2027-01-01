@@ -159,10 +159,7 @@ describe.runIf(enabled)("the free pilot", () => {
       },
       {
         email,
-        password: "a-long-enough-password",
         locale: "en",
-        acceptTerms: true,
-        acceptPrivacy: true,
         pilotCode: c.code,
       },
       NOW,
@@ -174,7 +171,7 @@ describe.runIf(enabled)("the free pilot", () => {
     expect((await entitlementOf(query, id, NOW)).credits).toBe(0);
     const verified = await verifyEmail(
       {
-        query,
+        run: transaction,
         redeemPilot: async (accountId, typed) => {
           await redeemCreditCode({
             code: typed,
@@ -186,6 +183,7 @@ describe.runIf(enabled)("the free pilot", () => {
         },
       },
       token,
+      { password: "a-long-enough-password", locale: "en", acceptTerms: true, acceptPrivacy: true },
       NOW,
     );
     expect(verified).toBe("VERIFIED");
@@ -258,10 +256,7 @@ describe.runIf(enabled)("the free pilot", () => {
       const email = `r-${randomUUID()}@verikora.test`;
       const res = await post(signUpRoute, {
         email,
-        password: "a-long-enough-password",
         locale: "en",
-        acceptTerms: true,
-        acceptPrivacy: true,
         pilotCode: "NOSUCHCODE3",
       });
       expect(res.status).toBeGreaterThanOrEqual(400);
@@ -274,10 +269,7 @@ describe.runIf(enabled)("the free pilot", () => {
       const c = await pilot();
       const res = await post(signUpRoute, {
         email: `c-${randomUUID()}@verikora.test`,
-        password: "a-long-enough-password",
         locale: "en",
-        acceptTerms: true,
-        acceptPrivacy: true,
         pilotCode: c.code,
       });
       expect(res.status).toBe(403);
