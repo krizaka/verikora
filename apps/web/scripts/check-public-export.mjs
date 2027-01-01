@@ -52,9 +52,8 @@ export function checkSharedFiles(dir) {
     .map((f) => `missing file of the export: ${f}`);
   if (!existsSync(join(dir, "sitemap.xml"))) return problems;
   const sitemap = readFileSync(join(dir, "sitemap.xml"), "utf8");
-  for (const route of PUBLIC_ROUTES)
-    if (!sitemap.includes(`<loc>${PUBLIC_ORIGIN}${route}/</loc>`)) problems.push(`sitemap.xml does not list ${route}`);
-  return problems;
+  const unlisted = PUBLIC_ROUTES.filter((route) => !sitemap.includes(`<loc>${PUBLIC_ORIGIN}${route}/</loc>`));
+  return [...problems, ...unlisted.map((route) => `sitemap.xml does not list ${route}`)];
 }
 
 const OG_IMAGE = /<meta[^>]*property="og:image"[^>]*content="([^"]*)"/g;

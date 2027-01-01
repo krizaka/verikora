@@ -31,7 +31,7 @@ describe("the public target", () => {
     expect(urls).toEqual(PUBLIC_ROUTES.map((route) => `https://www.verikora.com${route}/`).sort());
     for (const entry of entries) {
       expect(entry.lastModified).toBeUndefined();
-      for (const alternate of Object.values(entry.alternates?.languages ?? {})) expect(urls).toContain(alternate);
+      expect(urls).toEqual(expect.arrayContaining(Object.values(entry.alternates?.languages ?? {})));
     }
   });
 
