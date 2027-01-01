@@ -11,7 +11,13 @@ import { assertFeature, assertUserConnectors } from "@/lib/settings/guards";
 import { CLOUD, completeConnection } from "@/lib/storage/cloud-connect";
 import { registerCloud } from "@/lib/storage/own-providers";
 import { actorOf } from "@/lib/storage/providers";
-import { assertOwnStorageEmpty, loadSettings, movesOwnStorage, saveCloud } from "@/lib/storage/settings";
+import {
+  assertOwnStorageEmpty,
+  keysInOwnCloud,
+  loadSettings,
+  movesOwnStorage,
+  saveCloud,
+} from "@/lib/storage/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -46,12 +52,18 @@ export const GET = (req: Request) =>
       if (movesOwnStorage(await loadSettings(query, session.account.id), { mode: STORAGE_MODE.cloud, connector })) {
         await assertOwnStorageEmpty(query, session.account.id);
       }
-      const providerId = await registerCloud(own, actorOf(session.account), session.account.id, {
-        connector,
-        clientId: grant.clientId,
-        clientSecret: grant.clientSecret,
-        refreshToken: grant.refreshToken,
-      });
+      const providerId = await registerCloud(
+        own,
+        actorOf(session.account),
+        session.account.id,
+        {
+          connector,
+          clientId: grant.clientId,
+          clientSecret: grant.clientSecret,
+          refreshToken: grant.refreshToken,
+        },
+        await keysInOwnCloud(query, session.account.id),
+      );
       await saveCloud(query, session.account.id, connector, providerId, new Date());
       await audit({
         action: "storage.cloud_connected",
