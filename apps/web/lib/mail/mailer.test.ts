@@ -123,17 +123,22 @@ describe("sending the three links", () => {
     expect(JSON.stringify(log)).not.toMatch(/example\.test/);
   });
 
-  it.each([
-    [confirm, "confirm-email"],
-    [reset, "password-reset"],
-    [change, "email-change"],
-  ])("every account mail is delivered by the module, and logged with a hash (%#)", async (one, template) => {
-    const { store, mail } = world();
-    await mail(one);
-    const log = await store.recent(10);
-    expect(log).toHaveLength(1);
-    expect(log[0]).toMatchObject({ status: "sent", template, locale: one.locale, to: hashAddress(one.to) });
-    expect(JSON.stringify(log)).not.toMatch(/example\.test|token=/);
+  it("every account mail is delivered by the module, and logged with a hash", async () => {
+    const kinds = [
+      [confirm, "confirm-email"],
+      [reset, "password-reset"],
+      [change, "email-change"],
+      [{ ...change, kind: "signupInvitation", days: 7 }, "signup-invitation"],
+      [{ ...change, kind: "reportLink", senderName: "Eric", expiresOn: "2027-02-01" }, "report-link"],
+    ] as [AccountMail, string][];
+    for (const [one, template] of kinds) {
+      const { store, mail } = world();
+      await mail(one);
+      const log = await store.recent(10);
+      expect(log, template).toHaveLength(1);
+      expect(log[0]).toMatchObject({ status: "sent", template, locale: one.locale, to: hashAddress(one.to) });
+      expect(JSON.stringify(log)).not.toMatch(/example\.test|token=/);
+    }
   });
 
   it.each(["<eric@example.test>", "a, <eric@example.test>", "Eric <eric@example.test>", "a@b.test;eric@example.test"])(
@@ -175,21 +180,19 @@ describe("a deployment that is not production (ADR-033, decision 8)", () => {
   const at = (environment: string | undefined, allowlist = LIST) =>
     world(200, { ...CONFIG, APP_ENVIRONMENT: environment }, allowlist);
 
-  it.each(["dev", undefined, "staging"])(
-    "%s: off production the subject says test and only the allowlist is mailed",
-    async (environment) => {
+  it("off production the subject says test and only the allowlist is mailed", async () => {
+    for (const environment of ["dev", undefined, "staging"]) {
       const { sent, mail } = at(environment);
       await expect(mail(change)).rejects.toMatchObject({ status: 403, body: { code: "MAIL_TEST_ONLY" } });
       await expect(mail(change)).rejects.not.toThrow(/example/);
-      await expect(mail({ ...change, to: "new@example.test, x <eric@example.test>" })).rejects.toMatchObject({
-        status: 400,
-      });
+      const two = { ...change, to: "new@example.test, x <eric@example.test>" };
+      await expect(mail(two)).rejects.toMatchObject({ status: 400 });
       expect(sent).toHaveLength(0);
       await mail(confirm);
       expect(sent).toHaveLength(1);
       expect(sent[0]!.form.get("subject")).toMatch(new RegExp(`^\\[test ${environment ?? "dev"}\\] Confirmez`));
-    },
-  );
+    }
+  });
 
   it("« production » is not a word a deployment can slip in: only `prod` mails everyone", async () => {
     const { sent, mail } = at("production");
