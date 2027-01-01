@@ -11,9 +11,9 @@ import { env } from "@/lib/env";
 import { asLocale, getDictionary } from "@/lib/i18n";
 import { paymentsFrom } from "@/lib/payments/config";
 import { pricingView } from "@/lib/prices/pricing-view";
-import { isSoldKind, SOLD } from "@/lib/pricing";
 import { statusLine } from "@/lib/product-status";
 import { settingsFor } from "@/lib/settings/guards";
+import { isSoldKind, SOLD } from "@/lib/sold";
 
 type PlanProps = ComponentProps<typeof PricingContent>;
 

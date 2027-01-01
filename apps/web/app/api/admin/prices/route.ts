@@ -8,8 +8,8 @@ import { handle, readJson } from "@/lib/http";
 import { paymentsFrom } from "@/lib/payments/config";
 import { processorSync } from "@/lib/payments/processor-sync";
 import { appPrices } from "@/lib/prices/catalogue";
-import { SOLD, SOLD_KINDS } from "@/lib/pricing";
 import { settingsRefusal } from "@/lib/settings/refusal";
+import { SOLD, SOLD_KINDS } from "@/lib/sold";
 
 export const dynamic = "force-dynamic";
 

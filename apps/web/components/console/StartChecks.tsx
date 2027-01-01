@@ -14,6 +14,7 @@ import {
   type Jurisdiction,
   JURISDICTIONS,
   queryKeys,
+  type StartAnalysis,
   type Studio,
 } from "@verikora/core";
 import { useSearchParams } from "next/navigation";
@@ -37,12 +38,13 @@ import { complianceOptions, offeredKinds } from "./document-view-model";
 const compliance = createKrizakaForm({
   schema: z.object({
     documentType: z.enum(CHECK_KINDS),
-    jurisdiction: z.enum(JURISDICTIONS),
+    /** Empty until the person chooses: no law is guessed for a territory we do not know. */
+    jurisdiction: z.enum(["", ...JURISDICTIONS]),
     asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   }),
   defaultValues: {
     documentType: "lease" as CheckKind,
-    jurisdiction: "QC" as (typeof JURISDICTIONS)[number],
+    jurisdiction: "" as Jurisdiction | "",
     asOf: localDay(new Date(), LAW_TIME_ZONE),
   },
 });
@@ -58,12 +60,14 @@ function StartCompliance({
   jurisdictions,
   options,
   initialType,
+  law,
   afterFailure = false,
 }: Readonly<{
   afterFailure?: boolean;
   documentId: string;
   disabled: boolean;
   initialType: CheckKind;
+  law: Jurisdiction | null;
   jurisdictions: readonly (typeof JURISDICTIONS)[number][];
   options: readonly CheckKind[];
 }>) {
@@ -80,25 +84,27 @@ function StartCompliance({
   );
   const start = useMutation({
     // The request is the kind's ruleset in force on the check's date (lib/check-flow `namedRulesFor`): never a lease's rules for another kind.
-    mutationFn: (body: { documentType: CheckKind; jurisdiction: string; asOf: string }) => {
-      const request = namedRulesFor(body.documentType, body.jurisdiction as (typeof JURISDICTIONS)[number], body.asOf);
-      if (!request) throw new Error("KIND_NOT_VERIFIED");
-      return krizakaFetch(`/api/documents/${documentId}`, { method: "POST", json: request });
-    },
+    mutationFn: (request: StartAnalysis) =>
+      krizakaFetch(`/api/documents/${documentId}`, { method: "POST", json: request }),
     onSuccess: (data) => {
       setReused(Boolean((data as { reused?: boolean } | null)?.reused));
       return client.invalidateQueries({ queryKey: queryKeys.document(documentId) });
     },
   });
   const form = compliance.useForm({
-    defaultValues: { documentType: initialType, jurisdiction: "QC", asOf: localDay(new Date(), LAW_TIME_ZONE) },
+    defaultValues: { documentType: initialType, jurisdiction: law ?? "", asOf: localDay(new Date(), LAW_TIME_ZONE) },
     i18n: { t: (key, vars) => say(key, vars as Record<string, string | number> | undefined), locale },
     onSubmit: async (values) => {
       setProblem(null);
-      if (!namedRulesFor(values.documentType, values.jurisdiction, values.asOf))
+      if (values.documentType === "lease" && !values.jurisdiction) {
+        return setProblem(say("analysis.jurisdictionPick"));
+      }
+      const request = namedRulesFor(values.documentType, values.jurisdiction || undefined, values.asOf);
+      if (!request) {
         return setProblem(say("analysis.notVerified"));
+      }
       try {
-        await start.mutateAsync(values);
+        await start.mutateAsync(request);
       } catch (error) {
         const code = errorKey(error);
         if (code === "PAYWALL" || code === "FAIR_USE") setPaywall(code);
@@ -127,6 +133,7 @@ function StartCompliance({
             <form.Select
               name="jurisdiction"
               label={say("analysis.jurisdiction")}
+              placeholder={say("analysis.jurisdictionPick")}
               options={jurisdictions.map((j) => ({ value: j, label: say(`analysis.jurisdictions.${j}`) }))}
             />
           )
@@ -204,6 +211,8 @@ type StartProps = {
     /** The roles that run each kind of check, to say where a check not offered here can be run. */
     rolesByKind?: RolesByKind;
   };
+  /** The law the lease form starts on (`startingLaw`); null asks the person. */
+  law: Jurisdiction | null;
   examinable: boolean;
   running: (studio: Studio) => boolean;
   /** The newest check did not finish: « Try again » leads the page, so this form is not a second filled button. */
@@ -256,9 +265,10 @@ function CheckNotOffered({ kind, roles }: Readonly<{ kind: CheckKind; roles: rea
 function ComplianceBody({
   doc,
   offer,
+  law,
   running,
   afterFailure,
-}: Readonly<Pick<StartProps, "doc" | "offer" | "running" | "afterFailure">>) {
+}: Readonly<Pick<StartProps, "doc" | "offer" | "law" | "running" | "afterFailure">>) {
   const { say } = useSay();
   const detectedKind = doc.insight?.understanding.check?.documentType ?? null;
   const compliancePlan = planCheck({
@@ -292,6 +302,7 @@ function ComplianceBody({
         initialType={isCheckKind(doc.kind) ? doc.kind : (detectedKind ?? "lease")}
         disabled={running("compliance-check")}
         afterFailure={afterFailure}
+        law={law}
         jurisdictions={offer.jurisdictions}
         options={options}
       />
@@ -304,13 +315,14 @@ function StartBody({
   studio,
   doc,
   offer,
+  law,
   examinable,
   running,
   afterFailure,
 }: Omit<StartProps, "perspective"> & { studio: Studio }) {
   if (studio === "document-authenticity")
     return <AuthenticityBody doc={doc} examinable={examinable} running={running} />;
-  return <ComplianceBody doc={doc} offer={offer} running={running} afterFailure={afterFailure} />;
+  return <ComplianceBody doc={doc} offer={offer} law={law} running={running} afterFailure={afterFailure} />;
 }
 
 const TITLE: Record<Studio, string> = {
@@ -329,6 +341,7 @@ export function StartCards(props: Readonly<StartProps>) {
           <StartBody
             doc={props.doc}
             offer={props.offer}
+            law={props.law}
             examinable={props.examinable}
             running={props.running}
             afterFailure={props.afterFailure}
@@ -372,6 +385,7 @@ export function StartCheckActions({ done, ...props }: StartProps & { done: reado
               <StartBody
                 doc={props.doc}
                 offer={props.offer}
+                law={props.law}
                 examinable={props.examinable}
                 running={props.running}
                 studio={studio}

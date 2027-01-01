@@ -93,7 +93,7 @@ accounts there, into `apps/web/out-public/` (plain files: any static host serves
 - **The check**: `build:public` ends with `scripts/check-public-export.mjs` (also `pnpm --filter @verikora/web check:public`),
   covered by `lib/public-build/export-check.test.ts`. It lists the exported HTML pages and fails on any route outside the list,
   on a missing one, and on any `sign-in`, `/api/`, `dev.` host or session cookie code in the output.
-  CI runs both in its build step (`pnpm build:ci`: the app, then the export, then the check), so a red export turns the one
+  CI runs both in its build step (`pnpm build:ci`: the app, the check of its scripts, then the export, then the check), so a red export turns the one
   required check, `ci / CI gate`, red and the pull request cannot merge; `scripts/ci-public-export.test.mjs` holds the wiring.
 - **Where it is served**: [`deploy/digitalocean/www.app.yaml`](deploy/digitalocean/www.app.yaml), the static site of
   `www.verikora.com` (team krizaka-prod), built from `main` with the same two commands. It updates the coming-soon app in place,
