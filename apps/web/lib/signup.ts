@@ -50,22 +50,20 @@ export const isVerifyToken = (v: string | undefined | null): v is string => !!v 
 
 /** Keeps the address, unconfirmed and without a password (or sends a new link to one already kept), and mails the link. Always resolves the same way. */
 export async function signUp(deps: SignUpDeps, input: SignUpInput, now: Date): Promise<{ accountId: string | null }> {
-  const [existing] = await deps.query<{ id: string; email_verified_at: Date | null }>(
+  // Two sign-ups of a new address at once: the second finds the first's row, and the answer stays the same.
+  await deps.query("INSERT INTO accounts (email, locale) VALUES ($1, $2) ON CONFLICT DO NOTHING", [
+    input.email,
+    input.locale,
+  ]);
+  const [account] = await deps.query<{ id: string; email_verified_at: Date | null }>(
     "SELECT id, email_verified_at FROM accounts WHERE email = $1",
     [input.email],
   );
-  if (existing?.email_verified_at) {
+  if (!account || account.email_verified_at) {
     // a real account: say nothing, send nothing
     return { accountId: null };
   }
-  let id = existing?.id;
-  if (!id) {
-    const [row] = await deps.query<{ id: string }>(
-      "INSERT INTO accounts (email, locale) VALUES ($1, $2) RETURNING id",
-      [input.email, input.locale],
-    );
-    id = row!.id;
-  }
+  const { id } = account;
   const token = (deps.token ?? newVerifyToken)();
   await deps.query(
     "INSERT INTO email_verifications (account_id, token_hash, expires_at, pilot_code) VALUES ($1, $2, $3::timestamptz + make_interval(hours => $4), $5)",
@@ -97,6 +95,11 @@ export async function verifyEmail(
   }
   const passwordHash = await hashPassword(input.password);
   const opened = await deps.run(async (tx) => {
+    // The account first, then its links: two links of one address opened together wait their turn instead of blocking each other.
+    await tx(
+      "SELECT a.id FROM accounts a JOIN email_verifications v ON v.account_id = a.id WHERE v.token_hash = $1 FOR UPDATE OF a",
+      [tokenHash(token)],
+    );
     const [link] = await tx<{ account_id: string; pilot_code: string | null }>(
       "UPDATE email_verifications SET used_at = $2 WHERE token_hash = $1 AND used_at IS NULL AND expires_at > $2 RETURNING account_id, pilot_code",
       [tokenHash(token), now],

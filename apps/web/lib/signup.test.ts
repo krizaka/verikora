@@ -37,11 +37,15 @@ function fakeDb() {
     [
       "INSERT INTO accounts",
       ([email]) => {
+        if (accounts.some((x) => x.email === email)) {
+          return [];
+        }
         const a = { id: `acc-${accounts.length + 1}`, email: String(email), email_verified_at: null };
         accounts.push(a);
-        return [{ id: a.id }];
+        return [];
       },
     ],
+    ["SELECT a.id FROM accounts a JOIN email_verifications", () => []],
     [
       "INSERT INTO email_verifications",
       ([account, hash, at, hours]) => {

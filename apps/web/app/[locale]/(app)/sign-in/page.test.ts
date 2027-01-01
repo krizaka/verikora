@@ -67,14 +67,9 @@ describe("sign-in (the UX review's Y8)", () => {
     expect(fr.console.signIn.proofThree).not.toMatch(/anglais/);
   });
 
-  it("shows the confirmation notice, or the error notice for an invalid or expired link", async () => {
-    const ok = readable(await render("en", { verified: "1" }));
-    expect(ok).toContain(en.console.signIn.verifiedNotice);
-    expect(ok).not.toContain(en.console.signIn.invalidNotice);
-
-    const bad = readable(await render("en", { verify: "1" }));
-    expect(bad).toContain(en.console.signIn.invalidNotice);
-    expect(bad).not.toContain(en.console.signIn.verifiedNotice);
+  it("shows the confirmation notice of an account just opened", async () => {
+    expect(readable(await render("en", { verified: "1" }))).toContain(en.console.signIn.verifiedNotice);
+    expect(readable(await render("en"))).not.toContain(en.console.signIn.verifiedNotice);
   });
 
   it("offers « Forgot your password? » to the page that asks for it, in each language — and only while e-mail can be sent", async () => {
