@@ -21,6 +21,9 @@ pnpm test               # jest-expo: the pure rules (pre-flight, checks, stages,
 pnpm exec expo start    # a development build; EXPO_PUBLIC_APP_URL points it at another backend
 ```
 
+**The Expo account** is written nowhere: `app.config.js` takes the owner from `MOBILE_BUILD_OWNER`. Without it, Expo uses the signed-in account; whoever builds
+(`eas build`) with another account than the project's sets it to the project's owner.
+
 **Universal links** (verikora#155): `https://www.verikora.com/fr/app/…` opens the app when it is installed. iOS lists the hosts in
 `associatedDomains`, Android has a verified (`autoVerify`) intent filter; the web serves the two files the phones check —
 `/.well-known/apple-app-site-association` (set `APP_IOS_TEAM_ID`) and `/.well-known/assetlinks.json` (set

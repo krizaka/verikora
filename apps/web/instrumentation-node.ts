@@ -77,11 +77,7 @@ async function start() {
   const e = readEnv();
   const { appSettings } = await import("./lib/settings/instance");
   const { seedLegacyValues } = await import("./lib/settings/seed");
-  const legacy = await seedLegacyValues(
-    appSettings(),
-    { signupOpen: e.AUTH_SIGNUP_ENABLED, purgeAfterHours: e.APP_PURGE_AFTER_HOURS },
-    new Date(),
-  );
+  const legacy = await seedLegacyValues(appSettings(), { purgeAfterHours: e.APP_PURGE_AFTER_HOURS }, new Date());
   if (legacy.length) {
     logInfo(`[verikora] settings seeded from the environment: ${legacy.join(", ")}`);
   }

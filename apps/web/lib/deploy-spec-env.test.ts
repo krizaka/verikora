@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { productionProblems, readEnv } from "./env";
+import { productionProblems } from "./env";
 import { generateSigningKeyBase64 } from "./report-key";
 
 // A deployment whose container refuses to boot fails its health check and is rolled back (krizaka-internal#3878: eleven deployments
@@ -58,10 +58,6 @@ describe("the DigitalOcean specs give the container every key its boot requires"
     expect(productionProblems(env)).toEqual([]);
   });
 
-  it("dev.verikora.com says who may come in: its invited accounts, never nobody by omission", () => {
-    expect(webEnv(readSpec("dev.app.yaml")).APP_ACCESS).toBe("invitation");
-  });
-
   it("only the commit is read at build and no secret reaches the build", () => {
     for (const name of specs) {
       const entries = [...readSpec(name).matchAll(/- \{([^}]*)\}/gs)].map((m) => m[1]!);
@@ -76,6 +72,16 @@ describe("the DigitalOcean specs give the container every key its boot requires"
         name,
       ).toEqual([]);
     }
+  });
+
+  it("the dev spec opens by invitation, and the retired flag can only say closed", () => {
+    const entries = [...readSpec("dev.app.yaml").matchAll(/- \{([^}]*)\}/gs)].map((m) => m[1]!);
+    const access = entries.filter((entry) => /key:\s*APP_ACCESS\b/.test(entry));
+    expect(access).toHaveLength(1);
+    expect(access[0]).toMatch(/scope:\s*RUN_TIME/);
+    expect(access[0]).toMatch(/value:\s*"invitation"/);
+    // Nothing reads it any more; it leaves the file when the apply can drop a live variable (it refuses the whole file otherwise).
+    expect(webEnv(readSpec("dev.app.yaml")).AUTH_SIGNUP_ENABLED).toBe("false");
   });
 
   it("refuses a spec that forgets the tenant (the test sees what #3878 was)", () => {

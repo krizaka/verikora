@@ -5,6 +5,7 @@ import { type AccountMail, fromAuthMail, intentionOf, type MailConfig, mailEnvOf
 
 /** Verikora's mail (verikora#48): templates of @krizaka/email in Verikora's brand, through the MAIL_* provider, once per link, never to a reported address. */
 const CONFIG: MailConfig = {
+  APP_ENVIRONMENT: "prod",
   MAIL_PROVIDER: "mailgun",
   MAIL_API_KEY: "test-key",
   MAIL_DOMAIN: "mg.example.test",
@@ -129,6 +130,39 @@ describe("sending the three links", () => {
       },
     );
     await expect(mail(confirm)).rejects.toThrow();
+  });
+});
+
+describe("a deployment that is not production (ADR-033, decision 8)", () => {
+  const dev = (environment: string | undefined, testAddresses = "test@krizaka.com, Eric@Example.test") => {
+    const { sent, fetcher } = provider();
+    const log = memoryLog();
+    const ports = { log, suppression: memorySuppression(), idempotency: memoryIdempotency() };
+    const config = { ...CONFIG, APP_ENVIRONMENT: environment };
+    return { sent, mail: mailerFor(config, { fetch: fetcher, ...ports, testAddresses: async () => testAddresses }) };
+  };
+
+  it.each(["dev", undefined, "staging"])(
+    "%s: a person who is not a test address is refused, and nothing leaves",
+    async (environment) => {
+      const { sent, mail } = dev(environment);
+      await expect(mail(change)).rejects.toMatchObject({ status: 403, body: { code: "MAIL_TEST_ONLY" } });
+      await expect(mail(change)).rejects.not.toThrow(/example/);
+      expect(sent).toHaveLength(0);
+    },
+  );
+
+  it("mails a test address, whatever its case, under a name that says test", async () => {
+    const { sent, mail } = dev("dev");
+    await mail(confirm);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.form.get("from")).toBe("Verikora test <no-reply@mg.example.test>");
+  });
+
+  it("an empty list mails nobody", async () => {
+    const { sent, mail } = dev("dev", " , ");
+    await expect(mail(confirm)).rejects.toMatchObject({ body: { code: "MAIL_TEST_ONLY" } });
+    expect(sent).toHaveLength(0);
   });
 });
 

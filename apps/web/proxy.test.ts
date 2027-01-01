@@ -16,7 +16,7 @@ describe("the proxy carries the language of the address to the page (the UX revi
     ).toBe("fr");
   });
   it("walks every localised address, even one with a dot in a segment, so its 404 has the language", () => {
-    expect(config.matcher).toContain("/(en|fr)/:path*");
+    expect(config.matcher.some((m) => new RegExp(`^${m}$`).test("/fr/screening/missing.pdf"))).toBe(true);
     expect(
       proxy(request("https://www.verikora.com/fr/screening/missing.pdf")).headers.get("x-middleware-request-x-locale"),
     ).toBe("fr");

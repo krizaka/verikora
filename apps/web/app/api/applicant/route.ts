@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { storeForDocument } from "@/app/active-store";
+import { assertAccess, DOOR } from "@/lib/access/access";
 import {
   APPLICATION_ERASED,
   CONSENT_MEANS,
@@ -63,6 +64,7 @@ const body = z.discriminatedUnion("action", [
  */
 export function POST(req: Request) {
   return handle(async () => {
+    assertAccess(DOOR.tokenLink);
     await limit("applicant", req, null);
     const input = await readJson(req, body);
     const now = new Date();

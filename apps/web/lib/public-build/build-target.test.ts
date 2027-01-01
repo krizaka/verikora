@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PUBLIC_ROUTES } from "./routes.mjs";
+import { PUBLIC_ROUTES } from "../public-routes.mjs";
 
 /** What the public target changes in the one-line differences (krizaka-internal#4148): no API section, no terms, no download, no notice. */
 afterEach(() => {

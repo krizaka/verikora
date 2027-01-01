@@ -11,10 +11,6 @@ import { DEV_TENANT, TENANT_ID } from "./tenant";
  * never by product or vendor: the vendor is a value, `AI_PROVIDER=sovkora`). A production server refuses to start
  * without its secrets (instrumentation.ts calls `assertProductionEnv`): no demo mode, no default key.
  */
-const flag = z
-  .string()
-  .optional()
-  .transform((v) => v?.trim().toLowerCase() === "true");
 const list = z
   .string()
   .optional()
@@ -34,7 +30,7 @@ export const envSchema = z.object({
   APP_SEARCH_INDEXING: z.enum(["on", "off"]).default("on"),
   /** Which environment this deployment is: a flow is enabled per environment (ADR-0003). */
   APP_ENVIRONMENT: z.enum(["dev", "prod"]).default("dev"),
-  /** Who may come in: `closed` (the public pages alone, no account, no data: nothing below is required), `invitation` or `open`. Unset, the boot asks for everything, as when open. */
+  /** Who may come in: `closed` (the public pages alone, no account, no data: nothing below is required), `invitation` or `open`. Unset, the boot asks for everything and every door stays shut (lib/access/access.ts). */
   APP_ACCESS: z.enum(ACCESS).optional(),
   /** The backfill of ADR-0012: the bytes still in `documents.content` move to the store (`on`), are only counted (`dry-run`), or stay (`off`). */
   APP_DOCUMENTS_BACKFILL: z.enum(["on", "dry-run", "off"]).default("on"),
@@ -64,8 +60,6 @@ export const envSchema = z.object({
   DATABASE_CA_CERT: z.string().optional(),
   /** Keys the session tokens' hashes (≥ 32 characters). */
   AUTH_SESSION_SECRET: z.string().optional(),
-  /** Sign-up is closed unless this is `true` (closed on every dev deployment: QA accounts only). */
-  AUTH_SIGNUP_ENABLED: flag,
   /** Outgoing e-mail (the verification link). The vendor is a value: `MAIL_PROVIDER=mailgun`. Without all three, sign-up stays closed. */
   MAIL_PROVIDER: z.enum(["mailgun"]).optional(),
   MAIL_API_KEY: z.string().optional(),

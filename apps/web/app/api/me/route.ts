@@ -1,6 +1,7 @@
 import { meResponse } from "@krizaka/auth/contract";
 
 import { requestSessionToken } from "@/lib/access";
+import { assertAccess, DOOR } from "@/lib/access/access";
 import { env } from "@/lib/env";
 import { handle, HttpError } from "@/lib/http";
 import { limit } from "@/lib/limits";
@@ -17,6 +18,7 @@ export const dynamic = "force-dynamic";
  */
 export const GET = (req: Request) =>
   handle(async () => {
+    assertAccess(DOOR.session);
     const session = await resolveSession(requestSessionToken(req.headers));
     let account = null;
     if (session) {
