@@ -1,16 +1,18 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
 import {
+  activeConsents,
   assertAnalysisAllowed,
   assertUploadForApplication,
   CONSENT_PURPOSE,
   CONSENT_PURPOSES,
+  consentState,
   eraseApplication,
   grantConsent,
   hasConsent,
@@ -19,7 +21,7 @@ import {
   requireConsent,
   withdrawConsent,
 } from "./applicant-consent";
-import { migrate, query } from "./db";
+import { migrate, query, transaction } from "./db";
 import { byToken, requestScreening } from "./screening";
 
 /** verikora#131: the applicant's notice, the consent per purpose and the gates. The database cases run with DATABASE_IT=1. */
@@ -167,8 +169,101 @@ describe.runIf(process.env.DATABASE_IT === "1" && !!process.env.DATABASE_URL)("c
     expect((await byToken(token)).status).toBe("declined");
   });
 
+  // krizaka-internal#8145: the last thing the person asked for is what stands, in whatever order two requests meet.
+  const GIVEN = { noticeVersion: NOTICE_VERSION, means: "web-form" };
+  const waitingForALock = async () =>
+    (
+      await query<{ n: number }>(
+        "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
+      )
+    )[0]!.n;
+
+  it("the same consent sent twice at once is one consent, and one withdrawal ends it", async () => {
+    await Promise.all([
+      grantConsent(app, CONSENT_PURPOSE.DOCUMENT_KEEP, GIVEN, NOW),
+      grantConsent(app, CONSENT_PURPOSE.DOCUMENT_KEEP, GIVEN, NOW),
+    ]);
+    await withdrawConsent(app, CONSENT_PURPOSE.DOCUMENT_KEEP, NOW);
+    expect(await activeConsents(app)).not.toContain(CONSENT_PURPOSE.DOCUMENT_KEEP);
+  });
+
+  // krizaka-internal#8153: a request held up on the network is based on what its page had read, not on what came after.
+  it("a consent that arrives after a later withdrawal never stands", async () => {
+    const KEEP = CONSENT_PURPOSE.DOCUMENT_KEEP;
+    const late = { ...GIVEN, withdrawalsSeen: (await consentState(app)).withdrawals };
+    await grantConsent(app, KEEP, late, NOW);
+    await withdrawConsent(app, KEEP, NOW);
+    await expect(grantConsent(app, KEEP, late, NOW)).rejects.toMatchObject({
+      status: 409,
+      body: { code: "CONSENT_OUTDATED" },
+    });
+    expect(await activeConsents(app)).not.toContain(KEEP);
+
+    const { withdrawals } = await consentState(app);
+    expect(withdrawals).toBe(late.withdrawalsSeen + 1);
+    expect(await grantConsent(app, KEEP, { ...GIVEN, withdrawalsSeen: withdrawals }, NOW)).toBe(true);
+  });
+
+  it("a withdrawal that finds nothing active still stops a consent sent before it", async () => {
+    const KEEP = CONSENT_PURPOSE.DOCUMENT_KEEP;
+    await withdrawConsent(app, KEEP, NOW); // nothing stands now
+    const late = { ...GIVEN, withdrawalsSeen: (await consentState(app)).withdrawals };
+    // A second window withdraws while the consent of the first one is held up on the network.
+    expect(await withdrawConsent(app, KEEP, NOW)).toBe(false);
+    await expect(grantConsent(app, KEEP, late, NOW)).rejects.toMatchObject({ body: { code: "CONSENT_OUTDATED" } });
+    expect(await activeConsents(app)).not.toContain(KEEP);
+  });
+
+  it("a late consent that meets the withdrawal waits for it, then is refused", async () => {
+    const KEEP = CONSENT_PURPOSE.DOCUMENT_KEEP;
+    await grantConsent(app, KEEP, GIVEN, NOW);
+    const late = { ...GIVEN, withdrawalsSeen: (await consentState(app)).withdrawals };
+    let withdrawal: Promise<unknown> = Promise.resolve();
+    let consent: Promise<unknown> = Promise.resolve();
+    await transaction(async (tx) => {
+      await tx("SELECT 1 FROM screenings WHERE id = $1 FOR NO KEY UPDATE", [app]);
+      withdrawal = withdrawConsent(app, KEEP, NOW);
+      await vi.waitFor(async () => expect(await waitingForALock()).toBe(1), { timeout: 5_000 });
+      consent = grantConsent(app, KEEP, late, NOW).catch((error: unknown) => error);
+      await vi.waitFor(async () => expect(await waitingForALock()).toBe(2), { timeout: 5_000 });
+    });
+    await withdrawal;
+    expect(await consent).toMatchObject({ body: { code: "CONSENT_OUTDATED" } });
+    expect(await activeConsents(app)).not.toContain(KEEP);
+  });
+
+  it("a withdrawal is accepted whatever state it was based on", async () => {
+    const KEEP = CONSENT_PURPOSE.DOCUMENT_KEEP;
+    await grantConsent(app, KEEP, GIVEN, NOW);
+    await withdrawConsent(app, KEEP, NOW);
+    await grantConsent(app, KEEP, GIVEN, NOW); // given again in another window; the first one still shows the older state
+    expect(await withdrawConsent(app, KEEP, NOW)).toBe(true);
+    expect(await activeConsents(app)).not.toContain(KEEP);
+  });
+
+  it("a consent that arrives during the erasure never stands on the erased file", async () => {
+    const made = await requestScreening(
+      landlord,
+      { tenantName: "Noa Fictif", tenantEmail: `n-${stamp}@exemple.test`, scope: ["payment-history"] },
+      NOW,
+    );
+    // The file's row is held, so the erasure stops right before it marks the file: the consent comes at that moment.
+    let erasure: Promise<unknown> = Promise.resolve();
+    let consent: Promise<unknown> = Promise.resolve();
+    await transaction(async (tx) => {
+      await tx("SELECT 1 FROM screenings WHERE id = $1 FOR NO KEY UPDATE", [made.id]);
+      erasure = eraseApplication(made.id, landlord.id, async () => undefined, NOW);
+      await vi.waitFor(async () => expect(await waitingForALock()).toBe(1), { timeout: 5_000 });
+      consent = grantConsent(made.id, CONSENT_PURPOSE.DOCUMENT_CHECK, GIVEN, NOW);
+      await vi.waitFor(async () => expect(await waitingForALock()).toBe(2), { timeout: 1_000 }).catch(() => undefined);
+    });
+    await Promise.all([erasure, consent]);
+    expect((await byToken(made.token)).status).toBe("erased");
+    expect(await activeConsents(made.id)).toEqual([]);
+  });
+
   it("erasure blanks the personal fields and audits without the e-mail", async () => {
-    await eraseApplication(app, landlord.id, undefined, NOW);
+    await eraseApplication(app, landlord.id, async () => undefined, NOW);
     const row = await byToken(token);
     expect(row).toMatchObject({ status: "erased", tenant_name: "" });
     expect(row.tenant_email).toMatch(/@erased\.invalid$/);

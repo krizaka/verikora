@@ -11,8 +11,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import Home from "@/app/[locale]/page";
-import { heroFinding } from "@/lib/landing";
-import { ruleTitle } from "@/lib/rule-text";
+import { homeReading } from "@/lib/public-home";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
@@ -32,11 +31,12 @@ const PUBLIC = [
   "app/[locale]/screening",
   "app/[locale]/terms",
   "app/[locale]/(app)/app/verifications/report",
-  "app/[locale]/verify-email",
+  "components/home",
   "components/screening",
   "components/BarSession.tsx",
   "components/ClosingNoteView.tsx",
   "components/EmailTokenPage.tsx",
+  "components/SiteBar.tsx",
   "components/SiteChrome.tsx",
   "components/SiteFooter.tsx",
   "components/VerifyForm.tsx",
@@ -44,7 +44,9 @@ const PUBLIC = [
 
 function sources(path: string): { name: string; source: string }[] {
   const full = join(WEB, path);
-  if (statSync(full).isDirectory()) return readdirSync(full).flatMap((f) => sources(join(path, f)));
+  if (statSync(full).isDirectory()) {
+    return readdirSync(full).flatMap((f) => sources(join(path, f)));
+  }
   return /\.tsx?$/.test(path) && !path.includes(".test.") ? [{ name: path, source: readFileSync(full, "utf8") }] : [];
 }
 
@@ -62,9 +64,10 @@ describe("the public site, plain (P10)", () => {
     for (const name of [
       "app/[locale]/page.tsx",
       "app/[locale]/(app)/app/verifications/report/page.tsx",
-      "components/SiteChrome.tsx",
-    ])
+      "components/SiteBar.tsx",
+    ]) {
       expect(files.map((f) => f.name)).toContain(name);
+    }
   });
 
   it("uses a mono only on code: every font-mono sits on a <code> or a <pre>", () => {
@@ -88,25 +91,22 @@ describe("the public site, plain (P10)", () => {
 
   it("keeps the storage sentence off the home: the privacy notice says where the data lives (krizaka-internal#2562)", () => {
     for (const d of [en, fr]) {
-      expect(JSON.stringify([d.landing, d.productPage])).not.toMatch(/Toronto/);
+      expect(JSON.stringify([d.landing, d.publicHome])).not.toMatch(/Toronto/);
     }
   });
 
-  describe("the home, rendered (the product page template, krizaka-internal#4692)", async () => {
+  describe("the home, rendered (the validated page, krizaka-internal#8652)", async () => {
     const render = async (locale: "en" | "fr") =>
       renderToStaticMarkup(<ThemeProvider>{await Home({ params: Promise.resolve({ locale }) })}</ThemeProvider>);
     const pages = { en: await render("en"), fr: await render("fr") };
 
-    it("draws the template: the promise, the recorded finding with its article, the journey, the clause demo, the limits, one way in", () => {
+    it("draws the page: the title, the recorded findings with their articles, the limits, the documents, one way in", () => {
       for (const html of Object.values(pages)) {
-        expect(html).toContain("kz-pp-hero");
-        expect(html).toContain("kz-story");
-        expect(html).toContain("kz-clause");
-        expect(html).toContain("kz-pp-limits");
-        expect(html).toContain("kz-pp-closing");
-        expect(html).toContain("art. 1936");
-        expect(html).toContain('id="proof"');
-        expect(html).toContain('id="what"');
+        expect(html).toContain("kz-hero-title");
+        expect(html).toContain("art. 14.1(2)");
+        for (const id of ["proof", "bail", "documents", "limites", "contact"]) {
+          expect(html).toContain(`id="${id}"`);
+        }
       }
     });
 
@@ -118,21 +118,20 @@ describe("the public site, plain (P10)", () => {
       }
     });
 
-    it("says what it does not do, in each language, and tutoies no one", () => {
-      expect(pages.en).toContain(en.productPage.limits.items.decide);
-      expect(pages.fr).toContain(fr.productPage.limits.items.decide.replace(/'/g, "&#x27;"));
-      expect(JSON.stringify(fr.productPage)).not.toMatch(/\b(tu|ton|ta|tes|toi|ttes)\b/i);
+    it("says it does not replace a lawyer, in each language, and tutoies no one", () => {
+      expect(pages.en).toContain(en.publicHome.legalAdvice);
+      expect(pages.fr).toContain(fr.publicHome.legalAdvice);
+      expect(JSON.stringify(fr.publicHome)).not.toMatch(/\b(tu|ton|ta|tes|toi|ttes)\b/i);
     });
 
     it("never shows a French rule title on the /en page", () => {
-      const finding = heroFinding();
-      const [titleFr, titleEn] = [
-        ruleTitle(finding.ruleId, "fr", finding.title),
-        ruleTitle(finding.ruleId, "en", finding.title),
-      ];
-      expect(titleFr).not.toBe(titleEn);
-      expect(pages.en).toContain(titleEn);
-      expect(pages.en).not.toContain(titleFr.replace(/'/g, "&#x27;"));
+      const titles = (locale: "en" | "fr") => homeReading(locale).examples[0]!.findings.map((f) => f.title);
+      for (const title of titles("en")) {
+        expect(pages.en).toContain(title.replace(/'/g, "&#x27;"));
+      }
+      for (const title of titles("fr")) {
+        expect(pages.en).not.toContain(title.replace(/'/g, "&#x27;"));
+      }
     });
   });
 });

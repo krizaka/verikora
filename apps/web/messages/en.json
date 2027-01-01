@@ -23,7 +23,6 @@
       "privacy": "privacy notice",
       "signUpLink": "Create an account",
       "verifiedNotice": "Your address is confirmed. You can sign in.",
-      "invalidNotice": "This confirmation link is invalid or has expired.",
       "proofOne": "Every finding cites its rule and the line it rests on.",
       "proofTwo": "By default, a document is deleted once checked: only the report stays.",
       "proofThree": "Reports are written in French, the language of their rules.",
@@ -51,6 +50,7 @@
         "reading": "Reading the document…",
         "starting": "Starting the check…",
         "asking": "Which document? Answer just above.",
+        "askingTerritory": "Which territory? Answer just above.",
         "started": "Check started",
         "refused": "Not started: {reason}"
       },
@@ -316,12 +316,14 @@
       "dropTitle": "Drop your documents here",
       "browse": "Choose files",
       "inputLabel": "Choose files to check",
-      "hint": "PDF, Word (.docx), OpenDocument (.odt), text or photo (PNG, JPEG, HEIC), up to 10 MB each. A lease, a contract, an invoice.",
+      "hint": "PDF, Word (.docx), OpenDocument (.odt), text (.txt) or photo (PNG, JPEG, HEIC, WebP), up to 10 MB each. A lease, a contract, an invoice.",
       "refusedSize": "{name}: larger than 10 MB",
-      "refusedType": "{name}: only PDF, text files and photos",
+      "refusedType": "{name}: accepted formats: PDF, Word (DOCX), OpenDocument (ODT), text (TXT) or photo (PNG, JPEG, HEIC, WebP)",
       "refusedCount": "{name}: too many files at once",
       "kindPick": "Which document?",
       "kindUnsure": "Verikora did not recognise « {name} » for sure: say which document it is, and the check starts.",
+      "territoryPick": "Which territory?",
+      "territoryAsk": "« {name} » is a lease. Whose rules apply: which territory?",
       "options": "Options",
       "informative": "An informative check, not legal advice.",
       "kindHints": {
@@ -349,7 +351,7 @@
         "show": "Show",
         "photos": "{name} and {count} more photos, one document"
       },
-      "checkLead": "One file at a time; many at once? Import a batch.",
+      "checkLead": "One file or several at once; a lot of them? Import a batch.",
       "caption": "Your documents",
       "columns": {
         "title": "Document",
@@ -409,7 +411,7 @@
       "queued": "Waiting",
       "uploading": "Sending",
       "paused": "Paused",
-      "done": "Kept",
+      "done": "Sent",
       "error": "Not sent",
       "pause": "Pause",
       "resume": "Resume",
@@ -538,6 +540,7 @@
       "authenticityTitle": "Signs of editing",
       "authenticityText": "The PDF file itself: producer, dates, successive saves.",
       "jurisdiction": "Jurisdiction",
+      "jurisdictionPick": "Choose the law to apply",
       "documentType": "What the document is",
       "documentTypes": {
         "lease": "A residential lease",
@@ -831,7 +834,7 @@
       "IP_NOT_ALLOWED": "Not from this address.",
       "NOT_FOUND": "Not found.",
       "FILE_TOO_LARGE": "The file is larger than 10 MB.",
-      "UNSUPPORTED_TYPE": "Only PDF, text files and photos (PNG, JPEG, HEIC) are accepted.",
+      "UNSUPPORTED_TYPE": "Accepted formats: PDF, Word (DOCX), OpenDocument (ODT), text (TXT) or photo (PNG, JPEG, HEIC, WebP).",
       "EMPTY_FILE": "The file is empty.",
       "UNREADABLE_FILE": "This file cannot be opened: it is damaged or not a valid document.",
       "NO_TEXT": "This document has no text layer to check.",
@@ -866,7 +869,7 @@
       "OWN_ADDRESS": "You already own this report.",
       "EXPIRY_IN_THE_PAST": "The end date must be in the future.",
       "EMAIL_NOT_VERIFIED": "Confirm your e-mail address first: the link was sent when you signed up.",
-      "PAYWALL": "Your free audit is used: pay for this audit or go Pro.",
+      "PAYWALL": "Your free dossier is used. To check another one now, pay for it.",
       "KIND_NOT_VERIFIED": "This kind of document is not checked against the law yet.",
       "FAIR_USE": "Monthly fair-use limit reached.",
       "PAYMENTS_OFF": "Payment is not available yet.",
@@ -896,6 +899,7 @@
       "PASSWORD_TOO_SHORT": "The password must be at least 12 characters.",
       "PASSWORD_TOO_LONG": "The password is too long.",
       "RESET_INVALID": "This link is invalid or has expired. Ask for a new one.",
+      "VERIFY_INVALID": "This link is invalid or has expired. Sign up again to get another one.",
       "MAIL_OFF": "E-mail sending is not available yet.",
       "CANCEL_SUBSCRIPTION_FIRST": "Cancel your subscription in the billing portal first.",
       "EMAIL_MISMATCH": "The address you typed is not the account's.",
@@ -1014,6 +1018,7 @@
       "SIGNAL_NOT_FOUND": "This trace is no longer in the file.",
       "LINK_USED": "This link was already used.",
       "LIVE_PRICES_ARE_THE_OWNERS": "Live prices are changed by the owner only.",
+      "CONSENT_OUTDATED": "A consent was withdrawn since you opened this page. This is what is recorded: you can choose again.",
       "NOTICE_CHANGED": "The notice changed since you read it. Read it again.",
       "NOT_A_DRAFT": "Only a draft can be changed.",
       "NOT_A_LEASE": "This document does not look like a lease.",
@@ -1460,7 +1465,7 @@
       "privacyLink": "privacy notice",
       "submit": "Create my account",
       "sentTitle": "Check your mail",
-      "sent": "If this address can receive a message, a confirmation link is on its way (valid 24 hours). Open it to activate your account.",
+      "sent": "If this address can receive a message, a link is on its way (valid for 24 hours). Open it to choose your password.",
       "closedTitle": "Sign-up is not open yet.",
       "closed": "Verikora is not accepting new accounts at the moment.",
       "haveAccount": "Already have an account? Sign in",
@@ -1473,22 +1478,25 @@
       "inviteInvalid": "The link has expired, was already used or was replaced. Ask for a new invitation.",
       "readyTitle": "Your account is ready",
       "ready": "Your address is confirmed.",
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "tooShort": "At least 12 characters.",
+      "submitEmail": "Send me the link",
+      "emailUse": "This address is used to send you the link. You choose the password next, on the link's page.",
+      "privacyNotice": "Privacy notice"
     },
     "verifyEmail": {
-      "title": "Confirm your address",
-      "lead": "One click to activate your account.",
-      "button": "Confirm my address",
-      "invalid": "This link is invalid or has expired. Sign up again to get a new one.",
-      "verified": "Your address is confirmed. You can sign in.",
-      "invalidBanner": "This confirmation link is invalid or has expired."
+      "title": "Open your account",
+      "lead": "This address is yours. Choose your password to open the account.",
+      "invalidTitle": "This link no longer works",
+      "invalid": "It is invalid, already used or expired.",
+      "again": "Get a new link",
+      "verified": "Your address is confirmed. You can sign in."
     },
     "paywall": {
       "title": "Your free dossier is used",
-      "text": "One dossier is free every month. To check another one now, pay for it.",
       "payOne": "Pay for this document",
       "soon": "Payment coming soon.",
-      "notice": "{document} per dossier, plus taxes. Subscriptions are coming soon.",
+      "notice": "{document} per dossier, plus taxes.",
       "fairUseTitle": "Monthly limit reached",
       "fairUse": "Your subscription includes {limit} verifications a month. The limit resets at the start of next month.",
       "testMode": "Test mode: no real card is charged.",
@@ -1818,7 +1826,7 @@
       "appearance": {
         "lead": "How the app looks on this device. Kept in this browser.",
         "theme": "Theme",
-        "themeHint": "System follows your device; dark is the default.",
+        "themeHint": "System, the default, follows your device.",
         "density": "Density",
         "densityHint": "Compact tightens the rows and the gaps.",
         "themes": {
@@ -1827,7 +1835,7 @@
           "light": "Light",
           "lightHint": "Light surfaces.",
           "dark": "Dark",
-          "darkHint": "Dark surfaces, the default."
+          "darkHint": "Dark surfaces."
         },
         "densities": {
           "standard": "Standard",
@@ -3568,6 +3576,7 @@
       "title": "This check did not finish",
       "retry": "Try again",
       "chooseFile": "Choose another file",
+      "lawNotKept": "No report was produced. The law this check used was not kept, so it cannot be tried again. Start a new check and choose the law.",
       "creditRestored": "Your credit has been given back.",
       "retrying": "Checking again…",
       "unreadable": {
@@ -3858,7 +3867,7 @@
       },
       {
         "h": "Names and marks",
-        "p": "The names and logos of Verikora and Krizaka, and their birds, are marks of Technologies Krizaka Inc. (Trademarks Act, R.S.C. 1985, c. T-13). These terms, like the code licence, grant no right to those marks; their use is governed by the policy published at https://github.com/krizaka/.github/blob/main/TRADEMARKS.md."
+        "p": "The names and logos of Verikora and Krizaka, and their birds, are marks of Technologies Krizaka Inc. (Trademarks Act, R.S.C. 1985, c. T-13). These terms, like the code licence, grant no right to those marks; their use is governed by Krizaka's trademark policy."
       },
       {
         "h": "Limitation of liability",
@@ -4202,6 +4211,7 @@
     "error": {
       "CONSENT_REQUIRED": "No document is checked without your consent for this purpose.",
       "NOTICE_CHANGED": "The notice changed since you read it. Read it again, then consent.",
+      "CONSENT_OUTDATED": "A consent was withdrawn since you opened this page. This is what is recorded: you can choose again.",
       "APPLICATION_ERASED": "This application was erased."
     }
   },
@@ -4454,7 +4464,8 @@
       },
       "results": {
         "deleted": "deleted from the store",
-        "cleared": "emptied from the database"
+        "cleared": "emptied from the database",
+        "left-in-owner-cloud": "left in the manager's own cloud, which they disconnected: Verikora can no longer reach it"
       },
       "rules": {
         "after-check": "Deleted after its checks",
@@ -4503,24 +4514,22 @@
   "meta": {
     "siteName": "Verikora",
     "titleTemplate": "{title} · Verikora",
-    "description": "For Québec landlords. Verikora spots lease clauses to review, with their line and article."
+    "description": "For freelancers and small businesses in Québec. Before you sign or pay, Verikora shows the sentence to look at again in a contract, an invoice or a lease, with its article."
   },
   "chrome": {
     "brandHome": "Verikora, home",
-    "navLabel": "Verikora",
+    "skip": "Skip to content",
+    "navLabel": "Main",
     "nav": {
-      "what": "What it does",
-      "demo": "Sample lease",
-      "privacy": "Privacy",
-      "docs": "Docs",
-      "pricing": "Pricing"
+      "limites": "Its limits",
+      "documents": "Your documents"
     },
     "signIn": "Sign in",
-    "themeToggle": "Theme",
+    "themeToggle": "Change the theme",
     "languageLabel": "Language",
     "footerLabel": "Site footer",
-    "sourceCode": "Source code",
-    "license": "License FSL-1.1-ALv2",
+    "footerNav": "Footer links",
+    "home": "Home",
     "contact": "Contact",
     "support": "Support",
     "footerPlanned": "Planned",
@@ -4539,98 +4548,108 @@
     "signOut": "Sign out",
     "docs": "Documentation",
     "footerColumns": {
-      "code": "Public code",
-      "publisher": "Krizaka",
-      "publisherSite": "Who publishes Verikora"
+      "publisher": "Publisher",
+      "publisherSite": "Krizaka"
     },
     "media": {
       "recorded": "Recorded by our automated tests, on fictitious demo data, in the development build. No sound."
     }
   },
   "landing": {
-    "title": "Check the file before you offer the unit.",
+    "title": "Before you sign",
     "status": {
       "label": "Status",
-      "development": "In development: sign-up is closed while we test it on real Québec leases."
-    },
-    "review": "The Québec rules are written from the law and await a lawyer's review."
+      "development": "In development. Access is by invitation; sign-up will open when our goal is reached."
+    }
   },
   "stage": {
     "title": "Development version",
     "message": "Data can be reset at any time. This is not a commercial offer yet."
   },
-  "productPage": {
+  "publicHome": {
+    "contact": "Contact us",
     "hero": {
-      "title": "Spot lease clauses to review before sending.",
-      "lead": "For Québec landlords. Each finding cites its lease line and article.",
-      "primary": "Book a demo",
-      "sample": "Fictional sample",
-      "moment": "A lease clause, flagged with its article"
+      "title": "Before you",
+      "lead": "Verikora reads your contract, your invoice or your lease, and shows you the sentence to look at again.",
+      "audience": "For freelancers and small businesses in Québec."
     },
-    "scenes": {
-      "web-binder": {
-        "title": "Every document, its status.",
-        "line": "Your documents filed by folder, each showing its check status.",
-        "alt": "Silent video: the library files documents by folder, each showing its check status. Fictional data."
+    "example": {
+      "label": "Three fictional documents and what the reading returned",
+      "given": "Given",
+      "received": "Received",
+      "respected": "Nothing to review",
+      "toReview": "{count} to review",
+      "met": {
+        "one": "{count} met",
+        "other": "{count} met"
       },
-      "web-report": {
-        "title": "One report per lease.",
-        "line": "What was checked, and against which rules, ready to show.",
-        "alt": "Silent video: a lease's report lists what was checked and the rules applied. Fictional data."
+      "count": "out of {total} rules",
+      "more": {
+        "one": "And {count} other in the report.",
+        "other": "And {count} others in the report."
       },
-      "mac-library": {
-        "title": "Your folders, your Mac.",
-        "line": "Documents stay on your Mac. Only what a check needs is sent.",
-        "alt": "Silent video: the Mac app opens a folder of documents and shows each check's status. Fictional data.",
-        "frameTitle": "Verikora for Mac",
-        "note": "Mac app · in development"
+      "unsigned": "Signature: none in the text"
+    },
+    "examples": {
+      "contract": {
+        "tab": "Contract",
+        "word": "sign.",
+        "detail": "Fictional service contract, excerpt",
+        "caption": "Example. Fictional contract. Reading recorded on {date}, development version."
+      },
+      "invoice": {
+        "tab": "Invoice",
+        "word": "pay.",
+        "detail": "Fictional invoice, excerpt",
+        "caption": "Example. Fictional invoice, in French and English. Reading recorded on {date}, development version."
+      },
+      "lease": {
+        "tab": "Lease",
+        "word": "sign.",
+        "detail": "Fictional lease, excerpt",
+        "caption": "Example. Fictional lease, in French; Verikora explains in English. Reading recorded on {date}, development version."
       }
     },
     "limits": {
-      "title": "What it does not do.",
-      "items": {
-        "decide": "It does not decide. You do.",
-        "law": "It is not legal advice.",
-        "files": "It reads only what you give it."
+      "title": "It says what it does not check.",
+      "checks": "It checks",
+      "checksNot": "It does not check",
+      "contract": {
+        "label": "rules for a service contract",
+        "does": "Late-payment interest, the assignment of copyright and the signature.",
+        "doesNot": "The Québec Civil Code: ending the contract, penalties, non-competition."
+      },
+      "invoice": {
+        "label": "rules for an invoice",
+        "does": "The date, the total, the taxes, the payment terms and the format of the GST and QST numbers.",
+        "doesNot": "That the amounts are right, or that these numbers really exist."
+      },
+      "lease": {
+        "label": "rules for a residential lease",
+        "does": "Mandatory items and clauses with no effect, such as a security deposit.",
+        "doesNot": "Special clauses (pets, parking, upkeep), or that both sides signed."
+      },
+      "unreviewed": "No professional has reviewed our rules yet."
+    },
+    "legalAdvice": "Verikora replaces neither a lawyer nor an accountant.",
+    "documents": {
+      "title": "The report stays.",
+      "report": {
+        "title": "The report stays",
+        "text": "You find it again whenever you want."
+      },
+      "access": {
+        "title": "An access you take back",
+        "text": "You open it to an e-mail address, then you close it."
       }
     },
-    "owl": {
-      "figure": "fig. 1",
-      "label": "the owl",
-      "promise": "reads, never rules."
-    },
     "closing": {
-      "title": "See it on a lease."
-    },
-    "inner": {
-      "play": "Play",
-      "pause": "Pause"
-    },
-    "story": {
-      "label": "From file to decision",
-      "steps": {
-        "arrive": {
-          "title": "The lease arrives."
-        },
-        "read": {
-          "title": "It reads every line."
-        },
-        "light": {
-          "title": "The clause lights up."
-        },
-        "attach": {
-          "title": "The article attaches."
-        },
-        "decide": {
-          "title": "You decide."
-        }
-      },
-      "review": "Review the clause",
-      "seal": "Decision noted",
-      "keep": "Keep as is"
-    },
-    "demo": {
-      "title": "Pick a clause."
+      "title": "What do you reread by hand before you sign?"
     }
+  },
+  "closed": {
+    "title": "Closed for now",
+    "text": "Nobody can use Verikora here yet. The public pages stay open.",
+    "home": "Back to the home page"
   }
 }

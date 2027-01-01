@@ -10,7 +10,7 @@ import { handle, readJson, refuse } from "@/lib/http";
 import { paymentsFrom } from "@/lib/payments/config";
 import { appPrices } from "@/lib/prices/catalogue";
 import { soldEntry } from "@/lib/prices/plan";
-import { SOLD_KINDS, type SoldKind } from "@/lib/pricing";
+import { SOLD_KINDS, type SoldKind } from "@/lib/sold";
 
 export const dynamic = "force-dynamic";
 

@@ -1,7 +1,7 @@
 import { type Audience, offerOf } from "@verikora/core";
 import { describe, expect, it } from "vitest";
 
-import { catalogueOf, checkHref, chipsOf, GROUPS, planStrip, visibleItems } from "./check-catalogue";
+import { catalogueOf, checkHref, chipsOf, GROUPS, jurisdictionsFor, planStrip, visibleItems } from "./check-catalogue";
 import { SEED_FLOWS } from "./flows-seed";
 import { ROUTE_STATES } from "./route-state";
 
@@ -156,5 +156,19 @@ describe("the plan strip: its numbers are the billing state's", () => {
   });
   it("an account an operator made: included, no number", () => {
     expect(planStrip({ kind: "included" })).toEqual({ plan: "included", figures: [], meter: null });
+  });
+});
+
+describe("the jurisdictions a territory gives (a lease starts only with exactly one)", () => {
+  const offered = ["QC", "FR", "BE-WAL"] as const;
+  it("Québec's account: only QC, so « Bail » starts the Québec lease check", () => {
+    expect(jurisdictionsFor(offered, "QC")).toEqual(["QC"]);
+  });
+  it("no territory, or another territory (ZZ): every offered jurisdiction, the report tab asks", () => {
+    expect(jurisdictionsFor(offered, null)).toEqual(offered);
+    expect(jurisdictionsFor(offered, "ZZ")).toEqual(offered);
+  });
+  it("a territory the account's flows do not offer leaves the offer as it is", () => {
+    expect(jurisdictionsFor(["QC"], "FR")).toEqual(["QC"]);
   });
 });

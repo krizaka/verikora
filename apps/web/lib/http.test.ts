@@ -82,7 +82,26 @@ describe("the request id", () => {
 
   it("handle needs the request", () => {
     // @ts-expect-error the request is required: no route answer loses its id
-    void handle(async () => new Response(null));
+    const withoutRequest = () => handle(async () => new Response(null));
+    expect(withoutRequest).toBeTypeOf("function");
+    expect(handle).toHaveLength(2);
+  });
+
+  it("an answer carries the request id and is otherwise untouched", async () => {
+    const res = await handle(
+      async () => Response.json({ ok: true }, { status: 201, headers: { "Cache-Control": "no-store" } }),
+      call("proxy-id-12345"),
+    );
+    expect(res.headers.get("x-request-id")).toBe("proxy-id-12345");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect([res.status, await res.json()]).toEqual([201, { ok: true }]);
+    const moved = await handle(async () => Response.redirect("https://verikora.test/fr", 303), call("proxy-id-12345"));
+    expect([moved.status, moved.headers.get("location"), moved.headers.get("x-request-id")]).toEqual([
+      303,
+      "https://verikora.test/fr",
+      "proxy-id-12345",
+    ]);
+    expect((await handle(async () => new Response(null, { status: 204 }), call())).status).toBe(204);
   });
 
   it("a refusal carries the request id", async () => {

@@ -2,6 +2,7 @@ import { STORAGE_MODE } from "@verikora/core";
 import { z } from "zod";
 
 import { storesOf, workingStore } from "@/app/active-store";
+import { assertAccess, DOOR } from "@/lib/access/access";
 import { fileByToken, uploadApplicantDocument } from "@/lib/applicant-file";
 import { documentsTenant } from "@/lib/env";
 import { handle, refuse } from "@/lib/http";
@@ -25,6 +26,7 @@ const typeId = z.string().min(2).max(40);
  */
 export function POST(req: Request) {
   return handle(async () => {
+    assertAccess(DOOR.tokenLink);
     await limit("applicantUpload", req, null);
     // The link is checked before one byte of the body is parsed (verikora#358): the token rides in a header.
     const parsedToken = token.safeParse(req.headers.get(TOKEN_HEADER));

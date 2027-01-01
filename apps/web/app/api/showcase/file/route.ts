@@ -1,3 +1,4 @@
+import { assertAccess, DOOR } from "@/lib/access/access";
 import { handle, refuse } from "@/lib/http";
 import { limit } from "@/lib/limits";
 import { showcaseFile } from "@/lib/showcase";
@@ -7,6 +8,7 @@ export const dynamic = "force-dynamic";
 /** The showcase's sample document, as uploaded — only the sample of the promoted check, never another file. */
 export function GET(req: Request) {
   return handle(async () => {
+    assertAccess(DOOR.guest);
     await limit("showcaseFile", req, null);
     const file = await showcaseFile();
     if (!file) throw refuse(404, "NOT_FOUND", "No showcase");

@@ -8,9 +8,9 @@ import { handle } from "@/lib/http";
 import { paymentsFrom } from "@/lib/payments/config";
 import { capsFor } from "@/lib/prices/caps";
 import { appPrices } from "@/lib/prices/catalogue";
-import { SOLD, SOLD_KINDS } from "@/lib/pricing";
 import { settingsFor } from "@/lib/settings/guards";
 import { appSettings } from "@/lib/settings/instance";
+import { SOLD, SOLD_KINDS } from "@/lib/sold";
 
 export const dynamic = "force-dynamic";
 

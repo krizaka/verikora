@@ -52,6 +52,23 @@ describe("the queue's rows", () => {
     rows = checkRows(rows, { type: "picked", id: "b" });
     expect(rows.find((r) => r.id === "b")?.stage).toBe("starting");
   });
+  it("a recognised lease with several territories carries its territory question to the row, and a later outcome clears it", () => {
+    const landed = checkRows([], { type: "landed", document: doc("a") });
+    const asked = checkRows(landed, {
+      type: "outcome",
+      id: "a",
+      outcome: { started: false, refused: null, askTerritory: true },
+      requested: "auto",
+    });
+    expect(asked[0]).toMatchObject({ stage: "asking", askTerritory: true });
+    const later = checkRows(asked, {
+      type: "outcome",
+      id: "a",
+      outcome: { started: false, refused: null },
+      requested: "auto",
+    });
+    expect(later[0]?.askTerritory).toBe(false);
+  });
   it("a kind named in the address that did not start goes to the report tab, which confirms it (never asked twice)", () => {
     const rows = checkRows(checkRows([], { type: "landed", document: doc("a") }), {
       type: "outcome",
@@ -99,6 +116,9 @@ describe("the same file again (krizaka-internal#3981): a type already stored is 
   it("keeps what the person names now, and asks when nothing was ever named (other)", () => {
     expect(kindOnReupload("invoice", { duplicate: true, kind: "lease" })).toBe("invoice");
     expect(kindOnReupload("auto", { duplicate: true, kind: "other" })).toBe("auto");
+  });
+  it("asks when the stored type is one no check knows (a type that was withdrawn)", () => {
+    expect(kindOnReupload("auto", { duplicate: true, kind: "receipt" as never })).toBe("auto");
   });
   it("never reuses the kind of a new file: it was chosen by the engine's reading", () => {
     expect(kindOnReupload("auto", { duplicate: false, kind: "lease" })).toBe("auto");

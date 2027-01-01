@@ -79,7 +79,7 @@ async function start() {
   const { seedLegacyValues } = await import("./lib/settings/seed");
   const legacy = await seedLegacyValues(
     appSettings(),
-    { signupOpen: e.AUTH_SIGNUP_ENABLED, purgeAfterHours: e.APP_PURGE_AFTER_HOURS },
+    { purgeAfterHours: e.APP_PURGE_AFTER_HOURS },
     new Date(),
   );
   if (legacy.length) {

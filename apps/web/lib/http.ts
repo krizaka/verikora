@@ -39,12 +39,21 @@ function logRefusal(requestId: string, error: HttpError, code: string): void {
   logWarn(`api: request ${requestId} refused ${error.status} ${code}: ${error.message}`);
 }
 
-/** Runs a route handler: an HttpError becomes its JSON answer; anything else is a 500 that leaks nothing. The request is required: every error carries its request id (body, header and log line). */
+/** The same answer with more headers; a redirect's own headers are read-only, so the answer is copied, its body untouched. */
+function withHeaders(answer: Response, extra: Readonly<Record<string, string>>): Response {
+  const headers = new Headers(answer.headers);
+  for (const [name, value] of Object.entries(extra)) {
+    headers.set(name, value);
+  }
+  return new Response(answer.body, { status: answer.status, statusText: answer.statusText, headers });
+}
+
+/** Runs a route handler: an HttpError becomes its JSON answer; anything else is a 500 that leaks nothing. The request is required: every answer carries its request id (header), a refusal in its body and its log line too. */
 export async function handle(run: () => Promise<Response>, req: Request): Promise<Response> {
   const requestId = requestIdOf(req);
   const idHeader = { "X-Request-Id": requestId };
   try {
-    return await run();
+    return withHeaders(await run(), idHeader);
   } catch (error) {
     if (error instanceof HttpError) {
       // The code also rides in a header: the DigitalOcean ingress replaces a 502's body with its own page and keeps the headers (krizaka-internal#3214).

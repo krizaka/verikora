@@ -13,7 +13,7 @@ import { PILOT_PURPOSE, redeemCreditCode } from "./coupons/pilot";
 import { codeOf, HttpError, refuse } from "./http";
 import type { Mailer } from "./mailer";
 import { tokenHash } from "./session";
-import { signUpBody, TERMS_VERSION } from "./signup";
+import { openAccountBody, signUpBody, TERMS_VERSION } from "./signup";
 
 /**
  * Invitation-only sign-up (krizaka-internal#3230, founder decision 2026-11-12): while `signup.open` is off, the administration invites a property manager by address,
@@ -241,8 +241,11 @@ export async function peekInvitation(
   }
 }
 
-/** The sign-up body with an invitation: the same fields, the link's token; a pilot comes from the invitation only. */
-export const invitedSignUpBody = signUpBody.omit({ pilotCode: true }).extend({ invite: z.string().min(1).max(200) });
+/** The sign-up body with an invitation: its link proved the mailbox, so the account opens at once; a pilot comes from the invitation only. */
+export const invitedSignUpBody = openAccountBody.extend({
+  email: signUpBody.shape.email,
+  invite: z.string().min(1).max(200),
+});
 export type InvitedSignUpInput = z.infer<typeof invitedSignUpBody>;
 
 export interface RedeemDeps {

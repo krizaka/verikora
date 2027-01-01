@@ -6,8 +6,8 @@ const PROD = { NODE_ENV: "production", APP_ENVIRONMENT: "prod", DATABASE_URL: un
 
 describe("the documents tenant id (Kridoc space layout)", () => {
   it("is required in production", () => {
-    expect(productionProblems(readEnv(PROD)).join()).toMatch(/MEDIA_DOCUMENTS_TENANT is not set/);
-    expect(productionProblems(readEnv({ ...PROD, MEDIA_DOCUMENTS_TENANT: "verikora-prod" })).join()).not.toMatch(
+    expect(productionProblems(PROD).join()).toMatch(/MEDIA_DOCUMENTS_TENANT is not set/);
+    expect(productionProblems({ ...PROD, MEDIA_DOCUMENTS_TENANT: "verikora-prod" }).join()).not.toMatch(
       /MEDIA_DOCUMENTS_TENANT/,
     );
   });
@@ -33,7 +33,7 @@ describe("the documents store in production", () => {
       MEDIA_DOCUMENTS_PREFIX: "verikora",
       DATABASE_URL: undefined,
     };
-    expect(productionProblems(readEnv(source))).toContain(
+    expect(productionProblems(source)).toContain(
       "MEDIA_DOCUMENTS_PROVIDER=bunny has no Canadian region: development and fictional data only",
     );
   });

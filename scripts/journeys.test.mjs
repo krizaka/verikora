@@ -39,6 +39,18 @@ describe("the journey catalogue of Verikora", () => {
   it("visitor-to-sign-in waits for the page to be hydrated before it clicks", () => {
     waitsForHydration("visitor-to-sign-in");
   });
+  // No public page shows a price (krizaka-internal#7637): the visitor goes from the home straight to the sign-in.
+  it("visitor-to-sign-in opens no prices page", () => {
+    const row = index.find((j) => j.id === "visitor-to-sign-in");
+    expect(row.steps).toEqual([
+      "open the home as a visitor",
+      "choose « Se connecter »",
+      "sign in as Eric and reach the app",
+    ]);
+    const source = readFileSync(new URL("visitor-to-sign-in.journey.mjs", DIR), "utf8");
+    expect(source).toContain('getByRole("link", { name: "Se connecter" })');
+    expect(`${row.promise} ${source}`).not.toMatch(/pric|tarif/i);
+  });
   it("upgrade-from-home waits for the page to be hydrated before it clicks", () => {
     waitsForHydration("upgrade-from-home");
   });
@@ -54,10 +66,10 @@ describe("the journey catalogue of Verikora", () => {
   it("start-a-check waits for the page to be hydrated before it drops", () => {
     waitsForHydration("start-a-check");
   });
-  it("lease-report-section-g reads the home's proof in the micro-demo, not a compliance-report the home no longer has", () => {
+  it("lease-report-section-g reads the home's proof in its hero's figure, not a compliance-report the home no longer has", () => {
     const source = readFileSync(new URL("lease-report-section-g.journey.mjs", DIR), "utf8");
     const homePart = source.slice(source.indexOf("home.goto("));
-    expect(homePart).toContain('locator("#demo")');
+    expect(homePart).toContain('locator("#proof")');
     expect(homePart).not.toContain("compliance-report");
   });
   // krizaka-internal#7414: the same bytes dropped twice by one account are a duplicate, which opens nothing by itself (#3986).

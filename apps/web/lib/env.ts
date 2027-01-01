@@ -1,4 +1,4 @@
-import { allowedIps } from "@krizaka/auth";
+import { ACCESS, allowedIps } from "@krizaka/auth";
 import { STORAGE_KIND, STORAGE_PROVIDERS } from "@verikora/core";
 import { z } from "zod";
 
@@ -25,12 +25,17 @@ const list = z
       .filter(Boolean),
   );
 
+/** Who answers the analyses. */
+const AI_PROVIDER = { sovkora: "sovkora", none: "none" } as const;
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   /** `off` on every dev / preview deployment: noindex everywhere, robots `Disallow: /`, no sitemap, the dev line in the footer (lib/indexing.ts). */
   APP_SEARCH_INDEXING: z.enum(["on", "off"]).default("on"),
   /** Which environment this deployment is: a flow is enabled per environment (ADR-0003). */
   APP_ENVIRONMENT: z.enum(["dev", "prod"]).default("dev"),
+  /** Who may come in: `closed` (the public pages alone, no account, no data: nothing below is required), `invitation` or `open`. Unset, the boot asks for everything and every door stays shut (lib/access/access.ts). */
+  APP_ACCESS: z.enum(ACCESS).optional(),
   /** The backfill of ADR-0012: the bytes still in `documents.content` move to the store (`on`), are only counted (`dry-run`), or stay (`off`). */
   APP_DOCUMENTS_BACKFILL: z.enum(["on", "dry-run", "off"]).default("on"),
   /** Dev and visual runs only: the instant the console writes as « today », so a capture never depends on the day it is taken (lib/display-now.ts). Refused in production. */
@@ -59,8 +64,6 @@ export const envSchema = z.object({
   DATABASE_CA_CERT: z.string().optional(),
   /** Keys the session tokens' hashes (≥ 32 characters). */
   AUTH_SESSION_SECRET: z.string().optional(),
-  /** Sign-up is closed unless this is `true` (closed on every dev deployment: QA accounts only). */
-  AUTH_SIGNUP_ENABLED: flag,
   /** Outgoing e-mail (the verification link). The vendor is a value: `MAIL_PROVIDER=mailgun`. Without all three, sign-up stays closed. */
   MAIL_PROVIDER: z.enum(["mailgun"]).optional(),
   MAIL_API_KEY: z.string().optional(),
@@ -126,8 +129,8 @@ export const envSchema = z.object({
   BACKUP_S3_BUCKET: z.string().optional(),
   BACKUP_S3_ACCESS_KEY_ID: z.string().optional(),
   BACKUP_S3_SECRET_ACCESS_KEY: z.string().optional(),
-  /** Where the analyses run: Sovkora, and only Sovkora. */
-  AI_PROVIDER: z.literal("sovkora").default("sovkora"),
+  /** Where the analyses run: Sovkora, and only Sovkora; `none` runs no analysis and needs no key. */
+  AI_PROVIDER: z.enum(AI_PROVIDER).default(AI_PROVIDER.sovkora),
   /** Sovkora's edge (`https://dev.sovkora.com/edge`). */
   AI_API_URL: z.string().url().default("https://dev.sovkora.com/edge"),
   /** Verikora's `oz_` service key (Sovkora `dev-deploy.mjs service-account verikora`), a DO SECRET. */
@@ -146,56 +149,94 @@ export function readEnv(source: Record<string, string | undefined> = process.env
   return envSchema.parse(source);
 }
 
-const tenantProblems = (env: Env): string[] =>
-  env.MEDIA_DOCUMENTS_TENANT
-    ? []
-    : ["MEDIA_DOCUMENTS_TENANT is not set (the installation's tenant id, e.g. verikora-prod)"];
+type Source = Record<string, string | undefined>;
 
-/** What a production server cannot run without — named, never shown. */
-export function productionProblems(env: Env, register?: TransferRegister): string[] {
-  if (env.NODE_ENV !== "production") {
+const signingKeyProblems = (key: string | undefined): string[] => {
+  if (!key) {
+    return ["APP_REPORT_SIGNING_KEY is not set"];
+  }
+  try {
+    parseSigningKey(key);
+    return [];
+  } catch (error) {
+    return [(error as Error).message];
+  }
+};
+
+/** A `dev.` address, or none: the default is the development engine, which an open production must never call. */
+const reachesDevEngine = (url: string | undefined): boolean => !url || new URL(url).hostname.startsWith("dev.");
+
+/** What the engine needs: its key, and in production an address of its own, since the default one is the development engine. */
+function engineProblems(env: Env, source: Source): string[] {
+  if (env.AI_PROVIDER === AI_PROVIDER.none) {
     return [];
   }
-  const problems: string[] = [];
-  if (!env.DATABASE_URL) {
-    problems.push("DATABASE_URL is not set");
-  }
-  if (!env.AUTH_SESSION_SECRET || env.AUTH_SESSION_SECRET.length < 32) {
-    problems.push("AUTH_SESSION_SECRET must be at least 32 characters");
-  }
-  if (!env.AI_API_KEY?.startsWith("oz_")) {
-    problems.push("AI_API_KEY must be an Sovkora key (oz_…)");
-  }
-  if (!env.APP_REPORT_SIGNING_KEY) {
-    problems.push("APP_REPORT_SIGNING_KEY is not set");
-  } else {
-    try {
-      parseSigningKey(env.APP_REPORT_SIGNING_KEY);
-    } catch (error) {
-      problems.push((error as Error).message);
-    }
-  }
-  problems.push(...tenantProblems(env));
-  if (env.APP_ENVIRONMENT === "prod" && env.MEDIA_DOCUMENTS_PROVIDER === STORAGE_KIND.bunny) {
-    problems.push("MEDIA_DOCUMENTS_PROVIDER=bunny has no Canadian region: development and fictional data only");
-  }
-  if (env.APP_ENVIRONMENT === "prod" && env.APP_VISUAL_NOW) {
-    problems.push("APP_VISUAL_NOW freezes the date the console shows: dev and visual runs only");
-  }
-  if (env.DATABASE_URL && /sslmode=(require|verify)/.test(env.DATABASE_URL) && !env.DATABASE_CA_CERT) {
-    problems.push("DATABASE_CA_CERT is required for a TLS database");
-  }
-  if (env.APP_ENVIRONMENT === "prod") {
-    problems.push(...transferProblems(register));
+  const problems = env.AI_API_KEY?.startsWith("oz_") ? [] : ["AI_API_KEY must be an Sovkora key (oz_…)"];
+  if (env.APP_ENVIRONMENT === "prod" && reachesDevEngine(source.AI_API_URL)) {
+    problems.push("AI_API_URL must name the production engine: it is not set, or it is a development address");
   }
   return problems;
 }
+
+/** A closed deployment with no database serves the public pages alone: it holds no data. Given a database, it starts, migrates and keeps data like any other. */
+const holdsNoData = (env: Env): boolean =>
+  env.APP_ACCESS === ACCESS.closed && !env.DATABASE_URL && !env.DATABASE_DIRECT_URL;
+
+/** What a deployment that holds data cannot run without. */
+function openProblems(env: Env, source: Source): string[] {
+  return [
+    ...(env.DATABASE_URL ? [] : ["DATABASE_URL is not set"]),
+    ...((env.AUTH_SESSION_SECRET ?? "").length < 32 ? ["AUTH_SESSION_SECRET must be at least 32 characters"] : []),
+    ...engineProblems(env, source),
+    ...signingKeyProblems(env.APP_REPORT_SIGNING_KEY),
+    ...(env.MEDIA_DOCUMENTS_TENANT
+      ? []
+      : ["MEDIA_DOCUMENTS_TENANT is not set (the installation's tenant id, e.g. verikora-prod)"]),
+  ];
+}
+
+/** What the production stage refuses, whoever may come in. */
+function stageProblems(env: Env, source: Source, register?: TransferRegister): string[] {
+  if (env.APP_ENVIRONMENT !== "prod") {
+    return [];
+  }
+  return [
+    ...(env.MEDIA_DOCUMENTS_PROVIDER === STORAGE_KIND.bunny
+      ? ["MEDIA_DOCUMENTS_PROVIDER=bunny has no Canadian region: development and fictional data only"]
+      : []),
+    ...(env.APP_VISUAL_NOW ? ["APP_VISUAL_NOW freezes the date the console shows: dev and visual runs only"] : []),
+    ...transferProblems(source, register),
+  ];
+}
+
+/** What a production server cannot run without — named, never shown. Reads the variables as given: a default is not a choice somebody made. */
+export function productionProblems(source: Source, register?: TransferRegister): string[] {
+  const env = readEnv(source);
+  if (env.NODE_ENV !== "production") {
+    return [];
+  }
+  const unverified =
+    env.DATABASE_URL && /sslmode=(require|verify)/.test(env.DATABASE_URL) && !env.DATABASE_CA_CERT
+      ? ["DATABASE_CA_CERT is required for a TLS database"]
+      : [];
+  return [
+    ...(holdsNoData(env) ? [] : openProblems(env, source)),
+    // The stage decides which rules apply below: a deployment that says who may come in says which one it is.
+    ...(source.APP_ACCESS && !source.APP_ENVIRONMENT ? ["APP_ENVIRONMENT is not set (dev or prod)"] : []),
+    ...unverified,
+    ...stageProblems(env, source, register),
+  ];
+}
+
+/** The engine's key, or none when this deployment runs no analysis. */
+export const engineKey = (env: Env): string | undefined =>
+  env.AI_PROVIDER === AI_PROVIDER.none ? undefined : env.AI_API_KEY;
 
 export function assertProductionEnv(
   source: Record<string, string | undefined> = process.env,
   register?: TransferRegister,
 ): void {
-  const problems = productionProblems(readEnv(source), register);
+  const problems = productionProblems(source, register);
   if (problems.length) {
     throw new Error(`Verikora refuses to start: ${problems.join("; ")}`);
   }

@@ -7,7 +7,10 @@ import { describe, it } from "vitest";
 // The Scorecard / OSV scan finds new advisories; this keeps the ones already fixed fixed (a rebase or a regenerated lockfile can undo them).
 const FIXED = { vitest: "4.1.12", seroval: "1.6.11" };
 
+const FIXED_CRATES = { zbus: "5.19.3" };
+
 const lock = readFileSync(fileURLToPath(new URL("../pnpm-lock.yaml", import.meta.url)), "utf8");
+const crates = readFileSync(fileURLToPath(new URL("../apps/desktop/src-tauri/Cargo.lock", import.meta.url)), "utf8");
 
 const parse = (v) => v.split(".").map(Number);
 export const atLeast = (version, minimum) => {
@@ -25,6 +28,17 @@ describe("dependencies fixed for a known advisory stay fixed", () => {
         assert.ok(atLeast(version, minimum), `${name}@${version} is below ${minimum} (advisory)`);
     });
   }
+
+  it("the desktop app's crates fixed for an advisory are not resolved below the version that fixed it", () => {
+    for (const [name, minimum] of Object.entries(FIXED_CRATES)) {
+      const line = new RegExp(`^name = "${name}"\\nversion = "(\\d+\\.\\d+\\.\\d+)`, "gm");
+      const found = [...crates.matchAll(line)].map((m) => m[1]);
+      assert.ok(found.length > 0, `${name} is not in Cargo.lock: remove it from FIXED_CRATES`);
+      for (const version of found) {
+        assert.ok(atLeast(version, minimum), `${name}@${version} is below ${minimum} (advisory)`);
+      }
+    }
+  });
 
   it("compares versions numerically", () => {
     assert.equal(atLeast("1.6.12", "1.6.11"), true);

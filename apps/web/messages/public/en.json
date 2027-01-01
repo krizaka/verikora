@@ -30,6 +30,16 @@
         "p": "We read your message to answer it. We do not sell your information and do not use it to train a model."
       },
       {
+        "id": "visits",
+        "h": "Visits to this website",
+        "p": "We count the arrivals on www.verikora.com to know how many people come, from which network (LinkedIn, for example), from which country and on which type of device. When you arrive, your browser sends us the name of the previous site, the label of the link you followed, and whether this is your first visit of the day or of the month. To know that, it keeps the date of your last visit, which is not sent to us. We keep only totals per day, separate from one another: no identifier, no IP address and no page you read. Cloudflare runs this counter: like any request, the signal reaches it with your IP address, used for a moment to find the country and block abuse, never saved by us, and it may be processed outside Québec. The totals are then sent to Grafana Cloud, in Canada. To not be counted, open www.verikora.com/en/?visits=off: your browser remembers that choice."
+      },
+      {
+        "id": "cookies",
+        "h": "Security cookie",
+        "p": "One security cookie, __cf_bm, is set by Cloudflare, which carries this website’s traffic, to protect it against bots; it expires after 30 minutes of inactivity. It serves neither to count visits nor for advertising."
+      },
+      {
         "id": "rights",
         "h": "Your rights",
         "p": "You can access, correct or have your information deleted, and withdraw your consent, by writing to the privacy officer, through the contact form or at the role address shown at the top of this page."
@@ -62,8 +72,5 @@
       "sovkora": "Nothing is sold, shared or used to train a model.",
       "privacy": "Read the privacy notice"
     }
-  },
-  "pricing": {
-    "lead": "The price of one checked file, read from our catalogue. Nothing is sold while sign-up is closed; prices are in CAD, with GST and QST added."
   }
 }

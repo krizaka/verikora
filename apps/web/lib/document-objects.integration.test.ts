@@ -131,7 +131,7 @@ describe.runIf(enabled)("document bytes in the store (ADR-0012)", () => {
   it("an immediate delete removes the file and the row", async () => {
     const s = store();
     const { owner, id, key } = await stored(s);
-    await deleteDocument(owner, id, s);
+    await deleteDocument(owner, id, async () => s);
     expect(await s.get(key)).toBeNull();
     expect(await query("SELECT 1 FROM documents WHERE id = $1", [id])).toHaveLength(0);
   });

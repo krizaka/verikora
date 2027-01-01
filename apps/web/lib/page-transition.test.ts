@@ -26,4 +26,12 @@ describe("page transitions", () => {
       /prefers-reduced-motion[^}]*[\s\S]*::view-transition-old\(\*\)/,
     );
   });
+
+  it("the page scrolls on the window alone, so the bar stays in place when a menu locks the scroll and on the way to the next page", () => {
+    const css = read("app/globals.css");
+    const rule = (selector: string) => new RegExp(`^${selector} \\{([^}]*)\\}`, "m").exec(css)?.[1] ?? "";
+    // An overflow on `html` too makes `body` a second scroll box once a menu sets it to hidden: the bar and its menu left the screen.
+    expect(rule("html")).not.toMatch(/overflow/);
+    expect(rule("body")).toMatch(/overflow-x: clip;/);
+  });
 });

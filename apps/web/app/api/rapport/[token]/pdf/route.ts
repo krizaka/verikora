@@ -1,3 +1,4 @@
+import { assertAccess, DOOR } from "@/lib/access/access";
 import { handle, refuse } from "@/lib/http";
 import { asLocale } from "@/lib/i18n";
 import { limit } from "@/lib/limits";
@@ -14,6 +15,7 @@ export const dynamic = "force-dynamic";
  */
 export function GET(req: Request, ctx: { params: Promise<{ token: string }> }) {
   return handle(async () => {
+    assertAccess(DOOR.tokenLink);
     const { token } = await ctx.params;
     await limit("applicant", req, null);
     const report = await openShare(token, new Date(), req.headers);

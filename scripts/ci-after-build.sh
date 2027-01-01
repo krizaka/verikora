@@ -3,6 +3,9 @@
 # the SEO family contract on the built site, the responsive guard in a real browser, sign-up closed.
 set -euo pipefail
 export NODE_ENV=production
+# Who may come in: absent, every door is shut (apps/web/lib/access/access.ts).
+export APP_ACCESS=open
+export APP_ENVIRONMENT=dev
 # The app's declared public origin (landingRedirect requires it in production: never read from the request's Host).
 export APP_PUBLIC_URL=http://localhost:3000
 export AUTH_SESSION_SECRET=ci-only-session-secret-0123456789abcdef

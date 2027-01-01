@@ -8,7 +8,7 @@ import { type Analysis, type DocumentView, queryKeys } from "@verikora/core";
 import { useState } from "react";
 
 import { ButtonLink } from "@/components/ButtonLink";
-import { failureOf, retryRequest } from "@/lib/check-failure";
+import { canRetry, failureOf, retryRequest } from "@/lib/check-failure";
 import { errorKey } from "@/lib/client";
 import { CONSOLE_ROUTES } from "@/lib/console-nav";
 import { useSay } from "@/lib/i18n-client";
@@ -23,7 +23,9 @@ export function CheckFailure({ doc, failed }: Readonly<{ doc: DocumentView; fail
   const client = useQueryClient();
   const [problem, setProblem] = useState<string | null>(null);
   const { key } = failureOf(failed.error, doc);
+  const retryable = canRetry(failed);
   const retry = useMutation({
+    // Built on the click: a card left open overnight must not date the check the day it was drawn.
     mutationFn: () =>
       krizakaFetch(`/api/documents/${doc.id}`, {
         method: "POST",
@@ -35,22 +37,24 @@ export function CheckFailure({ doc, failed }: Readonly<{ doc: DocumentView; fail
   return (
     <div className="flex flex-col gap-3" data-testid="check-failure">
       <Alert tone="warning" title={say("checkFailure.title")}>
-        {say(key)}
+        {say(retryable ? key : "checkFailure.lawNotKept")}
         {failed.creditRestored ? ` ${say("checkFailure.creditRestored")}` : null}
       </Alert>
       {problem ? <Alert tone="danger">{problem}</Alert> : null}
       <div className="flex flex-wrap gap-2">
-        <Button
-          variant="primary"
-          className="min-h-11"
-          disabled={retry.isPending}
-          onClick={() => {
-            setProblem(null);
-            retry.mutate();
-          }}
-        >
-          {say(retry.isPending ? "checkFailure.retrying" : "checkFailure.retry")}
-        </Button>
+        {retryable ? (
+          <Button
+            variant="primary"
+            className="min-h-11"
+            disabled={retry.isPending}
+            onClick={() => {
+              setProblem(null);
+              retry.mutate();
+            }}
+          >
+            {say(retry.isPending ? "checkFailure.retrying" : "checkFailure.retry")}
+          </Button>
+        ) : null}
         <ButtonLink href={`/${locale}${CONSOLE_ROUTES.check}`} variant="secondary" className="min-h-11">
           {say("checkFailure.chooseFile")}
         </ButtonLink>

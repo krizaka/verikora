@@ -10,7 +10,10 @@ const include = ["lib/**/*.test.ts", "app/**/*.test.{ts,tsx}", "*.test.ts", "com
 const TIMEOUT_MS = 30_000;
 // The public export's staged project links these same files (scripts/build-public.mjs): its links are not a second suite.
 const generated = [".public-build/**", "out-public/**"];
-const database = ["**/*.integration.test.ts", "lib/applicant-consent.test.ts"];
+const database = ["**/*.integration.test.ts", "lib/applicant-consent.test.ts", "lib/applicant-erasure.test.ts"];
+
+// An absent APP_ACCESS closes every door (lib/access/access.ts): the suites run an open product, the closed ones say so themselves.
+const env = { APP_ACCESS: "open" };
 
 export default defineConfig({
   test: {
@@ -19,6 +22,7 @@ export default defineConfig({
         resolve: { alias },
         test: {
           name: "unit",
+          env,
           include,
           exclude: [...database, ...generated],
           environment: "node",
@@ -27,7 +31,14 @@ export default defineConfig({
       },
       {
         resolve: { alias },
-        test: { name: "database", include: database, exclude: generated, environment: "node", fileParallelism: false },
+        test: {
+          name: "database",
+          env,
+          include: database,
+          exclude: generated,
+          environment: "node",
+          fileParallelism: false,
+        },
       },
     ],
   },

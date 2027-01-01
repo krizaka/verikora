@@ -8,6 +8,7 @@ import { I18nProvider } from "@/lib/i18n-client";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
+import { OpenAccountForm } from "./OpenAccountForm";
 import { SignUpForm } from "./SignUpForm";
 
 vi.mock("next/navigation", () => ({
@@ -23,18 +24,17 @@ vi.mock("next/navigation", () => ({
   disconnect() {}
 };
 
+const OPEN = <OpenAccountForm link={{ token: "yv1.link" }} />;
 let root: Root | null = null;
 let host: HTMLElement;
-const mount = async (locale: "fr" | "en") => {
+const mount = async (locale: "fr" | "en", form = <SignUpForm />) => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
   await act(async () => {
     root!.render(
       <I18nProvider locale={locale} messages={{ console: (locale === "fr" ? fr : en).console } as never}>
-        <KrizakaQueryProvider>
-          <SignUpForm />
-        </KrizakaQueryProvider>
+        <KrizakaQueryProvider>{form}</KrizakaQueryProvider>
       </I18nProvider>,
     );
   });
@@ -47,7 +47,7 @@ afterEach(async () => {
 // verikora#366 (Loi 96, art. 55): the terms of a contract of adhesion are given in French first; English is a choice made after.
 describe("sign-up shows the French terms first (verikora#366)", () => {
   it("in French (the default), the consents link the French terms and privacy notice", async () => {
-    await mount("fr");
+    await mount("fr", OPEN);
     const hrefs = [...host.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("/fr/terms");
     expect(hrefs).toContain("/fr/privacy");
@@ -55,7 +55,7 @@ describe("sign-up shows the French terms first (verikora#366)", () => {
     expect(host.textContent).toContain(fr.console.signUp.termsLink);
   });
   it("in English, chosen afterwards, the same consents link the English pages", async () => {
-    await mount("en");
+    await mount("en", OPEN);
     const hrefs = [...host.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("/en/terms");
     expect(hrefs).toContain("/en/privacy");

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 
 import { hashPassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@krizaka/auth";
+import type { Query } from "@krizaka/db";
 import type { QueryResultRow } from "pg";
 import { z } from "zod";
 
@@ -8,26 +9,33 @@ import type { Mailer } from "./mailer";
 import { tokenHash } from "./session";
 
 /**
- * Self-serve sign-up, for Verikora only (decision 2026-10-21). An account is created unverified; a mailed link (random
- * token, kept as a keyed hash, 24 h, single use) verifies the address; only then can the person sign in. The terms and the
- * privacy notice must be accepted (version and date kept). The answer never tells whether an address already has an
- * account (no enumeration).
+ * Self-serve sign-up, for Verikora only (decision 2026-10-21). The form takes an address and nothing that could open an account: anyone can type someone else's.
+ * The mailed link (random token, kept as a keyed hash, 24 h, single use) proves the mailbox, and its page takes the password and the acceptance of the terms and the
+ * privacy notice (version and date kept). The answer never tells whether an address already has an account (no enumeration).
  */
 // @fixed: the lifetime of a verification link, a security parameter
 export const VERIFY_TTL_HOURS = 24;
-/** The version of the terms and privacy notice the person accepted: change it when either text changes. */
-export const TERMS_VERSION = "2026-10-27-draft";
+/** The version of the terms and privacy notice the person accepted: change it when either text changes (lib/terms.test.ts holds it). */
+export const TERMS_VERSION = "2026-12-25-draft";
+
+const locale = z.enum(["en", "fr"]).default("fr");
 
 export const signUpBody = z.object({
   email: z.string().trim().toLowerCase().email().max(320),
-  password: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
-  locale: z.enum(["en", "fr"]).default("fr"),
-  acceptTerms: z.literal(true),
-  acceptPrivacy: z.literal(true),
+  locale,
   /** The pilot code the person typed (optional): checked by the route before any account, redeemed when the address is confirmed. */
   pilotCode: z.string().trim().min(1).max(80).optional(),
 });
 export type SignUpInput = z.infer<typeof signUpBody>;
+
+/** What opens an account, given by the person a mailed link reached: a sign-up's link or an invitation's. */
+export const openAccountBody = z.object({
+  password: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
+  locale,
+  acceptTerms: z.literal(true),
+  acceptPrivacy: z.literal(true),
+});
+export type OpenAccountInput = z.infer<typeof openAccountBody>;
 
 export interface SignUpDeps {
   query: <T extends QueryResultRow>(text: string, values?: unknown[]) => Promise<T[]>;
@@ -40,21 +48,22 @@ export const newVerifyToken = () => `yv1.${crypto.randomBytes(32).toString("base
 const VERIFY_TOKEN = /^yv1\.[A-Za-z0-9_-]{43}$/;
 export const isVerifyToken = (v: string | undefined | null): v is string => !!v && VERIFY_TOKEN.test(v);
 
-/** Creates the account (or re-sends the link of an unverified one) and mails the link. Always resolves the same way. */
+/** Keeps the address, unconfirmed and without a password (or sends a new link to one already kept), and mails the link. Always resolves the same way. */
 export async function signUp(deps: SignUpDeps, input: SignUpInput, now: Date): Promise<{ accountId: string | null }> {
-  const [existing] = await deps.query<{ id: string; email_verified_at: Date | null }>(
+  // Two sign-ups of a new address at once: the second finds the first's row, and the answer stays the same.
+  await deps.query("INSERT INTO accounts (email, locale) VALUES ($1, $2) ON CONFLICT DO NOTHING", [
+    input.email,
+    input.locale,
+  ]);
+  const [account] = await deps.query<{ id: string; email_verified_at: Date | null }>(
     "SELECT id, email_verified_at FROM accounts WHERE email = $1",
     [input.email],
   );
-  if (existing?.email_verified_at) return { accountId: null }; // a real account: say nothing, send nothing
-  let id = existing?.id;
-  if (!id) {
-    const [row] = await deps.query<{ id: string }>(
-      "INSERT INTO accounts (email, locale, password_hash, terms_version, terms_accepted_at, privacy_accepted_at) VALUES ($1, $2, $3, $4, $5, $5) RETURNING id",
-      [input.email, input.locale, await hashPassword(input.password), TERMS_VERSION, now],
-    );
-    id = row!.id;
+  if (!account || account.email_verified_at) {
+    // a real account: say nothing, send nothing
+    return { accountId: null };
   }
+  const { id } = account;
   const token = (deps.token ?? newVerifyToken)();
   await deps.query(
     "INSERT INTO email_verifications (account_id, token_hash, expires_at, pilot_code) VALUES ($1, $2, $3::timestamptz + make_interval(hours => $4), $5)",
@@ -65,27 +74,59 @@ export async function signUp(deps: SignUpDeps, input: SignUpInput, now: Date): P
   return { accountId: id };
 }
 
-/** Confirms an address from its link: single use, not expired. */
+export interface VerifyDeps {
+  run: <T>(work: (tx: Query) => Promise<T>) => Promise<T>;
+  /** Redeems the pilot code typed at sign-up, once the address is confirmed. A refusal never undoes the confirmation: it is the caller's to record. */
+  redeemPilot?: (accountId: string, code: string) => Promise<void>;
+}
+
+/**
+ * Opens the account of a link (single use, not expired) with the password and the acceptance typed on the link's page: whatever an earlier form left is replaced, the
+ * address's other links and sessions end. An account confirmed meanwhile keeps its password: a link still waiting never changes it.
+ */
 export async function verifyEmail(
-  deps: Pick<SignUpDeps, "query"> & {
-    /** Redeems the pilot code typed at sign-up, once the address is confirmed. A refusal never undoes the confirmation: it is the caller's to record. */
-    redeemPilot?: (accountId: string, code: string) => Promise<void>;
-  },
+  deps: VerifyDeps,
   token: string,
+  input: OpenAccountInput,
   now: Date,
 ): Promise<"VERIFIED" | "INVALID"> {
-  if (!isVerifyToken(token)) return "INVALID";
-  const [row] = await deps.query<{ id: string; account_id: string; pilot_code: string | null }>(
-    "UPDATE email_verifications SET used_at = $2 WHERE token_hash = $1 AND used_at IS NULL AND expires_at > $2 RETURNING id, account_id, pilot_code",
-    [tokenHash(token), now],
-  );
-  if (!row) return "INVALID";
-  await deps.query("UPDATE accounts SET email_verified_at = COALESCE(email_verified_at, $2) WHERE id = $1", [
-    row.account_id,
-    now,
-  ]);
-  if (row.pilot_code) {
-    await deps.redeemPilot?.(row.account_id, row.pilot_code);
+  if (!isVerifyToken(token)) {
+    return "INVALID";
+  }
+  const passwordHash = await hashPassword(input.password);
+  const opened = await deps.run(async (tx) => {
+    // The account first, then its links: two links of one address opened together wait their turn instead of blocking each other.
+    await tx(
+      "SELECT a.id FROM accounts a JOIN email_verifications v ON v.account_id = a.id WHERE v.token_hash = $1 FOR UPDATE OF a",
+      [tokenHash(token)],
+    );
+    const [link] = await tx<{ account_id: string; pilot_code: string | null }>(
+      "UPDATE email_verifications SET used_at = $2 WHERE token_hash = $1 AND used_at IS NULL AND expires_at > $2 RETURNING account_id, pilot_code",
+      [tokenHash(token), now],
+    );
+    if (!link) {
+      return null;
+    }
+    const [account] = await tx<{ id: string }>(
+      `UPDATE accounts SET locale = $2, password_hash = $3, terms_version = $4, terms_accepted_at = $5, privacy_accepted_at = $5, email_verified_at = $5
+        WHERE id = $1 AND email_verified_at IS NULL RETURNING id`,
+      [link.account_id, input.locale, passwordHash, TERMS_VERSION, now],
+    );
+    if (!account) {
+      return null;
+    }
+    await tx("UPDATE email_verifications SET used_at = $2 WHERE account_id = $1 AND used_at IS NULL", [
+      account.id,
+      now,
+    ]);
+    await tx("DELETE FROM sessions WHERE account_id = $1", [account.id]);
+    return { accountId: account.id, pilotCode: link.pilot_code };
+  });
+  if (!opened) {
+    return "INVALID";
+  }
+  if (opened.pilotCode) {
+    await deps.redeemPilot?.(opened.accountId, opened.pilotCode);
   }
   return "VERIFIED";
 }

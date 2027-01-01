@@ -139,14 +139,17 @@ export async function withAdvisoryLock<T>(key: number, work: () => Promise<T>): 
   return withLock("SELECT pg_try_advisory_lock($1) AS ok", "SELECT pg_advisory_unlock($1)", key, work);
 }
 
+const TRY_NAMED = "SELECT pg_try_advisory_lock(hashtextextended($1, 0)) AS ok";
+const UNLOCK_NAMED = "SELECT pg_advisory_unlock(hashtextextended($1, 0))";
+
 /** The same for a lock named by a string (one batch, one document…): two callers of the same name never work at once. */
 export async function withNamedLock<T>(name: string, work: () => Promise<T>): Promise<T | null> {
-  return withLock(
-    "SELECT pg_try_advisory_lock(hashtextextended($1, 0)) AS ok",
-    "SELECT pg_advisory_unlock(hashtextextended($1, 0))",
-    name,
-    work,
-  );
+  return withLock(TRY_NAMED, UNLOCK_NAMED, name, work);
+}
+
+/** The lock of a check's start, which a batch takes while it holds its own. */
+export async function withStartLock<T>(name: string, work: () => Promise<T>): Promise<T | null> {
+  return withLock(TRY_NAMED, UNLOCK_NAMED, name, work, startLockPool());
 }
 
 /**
@@ -154,16 +157,19 @@ export async function withNamedLock<T>(name: string, work: () => Promise<T>): Pr
  * main pool — if both came from one pool, as many concurrent holders as it has connections would wait forever for a connection to
  * read with (verikora#266, review). Holders beyond the pool simply wait their turn for a lock connection.
  */
-const lockHolder = globalThis as unknown as { __verikoraLockPool?: pg.Pool };
+const lockHolder = globalThis as unknown as { __verikoraLockPool?: pg.Pool; __verikoraStartLockPool?: pg.Pool };
 const lockPool = (): pg.Pool => (lockHolder.__verikoraLockPool ??= new pg.Pool(sessionPoolConfig()));
+/** A batch starts checks while it holds its own lock: the lock of a start has its pool, for the same reason (krizaka-internal#8167). */
+const startLockPool = (): pg.Pool => (lockHolder.__verikoraStartLockPool ??= new pg.Pool(sessionPoolConfig()));
 
 async function withLock<T>(
   lock: string,
   unlock: string,
   key: number | string,
   work: () => Promise<T>,
+  source: pg.Pool = lockPool(),
 ): Promise<T | null> {
-  const conn = await lockPool().connect();
+  const conn = await source.connect();
   try {
     const [row] = (await conn.query<{ ok: boolean }>(lock, [key])).rows;
     if (!row?.ok) return null;

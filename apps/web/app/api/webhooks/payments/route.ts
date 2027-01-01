@@ -1,5 +1,6 @@
 import { PaymentsError } from "@krizaka/payments";
 
+import { assertAccess, DOOR } from "@/lib/access/access";
 import { applyPaymentEvent } from "@/lib/billing";
 import { transaction } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
 /** The processor's notifications: verified over the raw body, each event applied once (idempotent), 200 on replay. */
 export function POST(req: Request) {
   return handle(async () => {
+    assertAccess(DOOR.webhook);
     const port = paymentsFrom(env());
     if (!port) throw refuse(503, "PAYMENTS_OFF", "Payment is not available yet");
     const raw = await req.text();

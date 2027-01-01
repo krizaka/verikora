@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { PricingContent } from "@/components/pricing/PricingContent";
 import { CONSOLE_ROUTES } from "@/lib/console-nav";
 import { getDictionary } from "@/lib/i18n";
-import { isSoldKind } from "@/lib/pricing";
+import { isSoldKind } from "@/lib/sold";
 
 /** krizaka-internal#1901: a signed-in user is shown the grid with « Subscribe », never the public page's « Sign in ». */
 const SOLD = [

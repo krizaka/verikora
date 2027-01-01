@@ -1,11 +1,18 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { createElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+
+import { PublicHome } from "@/components/home/PublicHome";
+import { ExportFooter, ProductFooter } from "@/components/SiteFooter";
 
 import config from "../next.config.mjs";
 import { downloadPageOpen } from "./downloads";
+import { isListed } from "./listed";
 import { HOME_ANCHORS, MENU, menuHref, signInPath } from "./nav";
+import { PUBLIC_ROUTES } from "./public-routes.mjs";
 import { ALIAS_RULES, OLD_AUDIENCE_SLUGS, PARKED_PAGES, redirectRules } from "./removed-urls.mjs";
 import { pagePath, PAGES } from "./site";
 
@@ -21,28 +28,42 @@ describe("every menu item resolves", () => {
     for (const item of MENU) {
       expect(PAGES, item.id).toContain(item.page);
       expect(existsSync(pageFile(item.page)), item.id).toBe(true);
-      for (const locale of ["en", "fr"] as const) expect(menuHref(locale, item).startsWith(`/${locale}`)).toBe(true);
+      for (const locale of ["en", "fr"] as const) {
+        expect(menuHref(locale, item).startsWith(`/${locale}`)).toBe(true);
+      }
     }
   });
 
   it("each anchor is a section id of the home", () => {
-    // The anchors are the ids of the sections `homePageData` hands the template (`id: "proof"`, `id: "what"`).
-    const home = readFileSync(join(ROOT, "lib/product-page-data.ts"), "utf8").replace(/\bid: "(\w+)"/g, 'id="$1"');
-    expect(HOME_ANCHORS.length).toBeGreaterThan(0);
-    for (const anchor of HOME_ANCHORS) expect(home, anchor).toContain(`id="${anchor}"`);
+    const home = renderToStaticMarkup(createElement(PublicHome, { locale: "fr" }));
+    expect(HOME_ANCHORS).toEqual(["limites", "documents"]);
+    for (const anchor of HOME_ANCHORS) {
+      expect(home, anchor).toContain(`id="${anchor}"`);
+    }
   });
 
   it("sign-in exists and is the bar's action; the menu stays short", () => {
     expect(existsSync(join(ROOT, "app/[locale]/(app)/sign-in/page.tsx"))).toBe(true);
     expect(signInPath("fr")).toBe("/fr/sign-in");
-    expect(MENU.length).toBeLessThanOrEqual(5);
+    expect(MENU.map((m) => m.id)).toEqual(["limites", "documents"]);
   });
 
-  it("every public page is reachable from the bar (the terms and the downloads from the footer): the home by the mark, the others by the menu or the action", () => {
-    const reachable = new Set<string>(["home", ...MENU.map((m) => m.page)]);
-    for (const page of PAGES.filter((p) => p !== "terms" && p !== "download" && p !== "contact"))
-      expect(reachable.has(page), page).toBe(true);
-    expect(pagePath("en", "home")).toBe("/en");
+  it("every public page is reachable from the bar or the footer", () => {
+    const linked = (footer: ReactElement) =>
+      new Set([...renderToStaticMarkup(footer).matchAll(/href="([^"#?]*)/g)].map((m) => m[1]));
+    for (const locale of ["en", "fr"] as const) {
+      // The mark leads home and the two anchors to its sections: every other page is the footer's.
+      const bar = [pagePath(locale, "home"), ...MENU.map((m) => pagePath(locale, m.page))];
+      const www = linked(ExportFooter({ locale }));
+      for (const route of PUBLIC_ROUTES.filter((r) => r.startsWith(`/${locale}`))) {
+        expect(bar.includes(route) || www.has(route), route).toBe(true);
+      }
+      const app = linked(ProductFooter({ locale }));
+      for (const page of PAGES.filter(isListed)) {
+        const path = pagePath(locale, page);
+        expect(bar.includes(path) || app.has(path), path).toBe(true);
+      }
+    }
   });
 
   it("the labels exist in both languages", async () => {
@@ -61,14 +82,19 @@ const isAppRule = (r: { source: string; destination: string }) => /\/app(\/|$)/.
 /** Whether a path (without its language) is served by a page file of app/[locale]: groups ignored, `[param]` matches any segment. */
 function pageExists(path: string): boolean {
   const walk = (dir: string, segments: string[]): boolean => {
-    if (segments.length === 0) return existsSync(join(dir, "page.tsx"));
+    if (segments.length === 0) {
+      return existsSync(join(dir, "page.tsx"));
+    }
     const [head, ...rest] = segments;
     const entries = readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory());
     for (const entry of entries) {
       if (/^\(.+\)$/.test(entry.name)) {
-        if (walk(join(dir, entry.name), segments)) return true;
-      } else if ((entry.name === head || /^\[[^.].*\]$/.test(entry.name)) && walk(join(dir, entry.name), rest))
+        if (walk(join(dir, entry.name), segments)) {
+          return true;
+        }
+      } else if ((entry.name === head || /^\[[^.].*\]$/.test(entry.name)) && walk(join(dir, entry.name), rest)) {
         return true;
+      }
     }
     return false;
   };
@@ -81,7 +107,9 @@ function resolve(path: string): string | null {
     const match = new RegExp(
       `^${rule.source.replace(/\/:path\*$/, "(?:/(.*))?").replace(/\/:path\+$/, "/(.+)")}$`,
     ).exec(path);
-    if (match) return rule.destination.replace(/:path[*+]/, match[1] ?? "").replace(/\/$/, "") || "/";
+    if (match) {
+      return rule.destination.replace(/:path[*+]/, match[1] ?? "").replace(/\/$/, "") || "/";
+    }
   }
   return null;
 }
@@ -94,14 +122,24 @@ describe("every removed address redirects (308) to its new home", () => {
 
   it("next.config serves exactly these rules, all permanent (308)", async () => {
     expect(await redirects()).toEqual([...rules, ...ALIAS_RULES]);
-    for (const rule of rules) expect(rule.permanent).toBe(true);
+    for (const rule of rules) {
+      expect(rule.permanent).toBe(true);
+    }
   });
 
   it("covers the run page, the changelog (and its feed) and the eight audience pages, with and without a language", () => {
     const sources = new Set(rules.map((r) => r.source));
     for (const path of ["/run", "/changelog", "/changelog/feed.xml", ...OLD_AUDIENCE_SLUGS.map((s) => `/${s}`)]) {
-      for (const prefix of ["/en", "/fr", ""]) expect(sources.has(`${prefix}${path}`), `${prefix}${path}`).toBe(true);
+      for (const prefix of ["/en", "/fr", ""]) {
+        expect(sources.has(`${prefix}${path}`), `${prefix}${path}`).toBe(true);
+      }
     }
+  });
+
+  it("the removed prices page answers 308 to the home of its language, and to the home without one (krizaka-internal#7637)", () => {
+    expect(resolve("/fr/pricing")).toBe("/fr");
+    expect(resolve("/en/pricing")).toBe("/en");
+    expect(resolve("/pricing")).toBe("/");
   });
 
   it("leads each removed public page to the home of its language, or to the proof for the run page", () => {
@@ -113,10 +151,12 @@ describe("every removed address redirects (308) to its new home", () => {
   });
 
   it("no page file is left behind a removed address", () => {
-    for (const dir of ["run", "changelog", "[side]", "tenant", "landlord", "locataire", "verify"])
+    for (const dir of ["run", "changelog", "pricing", "[side]", "tenant", "landlord", "locataire", "verify"]) {
       expect(existsSync(join(ROOT, "app/[locale]", dir)), dir).toBe(false);
-    for (const dir of ["recherche", "verifier", "bibliotheque", "bienvenue"])
+    }
+    for (const dir of ["recherche", "verifier", "bibliotheque", "bienvenue"]) {
       expect(existsSync(join(ROOT, "app/[locale]/(app)/app", dir)), dir).toBe(false);
+    }
   });
 
   it("every moved address answers 308 to a page that exists (verikora#389)", () => {
@@ -142,8 +182,9 @@ describe("every removed address redirects (308) to its new home", () => {
       ["/app/bibliotheque/l1/c1/f1", "/app/library/l1/c1/f1"],
     ];
     for (const [from, to] of table) {
-      for (const prefix of ["/en", "/fr", ""])
+      for (const prefix of ["/en", "/fr", ""]) {
         expect(resolve(`${prefix}${from}`), `${prefix}${from}`).toBe(`${prefix}${to}`);
+      }
     }
   });
 
@@ -151,8 +192,11 @@ describe("every removed address redirects (308) to its new home", () => {
     const parked = PARKED_PAGES.includes("/download");
     expect(parked).toBe(!downloadPageOpen());
     for (const prefix of ["/en", "/fr"]) {
-      if (parked) expect(rules).toContainEqual({ source: `${prefix}/download`, destination: prefix, permanent: true });
-      else expect(rules.some((r) => r.source === `${prefix}/download`)).toBe(false);
+      if (parked) {
+        expect(rules).toContainEqual({ source: `${prefix}/download`, destination: prefix, permanent: true });
+      } else {
+        expect(rules.some((r) => r.source === `${prefix}/download`)).toBe(false);
+      }
     }
     const { default: sitemap } = await import("../app/sitemap");
     expect(sitemap().some((e) => e.url.includes("/download"))).toBe(!parked);
@@ -170,6 +214,8 @@ describe("every removed address redirects (308) to its new home", () => {
 
   it("no destination is itself removed (no chain)", () => {
     const sources = new Set(rules.map((r) => r.source));
-    for (const rule of rules) expect(sources.has(rule.destination.split("#")[0]), rule.destination).toBe(false);
+    for (const rule of rules) {
+      expect(sources.has(rule.destination.split("#")[0]), rule.destination).toBe(false);
+    }
   });
 });

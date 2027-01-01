@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { mailConfigured, resetAccountService } from "@/app/accounts-edge";
+import { assertAccess, DOOR } from "@/lib/access/access";
 import { audit } from "@/lib/audit";
 import { handle, readJson, refuse } from "@/lib/http";
 import { requestReset } from "@/lib/password-reset";
@@ -16,6 +17,7 @@ const body = z.object({ email: z.string().trim().email().max(320) });
  */
 export function POST(req: Request) {
   return handle(async () => {
+    assertAccess(DOOR.passwordReset);
     await assertOpen({ role: "USER" });
     if (!mailConfigured()) throw refuse(503, "MAIL_OFF", "E-mail sending is not available");
     const input = await readJson(req, body);

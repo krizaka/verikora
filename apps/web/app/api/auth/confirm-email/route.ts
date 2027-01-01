@@ -1,4 +1,5 @@
 import { accountService } from "@/app/accounts-edge";
+import { assertAccess, DOOR } from "@/lib/access/access";
 import { audit } from "@/lib/audit";
 import { env } from "@/lib/env";
 import { fieldText, handle } from "@/lib/http";
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 /** The mailed link's button (a form POST, so a mail scanner cannot spend the link): applies the change and goes to the security settings. */
 export function POST(req: Request) {
   return handle(async () => {
+    assertAccess(DOOR.emailVerification);
     await limit("confirmEmail", req, null);
     const form = await req.formData().catch(() => null);
     const locale = asLocale(fieldText(form, "locale"));

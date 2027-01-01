@@ -12,8 +12,8 @@ import { limit } from "@/lib/limits";
 import { paymentsFrom } from "@/lib/payments/config";
 import { appPrices } from "@/lib/prices/catalogue";
 import { onSale, soldEntry } from "@/lib/prices/plan";
-import { SOLD_KINDS, type SoldKind } from "@/lib/pricing";
 import { appSettings } from "@/lib/settings/instance";
+import { SOLD_KINDS, type SoldKind } from "@/lib/sold";
 
 export const dynamic = "force-dynamic";
 

@@ -73,7 +73,7 @@ describe.runIf(enabled)("database", () => {
       expect((await getFile(owner!.id, stored.summary.id, localStore())).content).toEqual(Buffer.from(bytes));
       expect((await search(owner!.id, "locataire")).some((hit) => hit.documentId === stored.summary.id)).toBe(true);
     } finally {
-      await deleteDocument(owner!.id, stored.summary.id, localStore());
+      await deleteDocument(owner!.id, stored.summary.id, async () => localStore());
     }
   });
 

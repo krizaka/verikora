@@ -252,6 +252,11 @@ signal that would tell us we are wrong. Feedback: the pinned Discussion of the r
   when the kind is sure (the person named it, or Verikora recognised it with high confidence), otherwise the report tab
   asks to confirm. The rules follow the kind — Québec's named rulesets for an invoice or a contract, said in one line; a
   lease keeps its jurisdiction. While it runs, a step progress (Lecture › Contrôle › Règles › Rapport) tops the tab.
+- **Decision** (krizaka-internal#7664): a lease the person **names** runs under the law of their account's territory, with no
+  second click. A lease Verikora recognised by itself, when the account's flows offer several countries' leases, starts
+  nothing: « Quel document ? » is asked. « Vérifier à nouveau » starts by itself only on a type the person is known to have
+  named, or on a reading sure enough to start a check alone; when the stored type may be Verikora's own unsure reading, it
+  asks again. One question more is accepted; a paid check under the wrong law or type is not.
 - **Problem**: the kind picker was a tab bar glued to the top with no question; two checkboxes made no sense before a
   file was chosen; the thing to do came fourth; after the upload the person landed on « Informations » and had to decide
   again on another tab; an invoice still showed the lease's jurisdiction.
@@ -335,7 +340,7 @@ Krizaka-ts ADR-003, `@krizaka/organize` 0.4. Verikora is the pilot, on « Dossie
   of `FilterBar` (`SavedViews`: a menu on a phone; `useSavedViews` only binds them to the API and the address), the selection bar is
   `DataTable bulkActions` (`BulkActions` gives it the actions; the 200 ceiling is the bar's). The administration edits the
   vocabulary on `TagSetEditor` and `StatusSetEditor` (`/config/organisation`, versioned, a stale editor is refused).
-- **Appearance** (`/app/settings/apparence`): `AppearanceSettings` with `useAppearance()` — System · Light · Dark (dark by default) and
+- **Appearance** (`/app/settings/apparence`): `AppearanceSettings` with `useAppearance()` — System · Light · Dark (the system's by default) and
   the density, kept in the browser. The language stays in the profile; no accent (the product keeps its indigo), no surface set, no sound.
 - **No customer webhook yet**: the layer's event has no consumer and the webhooks' event list is public API; nothing is
   emitted until a customer asks.
@@ -689,17 +694,18 @@ Krizaka-ts ADR-003, `@krizaka/organize` 0.4. Verikora is the pilot, on « Dossie
   `SettingsSection` / `SettingsRow` until the price-list block exists (krizaka/krizaka-ui#713).
 - The paywall and « Abonnement et facturation » say the catalogue's prices (`paywallFigures`, « plus taxes »); no message types an amount.
 
-## Prices on their own page, read from the catalogue, held until the grid is approved (#388, #300)
+## Prices in the signed-in app only, read from the catalogue (#388, #300, krizaka-internal#7637)
 
-- **Decision** (2026-10-26): `/pricing` is on the pricing template of `@krizaka/ui`. It reads the catalogue in force
-  (`publicCatalogue`, `lib/prices/page.ts`): one document, then the small-business and the firm subscriptions with what they
-  include, every price "plus taxes". What is not built (full file, background checks, screening alone) is listed as "soon" with no
-  figure. The dedicated API stays an internal entry. The call to action is sign-in and the status line is the home's.
-- **Held**: the grid waits for Oussama's OK (#300). `PRICING_PUBLISHED` is `false`: the route answers 404 and the page is in no
-  bar, footer, sitemap or `llms.txt` (`lib/listed.ts`). The OK is one line.
+- **Decision** (2026-12-22): the public prices page was removed on the founder's rule: no site shows a price. Its route, its
+  publication flag, its links (bar, footer, sitemap, `llms.txt`) and its visual baselines went with it; no flag can bring it back
+  (`lib/prices/no-public-pricing.test.ts`). Its old address answers 308 to the home (`lib/removed-urls.mjs`).
+  It replaces the decision of 2026-10-26, a public page held behind a flag.
+- **What stays**: the signed-in plans page (`/app/plans`) shows the grid on the pricing template of `@krizaka/ui`. It reads the
+  catalogue in force (`publicCatalogue`, `lib/prices/page.ts`), every price "plus taxes"; what is not built is listed as "soon" with
+  no figure. The dedicated API stays an internal entry.
 - **Refused**: the per-verification overage (#373: not billed, the page says "past the included volume, checks wait until next
-  month"); a figure for what is soon; an annual plan; "Start now" while sign-up is closed.
-- **Signal we are wrong**: visitors read "soon" as a broken page.
+  month"); a figure for what is soon; an annual plan.
+- **Signal we are wrong**: visitors write to ask the price before anything else.
 
 > **Amended (krizaka-internal#2562, slice A, 2026-11-12): the hero asks for a conversation, the closing repeats it.** The H1 is the manager's
 > job (« Vérifiez le dossier avant d'offrir le logement. »), the lead says for whom and what it reads; the hero has **one** primary (« Écrivez-nous
@@ -710,10 +716,36 @@ Krizaka-ts ADR-003, `@krizaka/organize` 0.4. Verikora is the pilot, on « Dossie
 > finding's article are within 844 px (`scripts/check-home-first-screen.mjs`, in CI). **Signal we are wrong**: contact submissions with topic
 > Verikora do not rise, or visitors still read « I cannot try it ».
 
+> **Amended (krizaka-internal#8082, 2026-12-24): the validated home.** The home speaks to residential property managers in Québec and has five
+> parts: the hero (« Faites lire le bail. Voyez la clause à revoir. », whom it is for, the state, the one action, then a clause of the recorded
+> reading with its finding), the example (the points not respected of that reading, the missing items first), where the documents stay, what it
+> does not do, and the closing question. « Nous contacter » is the only action, in the hero and the closing (`verikora-home-hero`,
+> `verikora-home-closing`). The words are `publicHome` in the site catalogue; the lease, the findings and their articles are read from the
+> recorded run (`lib/public-home.ts`); the lawyer's sentence is shown only while the ruleset awaits that review. The story, the scenes and the
+> clause demo of the product-page template are gone; the recordings of the apps come back with their own slice. The menu names the three sections
+> (`#bail`, `#documents`, `#limites`), and the privacy notice is in the footer's legal line. **Proof**: at 390 x 844 the h1, the state, the action
+> and the quoted clause are inside the first screen (`scripts/check-home-first-screen.mjs`, in CI). **Signal we are wrong**: contact
+> submissions from the two sources do not rise, or managers ask what happens to the lease they send.
+
+> **Amended (krizaka-internal#8169, 2026-12-25): one limit, the legal one.** The part on what the product does not do is gone, with its title: the
+> missing features may come later, and the home does not list them. One sentence stays, always shown, under the documents: « Verikora ne remplace
+> pas l’avis juridique d’un avocat. ». The lawyer's sentence on the Québec rules stays under the recorded finding, while the ruleset awaits that
+> review. The menu names two sections (`#bail`, `#documents`); `#limites` still lands on the sentence. **Proof**:
+> `components/home/PublicHome.test.tsx`, `lib/menu.test.ts`.
+
+> **Amended (krizaka-internal#8652, 2026-12-31): the validated home « Avant de signer ».** The home speaks to freelancers and small businesses in
+> Québec. The first screen holds the title, whose last word follows the open tab (« signer », « payer »), the lead, the one action and the state;
+> under it, the `GivenReceived` block of Krizaka UI shows the document beside what Verikora returned, for a contract, an invoice and a lease.
+> Then what each set of rules checks and does not check, the legal sentence, where the documents stay, and the closing. Every figure, title,
+> article and quote is read from a recorded run (`content/home-examples.ts`, `lib/public-home.ts`), never typed; « not yet reviewed by a lawyer »
+> is shown only while every ruleset awaits that review. The menu names `#limites` and `#documents`; `#bail` stays the anchor of the example,
+> because the deployment check looks for it. No picture, no video. **Proof**: `components/home/PublicHome.test.tsx`, `lib/public-home.test.ts`,
+> and `scripts/check-home-first-screen.mjs` in CI. **Signal we are wrong**: contact submissions from the two sources do not rise.
+
 ## The free pilot is a code the person types (krizaka-internal#3230, 2026-11-12)
 
 - **Decision**: Verikora opens with a limited free pilot, entered by a **code**, never a card. The sign-up page has one optional field « Code pilote » / « Pilot code »
-  (below the password, with a hint that no card is asked); the plans page takes the same code in its existing « Promo code » field. A pilot is a **credit code** the admin
+  (below the address, with a hint that no card is asked); the plans page takes the same code in its existing « Promo code » field. A pilot is a **credit code** the admin
   creates in `/config/coupons` with the purpose « Pilot » (the package's `demo`): its credits are the number of files, `creditsValidDays` the pot's expiry,
   `maxRedemptions` the cap. Nothing about a pilot is typed in code.
 - **Why**: the allowance, the window and the cap change with each cohort; the coupons module already holds them, audited, under a row lock.

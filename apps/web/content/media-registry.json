@@ -6,16 +6,7 @@
       "origin": "test",
       "owner": "verikora",
       "location": "content/app-videos.json",
-      "uses": [
-        {
-          "page": "home",
-          "role": "what"
-        },
-        {
-          "page": "home",
-          "role": "scene"
-        }
-      ]
+      "uses": []
     },
     {
       "id": "web-report",
@@ -26,10 +17,6 @@
         {
           "page": "docs",
           "role": "lead"
-        },
-        {
-          "page": "home",
-          "role": "scene"
         }
       ]
     },
@@ -39,12 +26,7 @@
       "owner": "verikora",
       "location": "content/app-videos.json",
       "locales": ["fr", "en"],
-      "uses": [
-        {
-          "page": "home",
-          "role": "scene"
-        }
-      ]
+      "uses": []
     }
   ]
 }

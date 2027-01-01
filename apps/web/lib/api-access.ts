@@ -8,6 +8,7 @@ import {
   pgApiKeyStore,
 } from "@krizaka/api-keys";
 
+import { assertAccess, DOOR } from "./access/access";
 import { VERIKORA_API_KEY_RULES } from "./api-keys";
 import { entitlementOf } from "./billing";
 import { query } from "./db";
@@ -73,6 +74,7 @@ export async function requireApiKey(
   scope: string,
   clock: Clock,
 ): Promise<{ ownerId: string; keyId: string }> {
+  assertAccess(DOOR.apiKey);
   await limit("apiKeyAuth", req, null);
   const result = await apiKeys(clock).authenticate(req.headers.get("authorization"), scope);
   if (!result.ok) throw keyRefusal(result.code);

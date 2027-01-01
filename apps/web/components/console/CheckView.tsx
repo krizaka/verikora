@@ -6,19 +6,21 @@ import { Button } from "@krizaka/ui/button";
 import { List } from "@krizaka/ui/list";
 import { PageHeader } from "@krizaka/ui/page-header";
 import { Stepper, type StepStatus } from "@krizaka/ui/stepper";
-import { DOCUMENT_KINDS, type DocumentKind, type Jurisdiction } from "@verikora/core";
+import { DOCUMENT_KINDS, type DocumentKind, type DocumentSummary, type Jurisdiction } from "@verikora/core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useReducer, useRef } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 
 import { useAppConfig } from "@/lib/app-config-client";
-import { type CatalogueItem, checkHref } from "@/lib/check-catalogue";
+import { type CatalogueItem, checkHref, jurisdictionsFor } from "@/lib/check-catalogue";
 import {
   type CheckRow,
   checkRows,
+  type CheckStage,
   eventForUpload,
   FLOW_STEPS,
   flowStep,
+  kindOnReupload,
   opensAtOnce,
   reportHref,
 } from "@/lib/check-queue";
@@ -31,7 +33,7 @@ import { useRouteState } from "@/lib/use-route-state";
 import { CheckCatalogue, CheckPlanStrip } from "./CheckCatalogue";
 import { DocumentUploader } from "./DocumentUploader";
 import { formatDate } from "./format";
-import { startIfSure } from "./start-check";
+import { namedTypeOf, startIfSure } from "./start-check";
 
 const ICONS: Record<DocumentKind, typeof HomeIcon> = {
   lease: HomeIcon,
@@ -39,6 +41,36 @@ const ICONS: Record<DocumentKind, typeof HomeIcon> = {
   invoice: BillingIcon,
   other: MoreIcon,
 };
+
+/** « Quel territoire ? » for a lease Verikora recognised, when several territories are offered: its law is the person’s to choose. */
+function TerritoryQuestion({
+  filename,
+  territories,
+  disabled,
+  onPick,
+}: Readonly<{
+  filename: string;
+  territories: readonly Jurisdiction[];
+  disabled: boolean;
+  onPick: (territory: Jurisdiction) => void;
+}>) {
+  const { say } = useSay();
+  return (
+    <ChoiceCards
+      showLabel
+      label={say("library.territoryPick")}
+      description={say("library.territoryAsk", { name: filename })}
+      options={territories.map((territory) => ({
+        id: territory,
+        icon: <HomeIcon size={20} />,
+        title: say(`settings.profile.territories.${territory}`),
+        disabled,
+      }))}
+      onValueChange={(id) => onPick(id as Jurisdiction)}
+      data-testid="territory-choice"
+    />
+  );
+}
 
 /**
  * « Quel document ? » for one file whose kind Verikora did not recognise for sure (verikora#318, § 5.4 of the design
@@ -48,8 +80,27 @@ export function KindQuestion({
   filename,
   onPick,
   disabled = false,
-}: Readonly<{ filename: string; onPick: (kind: DocumentKind) => void; disabled?: boolean }>) {
+  territories,
+  onPickTerritory,
+}: Readonly<{
+  filename: string;
+  onPick: (kind: DocumentKind) => void;
+  disabled?: boolean;
+  /** The kind is known (a lease) and these territories are offered: the question is the territory, not the kind. */
+  territories?: readonly Jurisdiction[];
+  onPickTerritory?: (territory: Jurisdiction) => void;
+}>) {
   const { say } = useSay();
+  if (territories?.length) {
+    return (
+      <TerritoryQuestion
+        filename={filename}
+        territories={territories}
+        disabled={disabled}
+        onPick={(territory) => onPickTerritory?.(territory)}
+      />
+    );
+  }
   return (
     <ChoiceCards
       showLabel
@@ -71,31 +122,86 @@ export function KindQuestion({
   );
 }
 
+/**
+ * How many times each row's stage has changed since the row landed (krizaka-internal#8351): none for the stage it came with. Kept
+ * above the list, which draws a row anew when it becomes a link, just when its check starts. Not the library's `useChangedRows`:
+ * it counts a row that lands as a change.
+ */
+function useStageChanges(rows: readonly CheckRow[]): ReadonlyMap<string, number> {
+  const [seen, setSeen] = useState<ReadonlyMap<string, { stage: CheckStage; changes: number }>>(new Map());
+  const now = new Map(
+    rows.map(({ id, stage }) => {
+      const before = seen.get(id) ?? { stage, changes: 0 };
+      return [id, before.stage === stage ? before : { stage, changes: before.changes + 1 }] as const;
+    }),
+  );
+  if (now.size !== seen.size || [...now].some(([id, row]) => seen.get(id)?.stage !== row.stage)) {
+    setSeen(now);
+  }
+  return new Map([...now].map(([id, row]) => [id, row.changes]));
+}
+
+/** The wash over a row whose stage has just changed, played once per change. */
+function StageWash({ changes = 0 }: Readonly<{ changes?: number }>) {
+  return changes ? (
+    <span key={changes} aria-hidden data-kz-arrive="" className="pointer-events-none absolute inset-0" />
+  ) : null;
+}
+
+/** A file already stored: open its report, or check it again. */
+function DuplicateChoice({
+  row,
+  onRecheck,
+}: Readonly<{ row: CheckRow; onRecheck: ((row: CheckRow) => void) | undefined }>) {
+  const { say, locale } = useSay();
+  return (
+    <div className="flex flex-wrap items-center gap-4 text-sm" data-testid="duplicate-choice">
+      <Link className="font-semibold text-fg-accent underline-offset-2 hover:underline" href={reportHref(locale, row)}>
+        {say("check.duplicate.open")}
+      </Link>
+      {onRecheck ? (
+        <Button size="md" variant="secondary" onClick={() => onRecheck(row)}>
+          {say("check.duplicate.recheck")}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
 /** One row per file that landed, its stage in words (verikora#326): « Quel document ? » under each uncertain one; a row under way links to its report. */
 export function CheckQueue({
   rows,
   onPick,
   onRecheck,
   questions = true,
+  territories,
+  onPickTerritory,
 }: Readonly<{
   rows: readonly CheckRow[];
   onPick: (row: CheckRow, kind: DocumentKind) => void;
+  /** The territories offered, when a recognised lease asks one. */
+  territories?: readonly Jurisdiction[];
+  onPickTerritory?: (row: CheckRow, territory: Jurisdiction) => void;
   /** « Check it again » on a file already stored; without it a duplicate row only offers its report. */
   onRecheck?: (row: CheckRow) => void;
   /** False when the page asks « Which document? » itself, above the drop, in view (krizaka-internal#1899). */
   questions?: boolean;
 }>) {
   const { say, locale } = useSay();
+  const changes = useStageChanges(rows);
   if (!rows.length) return null;
   const describe = (r: CheckRow) => {
     if (r.stage === "duplicate") {
       return say("check.duplicate.message", { date: formatDate(r.storedAt, locale) });
     }
+    if (r.stage === "asking" && r.askTerritory) {
+      return say("check.stages.askingTerritory");
+    }
     return say(`check.stages.${r.stage}`, r.refused ? { reason: say(`errors.${r.refused}`) } : undefined);
   };
   const linked = (r: CheckRow) => r.stage === "started" || r.stage === "refused";
   return (
-    <div className="flex flex-col gap-4" data-testid="check-queue">
+    <div className="flex flex-col gap-4" data-testid="check-queue" data-kz-arrival="flash">
       <List
         aria-label={say("check.queueLabel")}
         items={rows}
@@ -103,31 +209,29 @@ export function CheckQueue({
         chevrons
         row={(r) => ({
           title: r.filename,
-          description: describe(r),
+          description: (
+            <>
+              {describe(r)}
+              <StageWash changes={changes.get(r.id)} />
+            </>
+          ),
           ...(linked(r) ? { href: reportHref(locale, r) } : {}),
         })}
       />
       {(questions ? rows : [])
         .filter((r) => r.stage === "asking")
         .map((r) => (
-          <KindQuestion key={r.id} filename={r.filename} onPick={(kind) => onPick(r, kind)} />
+          <KindQuestion
+            key={r.id}
+            filename={r.filename}
+            onPick={(kind) => onPick(r, kind)}
+            {...(r.askTerritory && { territories, onPickTerritory: (t: Jurisdiction) => onPickTerritory?.(r, t) })}
+          />
         ))}
       {rows
         .filter((r) => r.stage === "duplicate")
         .map((r) => (
-          <div key={r.id} className="flex flex-wrap items-center gap-4 text-sm" data-testid="duplicate-choice">
-            <Link
-              className="font-semibold text-fg-accent underline-offset-2 hover:underline"
-              href={reportHref(locale, r)}
-            >
-              {say("check.duplicate.open")}
-            </Link>
-            {onRecheck ? (
-              <Button size="md" variant="secondary" onClick={() => onRecheck(r)}>
-                {say("check.duplicate.recheck")}
-              </Button>
-            ) : null}
-          </div>
+          <DuplicateChoice key={r.id} row={r} onRecheck={onRecheck} />
         ))}
     </div>
   );
@@ -172,6 +276,7 @@ function showQuestion(el: HTMLDivElement | null) {
 
 export function CheckView({
   jurisdictions = ["QC"],
+  territory = null,
   catalogue = [],
   credits = null,
   offeredRulesets = null,
@@ -179,6 +284,8 @@ export function CheckView({
   /** The rulesets the account's flows run: a check outside them is never launched (the report tab says why). */
   offeredRulesets?: readonly string[] | null;
   jurisdictions?: readonly Jurisdiction[];
+  /** The account's territory: the law of a lease the person names. */
+  territory?: string | null;
   catalogue?: readonly CatalogueItem[];
   credits?: CreditsFigure | null;
 }>) {
@@ -192,41 +299,57 @@ export function CheckView({
   }, [kind]);
   const [rows, dispatch] = useReducer(checkRows, []);
   const dropped = useRef(0);
-  const follow = async (id: string, requested: DocumentKind | "auto") => {
-    const outcome = await startIfSure(id, requested, jurisdictions, new Date(), undefined, offeredRulesets);
+  // The type each file dropped again already holds: a person's answer, or Verikora's own reading (`namedTypeOf` tells).
+  const stored = useRef(new Map<string, DocumentKind>());
+  const follow = async (
+    id: string,
+    requested: DocumentKind | "auto",
+    opens = false,
+    chosen?: readonly Jurisdiction[],
+  ) => {
+    // A check is paid work: only a lease the person named runs under their territory's law; one recognised alone is asked first.
+    const under = chosen ?? (requested === "auto" ? jurisdictions : jurisdictionsFor(jurisdictions, territory));
+    const outcome = await startIfSure(id, requested, under, new Date(), undefined, offeredRulesets);
     dispatch({ type: "outcome", id, outcome, requested });
     // A refusal (an entitlement, a rule) travels to the report tab, which says it above its own form.
-    if (opensAtOnce(dropped.current) && (outcome.started || outcome.refused || requested !== "auto"))
+    // Read after the start: a file dropped meanwhile may be waiting for its answer on this page.
+    if ((opens || opensAtOnce(dropped.current)) && (outcome.started || outcome.refused || requested !== "auto"))
       router.push(reportHref(locale, { id, refused: outcome.refused }));
   };
-  const landed = (
-    document: { id: string; filename: string; createdAt: string },
-    requested: DocumentKind | "auto",
-    duplicate = false,
-  ) => {
+  const landed = (document: DocumentSummary, requested: DocumentKind | "auto", duplicate = false) => {
     // The same file already stored: told, then the person chooses; its old report never opens by itself (krizaka-internal#3986).
     dispatch(eventForUpload(document, duplicate));
     if (duplicate) {
+      stored.current.set(document.id, document.kind);
       return;
     }
     void follow(document.id, requested);
   };
-  const recheck = (row: CheckRow) => {
+  const recheck = async (row: CheckRow) => {
+    const kind = stored.current.get(row.id);
+    // The type is taken once: a second click finds none, and starts nothing.
+    if (!kind) return;
+    stored.current.delete(row.id);
     dispatch({ type: "picked", id: row.id });
-    void follow(row.id, kindRef.current).then(() => router.push(reportHref(locale, { id: row.id, refused: null })));
+    const requested = kindRef.current;
+    const named = await namedTypeOf(row.id, kind);
+    // The person chose this file: its report opens even among several. With no type a person named, « Quel document ? » is asked here.
+    await follow(row.id, kindOnReupload(requested, { duplicate: true, kind: named }), true);
   };
   const asking = rows.filter((r) => r.stage === "asking");
-  const pick = (row: CheckRow, chosen: DocumentKind) => {
+  const pick = (row: CheckRow, chosen: DocumentKind, under?: readonly Jurisdiction[]) => {
     dispatch({ type: "picked", id: row.id });
     // Named by the person, the kind is sure; a mismatch with what Verikora read is still confirmed on the report tab.
-    void follow(row.id, chosen);
+    void follow(row.id, chosen, false, under);
   };
+  // The person named the territory of a lease Verikora recognised: its law is theirs to choose.
+  const pickTerritory = (row: CheckRow, chosen: Jurisdiction) => pick(row, "lease", [chosen]);
   return (
     <section className="flex max-w-5xl flex-col gap-5" aria-label={say("library.dropTitle")}>
       <PageHeader
         breadcrumb={
           <Link href={`/${locale}${CONSOLE_ROUTES.library}`} className="text-sm text-fg-muted hover:text-fg">
-            ← {say("shell.library")}
+            ← {say("sections.library")}
           </Link>
         }
         title={say("shell.titles.check")}
@@ -263,10 +386,21 @@ export function CheckView({
           </div>
           {asking.map((r) => (
             <div key={r.id} data-testid="check-kind-question" ref={showQuestion}>
-              <KindQuestion filename={r.filename} onPick={(kind) => pick(r, kind)} />
+              <KindQuestion
+                filename={r.filename}
+                onPick={(kind) => pick(r, kind)}
+                {...(r.askTerritory && { territories: jurisdictions, onPickTerritory: (t) => pickTerritory(r, t) })}
+              />
             </div>
           ))}
-          <CheckQueue rows={rows} onPick={pick} onRecheck={recheck} questions={false} />
+          <CheckQueue
+            rows={rows}
+            onPick={pick}
+            territories={jurisdictions}
+            onPickTerritory={pickTerritory}
+            onRecheck={(row) => void recheck(row)}
+            questions={false}
+          />
         </div>
         {catalogue.length ? <CheckCatalogue items={catalogue} /> : null}
       </div>

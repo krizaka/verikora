@@ -8,11 +8,10 @@ import type { VerikoraSettings } from "./service";
  * start, each legacy value that differs from the registry's default is written ONCE as a global setting, only when nobody has set it since.
  */
 export interface LegacyValues {
-  signupOpen: boolean;
   purgeAfterHours: number;
 }
 
-const LEGACY_KEYS = { signupOpen: "signup.open", purgeAfterHours: "limits.purgeAfterHours" } as const satisfies Record<
+const LEGACY_KEYS = { purgeAfterHours: "limits.purgeAfterHours" } as const satisfies Record<
   keyof LegacyValues,
   SettingKey
 >;

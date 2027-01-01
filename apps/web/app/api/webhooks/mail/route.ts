@@ -1,6 +1,7 @@
 import { consoleLog, handleMailgunWebhook } from "@krizaka/email";
 
 import { systemClock } from "@/app/system-clock";
+import { assertAccess, DOOR } from "@/lib/access/access";
 import { env } from "@/lib/env";
 import { handle, refuse } from "@/lib/http";
 import { pgSuppression } from "@/lib/mail/store";
@@ -14,6 +15,7 @@ export const dynamic = "force-dynamic";
  */
 export function POST(req: Request) {
   return handle(async () => {
+    assertAccess(DOOR.webhook);
     const signingKey = env().MAIL_WEBHOOK_SIGNING_KEY;
     if (!signingKey) throw refuse(404, "NOT_FOUND", "No mail webhook here");
     const body: unknown = await req.json().catch(() => null);

@@ -4,7 +4,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: ".",
-  testMatch: "**/*.visual.mjs",
+  testMatch: ["**/*.visual.mjs", "**/*.spec.mjs"],
   // One baseline per journey × viewport × theme, named by the journey (defineJourneyTests).
   snapshotPathTemplate: "{testDir}/__screenshots__/{arg}{ext}",
   outputDir: "../../test-results",

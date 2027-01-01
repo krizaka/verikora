@@ -9,7 +9,7 @@ import {
 } from "@verikora/core";
 import { z } from "zod";
 
-import { afterUpload } from "@/lib/check-flow";
+import { afterUpload, typeNamedByPerson } from "@/lib/check-flow";
 import { LAW_TIME_ZONE, rulesetId } from "@/lib/rulesets";
 
 import { refusalCode } from "./upload";
@@ -18,6 +18,33 @@ import { refusalCode } from "./upload";
 export interface StartOutcome {
   started: boolean;
   refused: string | null;
+  /** A lease was recognised and several territories are offered: the page asks the territory (its law is not guessed). */
+  askTerritory?: boolean;
+}
+
+type Fetcher = typeof krizakaFetch;
+
+/** The document once its text is read: the upload answered 202, the text comes after the answer (verikora#21). */
+const readDocument = (id: string, fetcher: Fetcher) =>
+  waitForExtraction(() =>
+    fetcher(`/api/documents/${id}`, { schema: z.object({ document: documentView }) }).then((r) => r.document),
+  );
+
+/** The type to check a stored document again under: the one a person named, or `other` when that is not known (or cannot be read). */
+export async function namedTypeOf(
+  id: string,
+  stored: DocumentKind,
+  fetcher: Fetcher = krizakaFetch,
+): Promise<DocumentKind> {
+  try {
+    const document = await readDocument(id, fetcher);
+    // Erased after its check, its reading is gone with its text; the server starts no run on it (its result is reused, or NOT_KEPT).
+    if (document.purged) return stored;
+    return typeNamedByPerson(stored, document.insight?.understanding ?? null);
+  } catch {
+    // Not read, so not known: the page asks, or says why the text could not be read (`startIfSure` reads it again).
+    return "other";
+  }
 }
 
 /**
@@ -30,21 +57,21 @@ export async function startIfSure(
   requested: DocumentKind | "auto",
   jurisdictions: readonly Jurisdiction[],
   now: Date,
-  fetcher: typeof krizakaFetch = krizakaFetch,
+  fetcher: Fetcher = krizakaFetch,
   offered: readonly string[] | null = null,
 ): Promise<StartOutcome> {
   let start = null;
+  let askTerritory = false;
   try {
-    // The upload answered 202: the text is read after the answer (verikora#21), so wait for it before looking at what the document is.
-    const document = await waitForExtraction(() =>
-      fetcher(`/api/documents/${id}`, { schema: z.object({ document: documentView }) }).then((r) => r.document),
-    );
-    start = afterUpload({
+    const document = await readDocument(id, fetcher);
+    const plan = afterUpload({
       requested,
       insight: document.insight?.understanding ?? null,
       jurisdictions,
       asOf: localDay(now, LAW_TIME_ZONE),
-    }).start;
+    });
+    start = plan.start;
+    askTerritory = plan.askTerritory === true;
   } catch (error) {
     // A text that could not be read says why; otherwise nothing is sure: the report tab asks for the kind itself.
     if (error instanceof ExtractionNotReady && error.reason) return { started: false, refused: error.reason };
@@ -52,7 +79,7 @@ export async function startIfSure(
     if (requested !== "auto")
       start = afterUpload({ requested, insight: null, jurisdictions, asOf: localDay(now, LAW_TIME_ZONE) }).start;
   }
-  if (!start) return { started: false, refused: null };
+  if (!start) return { started: false, refused: null, ...(askTerritory ? { askTerritory } : {}) };
   // A check the account is not offered is never launched (it can only fail): the report tab says which roles offer it.
   const ruleset = "ruleset" in start ? start.ruleset : undefined;
   if (offered && ruleset && !offered.map(rulesetId).includes(rulesetId(ruleset))) {

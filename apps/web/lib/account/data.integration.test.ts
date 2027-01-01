@@ -1,9 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { deleteAccount } from "../admin";
 import { seedAudits } from "../audit-credits.testkit";
 import { migrate, query } from "../db";
 import { type StoragePolicy, storeDocument } from "../documents";
 import { grantConsent, grantedConsents, revokeConsent } from "../flows";
+import { attachToLease } from "../lease-bundle";
 import { accountSubject, privacyFor, purposesOf } from "../privacy";
 import { memoryStore } from "../storage/memory";
 import { noneStore } from "../storage/none";
@@ -199,6 +201,142 @@ describe.runIf(enabled)("export and erasure (Loi 25)", () => {
     );
     expect(trail[0]).toMatchObject({ actor_id: null, ip: null });
     expect(JSON.stringify(await query("SELECT * FROM audit.entry WHERE actor_label = '${label}'"))).toBe("[]");
+  });
+
+  /** A photo not read yet: `finish` ends its reading, which puts a richer file in place of the stored one. */
+  const beingRead = async (owner: string, store: ReturnType<typeof dev>, name: string) => {
+    const photo = bytes(name);
+    const read = async () => ({ text: "words", source: null, file: bytes(`${name}, read`) });
+    const stored = await storeDocument(owner, file, photo, "lease", policy(true, store), read as never, {
+      defer: true,
+    });
+    return stored.finish!;
+  };
+  /** The store, where something happens once, right after its first deletion. */
+  const afterFirstDeletion = (store: ReturnType<typeof dev>, happens: () => Promise<unknown>) => {
+    let pending = true;
+    return {
+      ...store,
+      delete: async (key: string) => {
+        await store.delete(key);
+        if (pending) {
+          pending = false;
+          await happens();
+        }
+      },
+    };
+  };
+  const nothingLeft = async (owner: string, store: ReturnType<typeof dev>) => {
+    expect(store.size(), "no file is left in the store").toBe(0);
+    expect(await query("SELECT 1 FROM documents WHERE owner_id = $1", [owner])).toHaveLength(0);
+    expect(await query("SELECT 1 FROM accounts WHERE id = $1", [owner])).toHaveLength(0);
+  };
+
+  it("a reading that ends during the erasure leaves no row and no file", async () => {
+    const owner = await account();
+    const store = dev();
+    const finish = await beingRead(owner, store, "reading");
+    const racing = afterFirstDeletion(store, finish);
+    await eraseAccount({ query, stores: () => racing, holder: async () => racing }, owner);
+    await nothingLeft(owner, store);
+  });
+
+  it("a document that arrives during the erasure leaves no row and no file", async () => {
+    const owner = await account();
+    const store = dev();
+    await storeDocument(owner, file, bytes("first"), "lease", policy(true, store));
+    const racing = afterFirstDeletion(store, () =>
+      storeDocument(owner, file, bytes("arrives"), "lease", policy(true, store)),
+    );
+    await eraseAccount({ query, stores: () => racing, holder: async () => racing }, owner);
+    await nothingLeft(owner, store);
+  });
+
+  it("a lease and its annexes go with the account, files included", async () => {
+    const owner = await account();
+    const store = dev();
+    const ids: string[] = [];
+    for (const name of ["lease", "annex"]) {
+      ids.push((await storeDocument(owner, file, bytes(name), "lease", policy(true, store))).summary.id);
+    }
+    ids.sort((a, b) => (a < b ? -1 : 1));
+    await attachToLease(owner, ids[0]!, ids[1]!, "annex");
+    await eraseAccount({ query, stores: () => store, holder: async () => store }, owner);
+    await nothingLeft(owner, store);
+  });
+
+  /** An upload whose bytes wait: `land` lets them reach the store, and answers what the person was told. */
+  const uploading = async (owner: string, store: ReturnType<typeof dev>) => {
+    let arrived = () => {};
+    const reached = new Promise<void>((resolve) => (arrived = resolve));
+    let open = () => {};
+    const gate = new Promise<void>((resolve) => (open = resolve));
+    const put: typeof store.put = async (...args) => {
+      arrived();
+      await gate;
+      return store.put(...args);
+    };
+    const upload = storeDocument(owner, file, bytes("slow"), "lease", policy(true, { ...store, put })).then(
+      () => null,
+      (error: unknown) => error,
+    );
+    await reached;
+    return () => {
+      open();
+      return upload;
+    };
+  };
+
+  it("an upload whose bytes land after the erasure leaves no file, and is refused", async () => {
+    const owner = await account();
+    const store = dev();
+    const land = await uploading(owner, store);
+    await eraseAccount({ query, stores: () => store, holder: async () => store }, owner);
+    expect(await land()).toMatchObject({ status: 404 });
+    await nothingLeft(owner, store);
+  });
+
+  it("an upload whose bytes land during the erasure leaves no row and no file", async () => {
+    const owner = await account();
+    const store = dev();
+    const land = await uploading(owner, store);
+    const racing = afterFirstDeletion(store, land);
+    await eraseAccount({ query, stores: () => racing, holder: async () => racing }, owner);
+    await nothingLeft(owner, store);
+  });
+
+  it("an upload to the person's own cloud that lands during the erasure leaves no file there", async () => {
+    const owner = await account();
+    const [krizaka, mine] = [dev(), dev()];
+    const own = { ...mine, describe: () => ({ ...mine.describe(), owner: "workspace" as const }) };
+    const land = await uploading(owner, own);
+    const landing = { once: land as (() => Promise<unknown>) | null };
+    const racing = (store: typeof own) => ({
+      ...store,
+      delete: async (key: string) => {
+        await store.delete(key);
+        const now = landing.once;
+        landing.once = null;
+        await now?.();
+      },
+    });
+    const holder = async (d: { storage_owner: string }) =>
+      racing(d.storage_owner === "workspace" ? own : (krizaka as never));
+    await eraseAccount({ query, stores: () => racing(krizaka as never), holder }, owner);
+    await nothingLeft(owner, mine);
+    expect(krizaka.size()).toBe(0);
+  });
+
+  it("an account deleted by an administrator leaves no file in the store", async () => {
+    const owner = await account();
+    const admin = await account("role='ADMIN'");
+    const store = dev();
+    await storeDocument(owner, file, bytes("by an administrator"), "lease", policy(true, store));
+    const [{ email }] = (await query<{ email: string }>("SELECT email FROM accounts WHERE id = $1", [owner])) as [
+      { email: string },
+    ];
+    await deleteAccount({ id: admin, email: "admin@verikora.test" }, owner, email, undefined, async () => store);
+    await nothingLeft(owner, store);
   });
 
   it("refuses while a subscription is active: cancel it in the portal first", async () => {

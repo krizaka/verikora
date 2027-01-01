@@ -1,12 +1,13 @@
 import { z } from "zod";
 
-import { storesOf } from "@/app/active-store";
+import { storeForDocument } from "@/app/active-store";
+import { assertAccess, DOOR } from "@/lib/access/access";
 import {
-  activeConsents,
   APPLICATION_ERASED,
   CONSENT_MEANS,
   CONSENT_PURPOSE,
   type ConsentPurpose,
+  consentState,
   eraseApplication,
   grantConsent,
   NOTICE_VERSION,
@@ -35,7 +36,13 @@ const FILE_PURPOSES: ReadonlySet<ConsentPurpose> = new Set([
 ]);
 const body = z.discriminatedUnion("action", [
   z.object({ token, action: z.literal("view") }),
-  z.object({ token, action: z.literal("grant"), purpose, noticeVersion: z.string().min(1).max(40) }),
+  z.object({
+    token,
+    action: z.literal("grant"),
+    purpose,
+    noticeVersion: z.string().min(1).max(40),
+    withdrawals: z.number().int().min(0),
+  }),
   z.object({ token, action: z.literal("withdraw"), purpose }),
   z.object({ token, action: z.literal("erase") }),
   z.object({ token, action: z.literal("submit") }),
@@ -57,6 +64,7 @@ const body = z.discriminatedUnion("action", [
  */
 export function POST(req: Request) {
   return handle(async () => {
+    assertAccess(DOOR.tokenLink);
     await limit("applicant", req, null);
     const input = await readJson(req, body);
     const now = new Date();
@@ -83,7 +91,7 @@ export function POST(req: Request) {
       await grantConsent(
         app.id,
         input.purpose,
-        { noticeVersion: input.noticeVersion, means: CONSENT_MEANS.WEB_FORM },
+        { noticeVersion: input.noticeVersion, means: CONSENT_MEANS.WEB_FORM, withdrawalsSeen: input.withdrawals },
         now,
         req.headers,
       );
@@ -96,16 +104,17 @@ export function POST(req: Request) {
       return Response.json({ submitted: true }, { headers: { "Cache-Control": "private, no-store" } });
     }
     if (input.action === "erase") {
-      await eraseApplication(app.id, app.landlord_id, (await storesOf(app.landlord_id)).write, now, req.headers);
+      await eraseApplication(app.id, app.landlord_id, (id) => storeForDocument(app.landlord_id, id), now, req.headers);
       return Response.json({ erased: true }, { headers: { "Cache-Control": "private, no-store" } });
     }
-    const active = await activeConsents(app.id);
+    const { active, withdrawals } = await consentState(app.id);
     const purposes = Object.values(CONSENT_PURPOSE) as ConsentPurpose[];
     const fileState = file ? await applicantFileState(input.token, now) : undefined;
     return Response.json(
       {
         noticeVersion: NOTICE_VERSION,
         purposes: purposes.map((p) => ({ purpose: p, granted: active.includes(p) })),
+        withdrawals,
         ...(fileState ? { file: fileState } : {}),
       },
       { headers: { "Cache-Control": "private, no-store" } },

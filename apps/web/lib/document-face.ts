@@ -85,19 +85,20 @@ export function orderFindings<F extends Pick<Finding, "verdict" | "severity">>(
 export interface NumberedFinding<F extends Pick<Finding, "verdict" | "severity"> = Finding> {
   n: number;
   finding: F;
-  anchor: string;
+  /** Tells two findings of one rule apart: `finding-<rule>`, then `-2`. The list's key, written nowhere on the page. */
+  id: string;
 }
 
 /**
  * A rule listed twice is listed once: the same rule with the same verdict and words is a repeat (an engine report nested twice, a rule
- * added again) and is dropped; a second, different finding of one rule stays but gets its own anchor, so an id never appears twice on a page.
+ * added again) and is dropped; a second, different finding of one rule stays and gets its own id, so a list never holds one id twice.
  */
 export function uniqueFindings<
   F extends Pick<Finding, "verdict" | "severity"> & { ruleId: string; explanation?: string },
->(findings: readonly F[]): { finding: F; anchor: string }[] {
+>(findings: readonly F[]): { finding: F; id: string }[] {
   const seen = new Set<string>();
   const perRule = new Map<string, number>();
-  const out: { finding: F; anchor: string }[] = [];
+  const out: { finding: F; id: string }[] = [];
   for (const finding of findings) {
     const same = `${finding.ruleId}|${finding.verdict}|${finding.explanation ?? ""}`;
     if (seen.has(same)) {
@@ -106,19 +107,19 @@ export function uniqueFindings<
     seen.add(same);
     const k = (perRule.get(finding.ruleId) ?? 0) + 1;
     perRule.set(finding.ruleId, k);
-    out.push({ finding, anchor: k === 1 ? `finding-${finding.ruleId}` : `finding-${finding.ruleId}-${k}` });
+    out.push({ finding, id: k === 1 ? `finding-${finding.ruleId}` : `finding-${finding.ruleId}-${k}` });
   }
   return out;
 }
 
-/** The findings of `orderFindings`, numbered (the Cahier's order: numbers only for a sequence, design § 3.2); a rule listed twice is listed once, each finding with its own anchor. */
+/** The findings of `orderFindings`, numbered (the Cahier's order: numbers only for a sequence, design § 3.2); a rule listed twice is listed once, each finding with its own id. */
 export function numberFindings<F extends Pick<Finding, "verdict" | "severity" | "ruleId"> & { explanation?: string }>(
   findings: readonly F[],
 ): { attention: NumberedFinding<F>[]; passed: NumberedFinding<F>[]; notApplicable: NumberedFinding<F>[] } {
-  const anchors = new Map<F, string>(uniqueFindings(findings).map(({ finding, anchor }) => [finding, anchor]));
-  const { attention, passed, notApplicable } = orderFindings([...anchors.keys()]);
+  const ids = new Map<F, string>(uniqueFindings(findings).map(({ finding, id }) => [finding, id]));
+  const { attention, passed, notApplicable } = orderFindings([...ids.keys()]);
   const number = (list: F[], from: number) =>
-    list.map((finding, i) => ({ n: from + i + 1, finding, anchor: anchors.get(finding)! }));
+    list.map((finding, i) => ({ n: from + i + 1, finding, id: ids.get(finding)! }));
   return {
     attention: number(attention, 0),
     passed: number(passed, attention.length),

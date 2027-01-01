@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 
-import { bucketStore, encryptedStore, type FetchLike, remoteStore } from "@krizaka/storage";
+import { bucketStore, encryptedStore, type FetchLike, type ObjectStore, remoteStore } from "@krizaka/storage";
 import { describe, expect, it } from "vitest";
 
 import { legacyObjectKey } from "../retention";
@@ -43,7 +43,7 @@ const s3 = (fetch: FetchLike) =>
     fetch,
     clock,
   });
-const documents = (objects: ReturnType<typeof s3>) => documentStoreOver(objects, DESCRIPTOR, MAX_SIGNED_URL_SECONDS);
+const documents = (objects: ObjectStore) => documentStoreOver(objects, DESCRIPTOR, MAX_SIGNED_URL_SECONDS);
 const encrypted = () => encryptedStore;
 
 describe("the adapters pass the contract of a document store", () => {

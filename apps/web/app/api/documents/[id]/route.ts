@@ -67,7 +67,7 @@ export function DELETE(req: Request, { params }: Params) {
   return handle(async () => {
     const session = await requireSession(req);
     const id = (await params).id;
-    await deleteDocument(session.account.id, id, await storeForDocument(session.account.id, id));
+    await deleteDocument(session.account.id, id, (documentId) => storeForDocument(session.account.id, documentId));
     await audit({
       action: "document.deleted",
       actorId: session.account.id,

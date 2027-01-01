@@ -58,12 +58,12 @@ const failedDocument = {
   insight: null,
 };
 
-const renderFailed = (locale: Locale) =>
+const renderFailed = (locale: Locale, inputs: Record<string, string> = failedCheck.inputs) =>
   renderToStaticMarkup(
     <I18nProvider locale={locale} messages={MESSAGES[locale] as never}>
       <KrizakaQueryProvider>
         <DocumentView
-          initial={failedDocument as never}
+          initial={{ ...failedDocument, analyses: [{ ...failedCheck, inputs }] } as never}
           tab="rapport"
           place={null}
           registry={null}
@@ -82,6 +82,14 @@ describe.each(["en", "fr"] as const)("the failed check, %s", (locale) => {
   it("offers exactly one filled button: « Try again » leads, the new check is secondary", () => {
     const html = renderFailed(locale);
     expect(html).toContain('data-testid="check-failure"');
+    expect(filledButtons(html)).toHaveLength(1);
+  });
+
+  it("with no law kept, fills the new check's button and never says « try again » (#8163)", () => {
+    const html = renderFailed(locale, {});
+    const card = /data-testid="check-failure"[\s\S]*?<div class="flex flex-wrap gap-2">/.exec(html)?.[0] ?? "";
+    expect(card).not.toBe("");
+    expect(card).not.toMatch(/Try again\.|Réessayez\./);
     expect(filledButtons(html)).toHaveLength(1);
   });
 

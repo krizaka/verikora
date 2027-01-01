@@ -55,13 +55,36 @@ describe("the DigitalOcean specs give the container every key its boot requires"
 
   it.each(serviceSpecs)("%s: productionProblems is empty for the web service's env", (name) => {
     const env = { ...webEnv(readSpec(name)), NODE_ENV: "production" };
-    expect(productionProblems(readEnv(env))).toEqual([]);
+    expect(productionProblems(env)).toEqual([]);
+  });
+
+  it("only the commit is read at build and no secret reaches the build", () => {
+    for (const name of specs) {
+      const entries = [...readSpec(name).matchAll(/- \{([^}]*)\}/gs)].map((m) => m[1]!);
+      // An entry with no scope reaches the build too: the platform's default is both.
+      const built = entries.filter((entry) => !/scope:\s*RUN_TIME/.test(entry));
+      expect(
+        built.map((entry) => /key:\s*([A-Z0-9_]+)/.exec(entry)?.[1]).filter((key) => key !== "APP_COMMIT_SHA"),
+        name,
+      ).toEqual([]);
+      expect(
+        built.filter((entry) => /type:\s*SECRET/.test(entry)),
+        name,
+      ).toEqual([]);
+    }
+  });
+
+  it("the dev spec opens by invitation with no legacy flag", () => {
+    const entries = [...readSpec("dev.app.yaml").matchAll(/- \{([^}]*)\}/gs)].map((m) => m[1]!);
+    const access = entries.filter((entry) => /key:\s*APP_ACCESS\b/.test(entry));
+    expect(access).toHaveLength(1);
+    expect(access[0]).toMatch(/scope:\s*RUN_TIME/);
+    expect(access[0]).toMatch(/value:\s*"invitation"/);
+    expect(readSpec("dev.app.yaml")).not.toContain("AUTH_SIGNUP_ENABLED");
   });
 
   it("refuses a spec that forgets the tenant (the test sees what #3878 was)", () => {
     const { MEDIA_DOCUMENTS_TENANT: _omitted, ...without } = webEnv(readSpec("dev.app.yaml"));
-    expect(productionProblems(readEnv({ ...without, NODE_ENV: "production" })).join()).toContain(
-      "MEDIA_DOCUMENTS_TENANT",
-    );
+    expect(productionProblems({ ...without, NODE_ENV: "production" }).join()).toContain("MEDIA_DOCUMENTS_TENANT");
   });
 });

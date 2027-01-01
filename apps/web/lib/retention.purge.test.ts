@@ -50,6 +50,7 @@ const held = (id: string, over: Partial<HeldRow & { storage_owner: string }> = {
   storage: "none",
   object_key: null,
   sha256: "a".repeat(64),
+  source_sha256: null,
   has_file: true,
   has_text: true,
   text_sha256: "b".repeat(64),
@@ -99,7 +100,7 @@ describe("purging one document", () => {
     expect(update!.text).toContain(
       "content = ''::bytea, text = '', object_key = NULL, retain_until = NULL, storage = 'none'",
     );
-    expect(update!.values).toEqual([["doc-1"]]);
+    expect(update!.values).toEqual([["doc-1"], ["a".repeat(64)], [null]]);
     expect(audits).toEqual([
       {
         action: "document.purged",
@@ -160,7 +161,7 @@ describe("purging one document", () => {
     const holder: ObjectHolder = async (row) => (row.object_key === "good" ? storeThat(deleted) : null);
     const db = sweep([held("a", { object_key: "good" }), held("b", { object_key: "bad" }), held("c")]);
     await purgeDocument(db.q, "x", "after-check", holder);
-    expect(db.sqlOf("UPDATE documents")[0]!.values).toEqual([["a", "c"]]);
+    expect(db.sqlOf("UPDATE documents")[0]!.values[0]).toEqual(["a", "c"]);
     expect(receipts.map((r) => r.rowId)).toEqual(["a", "c"]);
   });
 });
@@ -202,7 +203,7 @@ describe("the sweep", () => {
     expect(first!.values).toEqual([NOW]);
     expect(second!.text).toContain("WHERE retention_policy = 'one-year-after-decision' AND retain_until IS NOT NULL");
     expect(db.sqlOf("UPDATE documents")[1]!.text).toContain(
-      "AND retention_policy = 'one-year-after-decision' RETURNING id",
+      "AND retention_policy = 'one-year-after-decision' RETURNING d.id",
     );
 
     expect(audits.map((a) => [a.targetId, a.detail])).toEqual([

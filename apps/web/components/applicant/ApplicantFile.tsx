@@ -1,6 +1,5 @@
 "use client";
 
-import { krizakaFetch } from "@krizaka/query";
 import { Alert } from "@krizaka/ui/alert";
 import { Button } from "@krizaka/ui/button";
 import { Card } from "@krizaka/ui/card";
@@ -11,6 +10,7 @@ import { MAX_FILE_BYTES } from "@verikora/core";
 import { useState } from "react";
 
 import { formatDate } from "@/components/console/format";
+import type { ConsentState } from "@/lib/applicant-consent";
 import { type ApplicantFileState, applicantPageOf } from "@/lib/applicant-page";
 import { errorKey } from "@/lib/client";
 import type { Messages } from "@/lib/i18n";
@@ -18,6 +18,7 @@ import { sayFrom } from "@/lib/signal-cards";
 
 import { SignalAnswers } from "./SignalAnswers";
 import { sendApplicantDocument } from "./upload";
+import { useApplicantActions } from "./use-applicant-actions";
 
 /** The words the page reads: the slices of the dictionary it needs, passed whole by the server page. */
 export interface ApplicantFileWords {
@@ -29,8 +30,9 @@ export interface ApplicantFileWords {
   unknown: string;
 }
 
-type Consents = readonly ("DOCUMENT_CHECK" | "COURT_RECORDS" | "CREDIT" | "DOCUMENT_KEEP")[];
 type Purpose = "DOCUMENT_CHECK" | "DOCUMENT_KEEP";
+
+const focusOn = (element: HTMLElement | null) => element?.focus();
 
 const say = (table: Record<string, string>, code: string, fallback: string) => table[code] ?? fallback;
 
@@ -50,59 +52,36 @@ export function ApplicantFile({
 }: Readonly<{
   token: string;
   initial: ApplicantFileState;
-  consents: Consents;
+  consents: ConsentState;
   noticeVersion: string;
   words: ApplicantFileWords;
   locale: "en" | "fr";
   expires: string;
 }>) {
-  const [file, setFile] = useState(initial);
-  const [consents, setConsents] = useState<Consents>(initialConsents);
-  const [erased, setErased] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const page = applicantPageOf(file, consents);
+  const [recording, setRecording] = useState<Purpose | null>(null);
   const errors: Record<string, string> = { ...words.applicant.error, ...words.file.error };
-  const fail = (error: unknown) => setProblem(say(errors, errorKey(error), words.unknown));
-  const post = async (body: Record<string, unknown>) =>
-    krizakaFetch("/api/applicant", { method: "POST", json: { token, ...body } }) as Promise<{
-      purposes?: { purpose: Consents[number]; granted: boolean }[];
-      file?: ApplicantFileState;
-      submitted?: boolean;
-      erased?: boolean;
-    }>;
-  const adopt = (view: Awaited<ReturnType<typeof post>>) => {
-    if (view.purposes) {
-      setConsents(view.purposes.filter((p) => p.granted).map((p) => p.purpose));
-    }
-    if (view.file) {
-      setFile(view.file);
-    }
+  const { file, consents, erased, busy, act, refresh, readAgain } = useApplicantActions({
+    token,
+    initial: { file: initial, consents: initialConsents },
+    onError: (error) => setProblem(error === null ? null : say(errors, errorKey(error), words.unknown)),
+  });
+  const page = applicantPageOf(file, consents.active);
+  const toggle = async (purpose: Purpose, on: boolean) => {
+    setRecording(purpose);
+    // A consent carries the state it is based on: one that arrives after a later withdrawal is refused.
+    const { withdrawals } = consents;
+    await act(on ? { action: "grant", purpose, noticeVersion, withdrawals } : { action: "withdraw", purpose });
+    setRecording(null);
   };
-  const act = async (body: Record<string, unknown>, then?: (view: Awaited<ReturnType<typeof post>>) => void) => {
-    setProblem(null);
-    setBusy(true);
-    try {
-      const view = await post(body);
-      if (then) {
-        then(view);
-      } else {
-        adopt(view);
-      }
-    } catch (error) {
-      fail(error);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const refresh = () => act({ action: "view" });
-  const toggle = (purpose: Purpose, on: boolean) =>
-    act(on ? { action: "grant", purpose, noticeVersion } : { action: "withdraw", purpose }, () => refresh());
 
   if (erased) {
     return (
       <div className="flex max-w-2xl flex-col gap-5" data-testid="applicant-file">
-        <h1 className="m-0 font-display text-2xl font-bold text-fg">{words.file.title}</h1>
+        {/* The button that had the focus is gone: the keyboard and the screen reader go on from here. */}
+        <h1 ref={focusOn} tabIndex={-1} className="m-0 font-display text-2xl font-bold text-fg outline-none">
+          {words.file.title}
+        </h1>
         <Alert tone="success">{words.applicant.erased}</Alert>
       </div>
     );
@@ -158,14 +137,22 @@ export function ApplicantFile({
           const label =
             purpose === "DOCUMENT_CHECK" ? words.applicant.consent.replace("{version}", noticeVersion) : p.label;
           // A closed link takes no new consent (the route refuses it); an existing one can always be withdrawn.
-          const disabled = busy || (on ? !page.canWithdraw : !page.open);
+          const closedBox = on ? !page.canWithdraw : !page.open;
           return (
             <div key={purpose} className="flex items-start gap-3" data-testid={`consent-${purpose}`}>
               <Checkbox
                 id={`consent-${purpose}`}
                 checked={on}
-                disabled={disabled}
-                onCheckedChange={(v) => toggle(purpose, v === true)}
+                disabled={closedBox}
+                // While an action is recorded the box waits but keeps the focus: a disabled one would lose the keyboard's place.
+                aria-disabled={busy || undefined}
+                className="aria-disabled:cursor-wait aria-disabled:opacity-50"
+                aria-busy={recording === purpose}
+                onCheckedChange={(v) => {
+                  if (!busy) {
+                    void toggle(purpose, v === true);
+                  }
+                }}
               />
               <label htmlFor={`consent-${purpose}`} className="flex cursor-pointer flex-col text-sm">
                 <span className="font-semibold text-fg">{label}</span>
@@ -174,6 +161,9 @@ export function ApplicantFile({
             </div>
           );
         })}
+        <output className="sr-only" data-testid="consent-recording">
+          {recording ? words.file.page.sending : null}
+        </output>
       </Card.Root>
 
       <section className="flex flex-col gap-3" aria-labelledby="asked-title">
@@ -193,7 +183,7 @@ export function ApplicantFile({
             words={words}
             locale={locale}
             canUpload={page.canUpload}
-            onSent={refresh}
+            onSent={() => void refresh()}
           />
         ))}
       </section>
@@ -202,9 +192,7 @@ export function ApplicantFile({
         documents={file.documents}
         busy={busy}
         canAnswer={page.canAnswer}
-        onAnswer={(documentId, signalId, text) =>
-          act({ action: "answer", documentId, signalId, text }, () => refresh())
-        }
+        onAnswer={(documentId, signalId, text) => void act({ action: "answer", documentId, signalId, text })}
         words={{
           answer: words.file.answer,
           say: sayFrom(words.traces),
@@ -220,7 +208,7 @@ export function ApplicantFile({
             shape="cut"
             disabled={!page.canSubmit || busy}
             loading={busy}
-            onClick={() => act({ action: "submit" }, () => refresh())}
+            onClick={() => void act({ action: "submit" }, readAgain)}
             data-testid="submit-file"
           >
             {words.file.submit}
@@ -238,7 +226,7 @@ export function ApplicantFile({
               size="md"
               disabled={busy}
               confirmLabel={words.file.page.eraseConfirm}
-              onConfirm={() => act({ action: "erase" }, () => setErased(true))}
+              onConfirm={() => void act({ action: "erase" })}
             >
               {words.applicant.erase}
             </ConfirmButton>

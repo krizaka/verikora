@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { localDay } from "@krizaka/intl";
 import {
   type Analysis,
@@ -137,6 +139,36 @@ export function searchText(report: ReturnType<typeof reportOf>): string {
     .join("\n");
 }
 
+/**
+ * The key of one start attempt: the document, the Studio, how many analyses of them exist and a digest of the inputs. A retry before
+ * any row is inserted repeats it (Sovkora answers the run it started); the next real run, after a row, gets a new one; changed inputs
+ * never reuse one (the edge would answer 422). 64 hex characters.
+ */
+export function startKey(documentId: string, studio: string, rows: number, inputs: Record<string, string>): string {
+  // By name only, code unit by code unit: names are unique, so the order is total and never depends on the locale or on a comma.
+  const byName = Object.entries(inputs).sort(([a], [b]) => (a < b ? -1 : 1));
+  const digest = createHash("sha256").update(JSON.stringify(byName)).digest("hex");
+  return createHash("sha256").update(`${documentId}:${studio}:${rows}:${digest}`).digest("hex");
+}
+
+/** The refusal of a start while the same check of the same document runs, or is being started. */
+export const alreadyRunning = () => refuse(409, "ALREADY_RUNNING", "This check is already running");
+
+/** Refuses the start while the owner's document has this check running. */
+export async function assertNotRunning(
+  ownerId: string,
+  documentId: string,
+  studio: StartAnalysis["studio"],
+): Promise<void> {
+  const [running] = await query(
+    "SELECT a.id FROM analyses a JOIN documents d ON d.id = a.document_id WHERE d.owner_id = $1 AND a.document_id = $2 AND a.studio = $3 AND a.status = 'running'",
+    [ownerId, documentId, studio],
+  );
+  if (running) {
+    throw alreadyRunning();
+  }
+}
+
 export async function startAnalysis(
   ownerId: string,
   documentId: string,
@@ -187,13 +219,7 @@ export async function startAnalysis(
   ) {
     throw refuse(409, "NOT_KEPT", "This document is not kept: only its report stays");
   }
-  const [running] = await query(
-    "SELECT id FROM analyses WHERE document_id = $1 AND studio = $2 AND status = 'running'",
-    [documentId, request.studio],
-  );
-  if (running) {
-    throw refuse(409, "ALREADY_RUNNING", "This check is already running");
-  }
+  await assertNotRunning(ownerId, documentId, request.studio);
   // The text is validated first (NO_TEXT, TEXT_TOO_LONG); only then the kind: a kind with no ruleset in force is said so, and the
   // lease's rules are never the fallback for it (ADR-089).
   const inputs = runInputs(request, {
@@ -210,7 +236,11 @@ export async function startAnalysis(
   ) {
     throw refuse(422, "KIND_NOT_VERIFIED", "This kind of document is not checked against the law yet");
   }
-  const run = await sovkora().startRun(request.studio, inputs);
+  const [{ n }] = (await query<{ n: string }>(
+    "SELECT count(*)::text AS n FROM analyses WHERE document_id = $1 AND studio = $2",
+    [documentId, request.studio],
+  )) as [{ n: string }];
+  const run = await sovkora().startRun(request.studio, inputs, startKey(documentId, request.studio, Number(n), inputs));
   const kept = keptInputs(request, inputs);
   const [row] = await query<AnalysisRow>(
     "INSERT INTO analyses (document_id, studio, status, run_id, blueprint_version, inputs, flow_version_id, billed_via) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *",

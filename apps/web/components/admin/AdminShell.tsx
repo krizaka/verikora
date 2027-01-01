@@ -13,7 +13,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { Fragment } from "react";
 
 import { ADMIN_GROUPS, ADMIN_PAGES } from "@/lib/admin-nav";
-import { PRODUCT_NAME } from "@/lib/brand";
 import { useSay } from "@/lib/i18n-client";
 
 const VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? "";
@@ -21,9 +20,10 @@ const VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? "";
 /** admin.verikora.com: @krizaka/ui's AppShell console — overview, people, documents, Sovkora runs, audit — and a DEV badge. */
 export function AdminShell({
   locale,
+  productName,
   email,
   children,
-}: Readonly<{ locale: "en" | "fr"; email: string; children: React.ReactNode }>) {
+}: Readonly<{ locale: "en" | "fr"; productName: string; email: string; children: React.ReactNode }>) {
   const { say } = useSay();
   const router = useRouter();
   const path = usePathname() ?? "";
@@ -58,7 +58,7 @@ export function AdminShell({
         label={say("adminConsole.shell.title")}
         brand={
           <Link href={home} className="inline-flex items-center gap-2">
-            <VerikoraLogo size={24} animated={false} /> {PRODUCT_NAME}{" "}
+            <VerikoraLogo size={24} animated={false} /> {productName}{" "}
             <Badge tone="warning">{say("adminConsole.shell.dev")}</Badge>
           </Link>
         }

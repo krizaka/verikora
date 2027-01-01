@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ setting: false, signUps: 0 }));
@@ -22,10 +19,7 @@ import { SETTINGS } from "./settings/registry";
 const MAIL = { MAIL_PROVIDER: "mailgun", MAIL_API_KEY: "k", MAIL_DOMAIN: "mg.example.test" };
 const body = JSON.stringify({
   email: "eric@example.test",
-  password: "correct horse battery",
   locale: "fr",
-  acceptTerms: true,
-  acceptPrivacy: true,
 });
 const call = () =>
   POST(
@@ -64,14 +58,5 @@ describe("sign-up is closed by default (krizaka-internal#2405)", () => {
     const res = await call();
     expect(res.status).toBe(403);
     expect(state.signUps).toBe(0);
-  });
-});
-
-describe("the deploy file ships sign-up closed", () => {
-  const spec = readFileSync(join(__dirname, "../../../deploy/digitalocean/dev.app.yaml"), "utf8");
-  it("AUTH_SIGNUP_ENABLED is declared and false", () => {
-    const line = spec.split("\n").find((l) => !l.trim().startsWith("#") && l.includes("AUTH_SIGNUP_ENABLED"));
-    expect(line, "AUTH_SIGNUP_ENABLED is declared").toBeDefined();
-    expect(line).toMatch(/value:\s*"false"/);
   });
 });
