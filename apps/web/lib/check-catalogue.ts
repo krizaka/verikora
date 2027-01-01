@@ -75,6 +75,18 @@ export function jurisdictionsFor(offered: readonly Jurisdiction[], territory: st
   return own ? [own] : offered;
 }
 
+/**
+ * The law the lease form starts on: the one of the check that failed, else the account's own; null when neither is offered, and the
+ * person chooses. A check is paid work, never prepared under a guessed law (krizaka-internal#8168).
+ */
+export function startingLaw(
+  offered: readonly Jurisdiction[],
+  territory: string | null,
+  failedUnder: string | null = null,
+): Jurisdiction | null {
+  return offered.find((j) => j === failedUnder) ?? offered.find((j) => j === territory) ?? null;
+}
+
 const plain = (text: string) =>
   text
     .normalize("NFD")
