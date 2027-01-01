@@ -112,7 +112,7 @@ describe("the public export's footer (krizaka-internal#4634)", () => {
   it("the legal line is the publisher's identity from @krizaka/org, never typed", () => {
     const config = publicFooter("fr");
     expect(config.legal.legalName).toBe(org.company.legalName);
-    expect(config.legal.neq).toBe(org.company.neq);
+    expect(config.legal.neq).toBeUndefined();
     expect(config.legal.city).toBe(`${org.company.city} (${org.company.region})`);
     expect(config.legal.city).toBe("Montréal (Québec)");
   });
