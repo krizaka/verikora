@@ -11,7 +11,7 @@ const TIMEOUT_MS = 30_000;
 // The public export's staged project links these same files (scripts/build-public.mjs): its links are not a second suite.
 const generated = [".public-build/**", "out-public/**"];
 const database = ["**/*.integration.test.ts", "lib/applicant-consent.test.ts", "lib/applicant-erasure.test.ts"];
-const limitsInMemory = ["./lib/limits-test-setup.ts"];
+const limitsInMemory = ["./tests/limits-in-memory.ts"];
 
 // An absent APP_ACCESS closes every door (lib/access/access.ts): the suites run an open product, the closed ones say so themselves.
 const env = { APP_ACCESS: "open" };
