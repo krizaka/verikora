@@ -105,11 +105,10 @@ describe.runIf(enabled)("the preview of a batch (verikora#232)", () => {
       [summary.id, JSON.stringify({ jurisdiction: "QC", asOf: "2026-03-01" })],
     );
     const preview = await previewBatch(
-      owner,
+      { id: owner, perspective: null },
       "file,check\nautre.pdf,compliance",
       [pdf("autre.pdf", bytes)],
-      await settingsFor(owner),
-      new Date(),
+      await context(),
     );
     expect(preview.rows.map((r) => r.state)).toEqual(["check"]);
   });
