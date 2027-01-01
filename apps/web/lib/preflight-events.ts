@@ -64,6 +64,8 @@ export const REUSE_RULE = {
   asOf: "compared",
   ruleset: "compared",
   expectedIssuer: "compared",
+  // Files the document only: the engine never receives it, and the rules it chooses are the jurisdiction and the ruleset above.
+  documentType: "ignored",
 } as const satisfies Record<string, "compared" | "ignored">;
 
 /** The date clause of the reuse query and its one parameter ($10), chosen together; only the compliance Studio has a date. */
