@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "vitest";
 
 import {
@@ -9,6 +10,7 @@ import {
   targetCounts,
   targetRatchet,
 } from "./check-app-pages.mjs";
+import { A11Y_BASELINE, A11Y_WIDTHS, PAGES as PUBLIC_PAGES, THEMES, WIDTHS } from "./check-overflow.mjs";
 import { problemsOf } from "@krizaka/page-audit";
 
 describe("the signed-in pages crawl (verikora#457: « Dossiers » crashed unseen, it was in no list)", () => {
@@ -101,5 +103,16 @@ describe("the touch-target ratchet (krizaka-internal#1903)", () => {
     assert.equal(targetRatchet(targets, { "/app": 1, "/app/check": 1 }).problems.length, 1);
     assert.equal(targetRatchet(targets, { "/app": 2 }).problems.length, 1);
     assert.deepEqual(targetRatchet([t("/app", 360)], { "/app": 2 }).gains, ["/app"]);
+  });
+});
+
+describe("the public home (krizaka-internal#8652)", () => {
+  it("the home is audited at 390 and 1440 px, both themes", () => {
+    for (const home of ["/fr", "/en"]) assert.ok(PUBLIC_PAGES.includes(home), home);
+    for (const width of [390, 1440]) assert.ok(WIDTHS.includes(width) && A11Y_WIDTHS.includes(width), String(width));
+    assert.deepEqual([...THEMES].sort(), ["dark", "light"]);
+    // CI runs that audit on the built app, and no finding of the home is forgiven by the baseline.
+    assert.match(readFileSync(new URL("./ci-after-build.sh", import.meta.url), "utf8"), /pnpm run check:overflow/);
+    assert.doesNotMatch(readFileSync(A11Y_BASELINE, "utf8"), /"\/(fr|en)"/);
   });
 });

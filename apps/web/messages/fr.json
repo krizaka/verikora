@@ -51,6 +51,7 @@
         "reading": "Lecture du document…",
         "starting": "Lancement de la vérification…",
         "asking": "Quel document ? Répondez juste au-dessus.",
+        "askingTerritory": "Quel territoire ? Répondez juste au-dessus.",
         "started": "Vérification lancée",
         "refused": "Non lancée : {reason}"
       },
@@ -316,12 +317,14 @@
       "dropTitle": "Déposez vos documents ici",
       "browse": "Choisir des fichiers",
       "inputLabel": "Choisir les fichiers à vérifier",
-      "hint": "PDF, Word (.docx), OpenDocument (.odt), texte ou photo (PNG, JPEG, HEIC), jusqu'à 10 Mo chacun. Un bail, un contrat, une facture.",
+      "hint": "PDF, Word (.docx), OpenDocument (.odt), texte (.txt) ou photo (PNG, JPEG, HEIC, WebP), jusqu'à 10 Mo chacun. Un bail, un contrat, une facture.",
       "refusedSize": "{name} : plus de 10 Mo",
-      "refusedType": "{name} : seulement des PDF, des fichiers texte et des photos",
+      "refusedType": "{name} : formats acceptés : PDF, Word (DOCX), OpenDocument (ODT), texte (TXT) ou photo (PNG, JPEG, HEIC, WebP)",
       "refusedCount": "{name} : trop de fichiers à la fois",
       "kindPick": "Quel document ?",
       "kindUnsure": "Verikora n’a pas reconnu « {name} » avec certitude : dites quel document c’est, et la vérification démarre.",
+      "territoryPick": "Quel territoire ?",
+      "territoryAsk": "« {name} » est un bail. Quelles règles s’appliquent : de quel territoire ?",
       "options": "Options",
       "informative": "Vérification informative, pas un avis juridique.",
       "kindHints": {
@@ -349,7 +352,7 @@
         "show": "Afficher",
         "photos": "{name} et {count} autres photos, un seul document"
       },
-      "checkLead": "Un fichier à la fois ; plusieurs d’un coup ? Importez un lot.",
+      "checkLead": "Un fichier ou plusieurs d’un coup ; un grand nombre ? Importez un lot.",
       "caption": "Vos documents",
       "columns": {
         "title": "Document",
@@ -409,7 +412,7 @@
       "queued": "En attente",
       "uploading": "Envoi",
       "paused": "En pause",
-      "done": "Gardé",
+      "done": "Envoyé",
       "error": "Non envoyé",
       "pause": "Pause",
       "resume": "Reprendre",
@@ -831,7 +834,7 @@
       "IP_NOT_ALLOWED": "Pas depuis cette adresse.",
       "NOT_FOUND": "Introuvable.",
       "FILE_TOO_LARGE": "Le fichier dépasse 10 Mo.",
-      "UNSUPPORTED_TYPE": "Seuls les PDF, les fichiers texte et les photos (PNG, JPEG, HEIC) sont acceptés.",
+      "UNSUPPORTED_TYPE": "Formats acceptés : PDF, Word (DOCX), OpenDocument (ODT), texte (TXT) ou photo (PNG, JPEG, HEIC, WebP).",
       "EMPTY_FILE": "Le fichier est vide.",
       "UNREADABLE_FILE": "Ce fichier ne peut pas être ouvert : il est endommagé ou n’est pas un document valide.",
       "NO_TEXT": "Ce document n'a pas de couche texte à vérifier.",
@@ -866,7 +869,7 @@
       "OWN_ADDRESS": "Ce rapport est déjà à vous.",
       "EXPIRY_IN_THE_PAST": "La date de fin doit être dans le futur.",
       "EMAIL_NOT_VERIFIED": "Confirmez d’abord votre adresse courriel : le lien a été envoyé à l’inscription.",
-      "PAYWALL": "Votre audit gratuit est utilisé : payez cet audit ou passez à Pro.",
+      "PAYWALL": "Votre dossier gratuit est utilisé. Pour en vérifier un autre maintenant, payez-le.",
       "KIND_NOT_VERIFIED": "Ce type de document n'est pas encore vérifié contre la loi.",
       "FAIR_USE": "Limite d’utilisation mensuelle atteinte.",
       "PAYMENTS_OFF": "Le paiement n’est pas encore disponible.",
@@ -1485,10 +1488,9 @@
     },
     "paywall": {
       "title": "Votre dossier gratuit est utilisé",
-      "text": "Un dossier est offert chaque mois. Pour en vérifier un autre maintenant, payez-le.",
       "payOne": "Payer ce document",
       "soon": "Paiement bientôt disponible.",
-      "notice": "{document} par dossier, plus taxes. Les abonnements arrivent bientôt.",
+      "notice": "{document} par dossier, plus taxes.",
       "fairUseTitle": "Limite mensuelle atteinte",
       "fairUse": "Votre abonnement comprend {limit} vérifications par mois. La limite revient au début du mois prochain.",
       "testMode": "Mode test : aucune vraie carte n'est débitée.",
@@ -4504,14 +4506,14 @@
   "meta": {
     "siteName": "Verikora",
     "titleTemplate": "{title} · Verikora",
-    "description": "Pour les gestionnaires d’immeubles résidentiels au Québec. Avant la signature, Verikora montre la clause ou la mention du bail à revoir, avec son article."
+    "description": "Pour les travailleurs autonomes et les petites entreprises du Québec. Avant de signer ou de payer, Verikora montre la phrase à revoir dans un contrat, une facture ou un bail, avec son article."
   },
   "chrome": {
     "brandHome": "Verikora, accueil",
     "skip": "Aller au contenu",
     "navLabel": "Principale",
     "nav": {
-      "bail": "Exemple de bail",
+      "limites": "Ses limites",
       "documents": "Vos documents"
     },
     "signIn": "Se connecter",
@@ -4546,7 +4548,7 @@
     }
   },
   "landing": {
-    "title": "Faites lire le bail avant la signature",
+    "title": "Avant de signer",
     "status": {
       "label": "Statut",
       "development": "En développement. L’accès se fait sur invitation ; les inscriptions ouvriront quand notre objectif sera atteint."
@@ -4559,46 +4561,82 @@
   "publicHome": {
     "contact": "Nous contacter",
     "hero": {
-      "title1": "Faites lire le bail.",
-      "title2": "Voyez la clause à revoir.",
-      "lead": "Pour les gestionnaires d’immeubles résidentiels au Québec. Avant la signature, chaque constat nomme sa règle et son article.",
-      "figure": "Une clause d’un bail fictif et le constat que la lecture a rendu",
-      "caption": "Bail fictif. Le constat est celui qu’a rendu la lecture enregistrée le {date}, sur la version de développement."
-    },
-    "pair": {
-      "given": "Donné",
-      "received": "Reçu",
-      "document": "Bail fictif, extrait",
-      "absent": "Aucun passage à citer : la mention est absente du bail.",
-      "languageNote": "Le bail d’exemple est en français, comme l’explication de chaque constat.",
-      "lawyer": "Règle écrite à partir de la loi, en attente de la revue d’un avocat."
+      "title": "Avant de",
+      "lead": "Verikora lit votre contrat, votre facture ou votre bail, et vous montre la phrase à revoir.",
+      "audience": "Pour les travailleurs autonomes et les petites entreprises du Québec."
     },
     "example": {
-      "title": "Il relève aussi ce qui manque.",
-      "lead": "Sur ce bail fictif, la lecture relève {failed} points non respectés : {absent} sur des mentions obligatoires absentes, {quoted} sur une clause du texte.",
-      "picker": "Constats de la lecture",
-      "withQuote": "Clause citée",
-      "withoutQuote": "Mention absente",
-      "caption": "Lecture enregistrée le {date} sur un bail fictif, version de développement. Les articles sont cités par leur numéro, sans le texte de loi daté."
+      "label": "Trois documents fictifs et ce que la lecture a rendu",
+      "given": "Donné",
+      "received": "Reçu",
+      "respected": "Rien à revoir",
+      "toReview": "{count} à revoir",
+      "met": {
+        "one": "{count} respectée",
+        "other": "{count} respectées"
+      },
+      "count": "sur {total} règles",
+      "more": {
+        "one": "Et {count} autre dans le rapport.",
+        "other": "Et {count} autres dans le rapport."
+      },
+      "unsigned": "Signature : aucune dans le texte"
     },
+    "examples": {
+      "contract": {
+        "tab": "Contrat",
+        "word": "signer.",
+        "detail": "Contrat de service fictif, extrait",
+        "caption": "Exemple. Contrat fictif, en anglais ; Verikora explique en français. Lecture enregistrée le {date}, version de développement."
+      },
+      "invoice": {
+        "tab": "Facture",
+        "word": "payer.",
+        "detail": "Facture fictive, extrait",
+        "caption": "Exemple. Facture fictive. Lecture enregistrée le {date}, version de développement."
+      },
+      "lease": {
+        "tab": "Bail",
+        "word": "signer.",
+        "detail": "Bail fictif, extrait",
+        "caption": "Exemple. Bail fictif. Lecture enregistrée le {date}, version de développement."
+      }
+    },
+    "limits": {
+      "title": "Il dit ce qu’il ne vérifie pas.",
+      "checks": "Il vérifie",
+      "checksNot": "Il ne vérifie pas",
+      "contract": {
+        "label": "règles pour un contrat de service",
+        "does": "L’intérêt de retard, la cession des droits d’auteur et la signature.",
+        "doesNot": "Le Code civil du Québec : la fin du contrat, les pénalités, la non-concurrence."
+      },
+      "invoice": {
+        "label": "règles pour une facture",
+        "does": "La date, le total, les taxes, les conditions de paiement et le format des numéros de TPS et de TVQ.",
+        "doesNot": "Que les montants sont justes, ni que ces numéros existent vraiment."
+      },
+      "lease": {
+        "label": "règles pour un bail résidentiel",
+        "does": "Des mentions obligatoires et des clauses sans effet, comme un dépôt de garantie.",
+        "doesNot": "Les clauses particulières (animaux, stationnement, entretien), ni la signature des deux parties."
+      },
+      "unreviewed": "Aucun professionnel n’a encore relu nos règles."
+    },
+    "legalAdvice": "Verikora ne remplace ni un avocat ni un comptable.",
     "documents": {
-      "title": "Vos baux restent sur vos appareils.",
-      "lead": "Seul ce qu’une vérification demande est envoyé. Par défaut, il est effacé dès la vérification faite : seul le rapport reste.",
-      "web": "Web",
-      "web1": "Choisissez la vérification, déposez le bail en PDF, en Word ou en photo : la lecture commence.",
-      "web2": "Les règles appliquées sont celles du Québec en vigueur aujourd’hui. Un bail déjà vérifié peut l’être à une autre date.",
-      "report": "Le rapport",
-      "report1": "Vous donnez accès au rapport à une adresse courriel, pour un temps ou jusqu’à ce que vous le retiriez.",
-      "mac": "macOS",
-      "mac1": "Vérifiez un document ou tout un dossier. Le rapport signé se range à côté du fichier.",
-      "mac2": "Un dossier n’est surveillé que si vous le demandez. Ce qui s’y trouve déjà n’est pas envoyé.",
-      "phone": "Téléphone",
-      "phone1": "Photographiez ou numérisez un document, faites-le vérifier, retrouvez son résultat.",
-      "note": "Apps Mac et téléphone en développement : elles ne sont pas encore distribuées."
+      "title": "Le rapport reste.",
+      "report": {
+        "title": "Le rapport reste",
+        "text": "Vous le retrouvez quand vous voulez."
+      },
+      "access": {
+        "title": "Un accès que vous retirez",
+        "text": "Vous l’ouvrez à une adresse courriel, puis vous le fermez."
+      }
     },
-    "legalAdvice": "Verikora ne remplace pas l’avis juridique d’un avocat.",
     "closing": {
-      "title": "Que relisez-vous à la main avant chaque signature ?"
+      "title": "Que relisez-vous à la main avant de signer ?"
     }
   }
 }

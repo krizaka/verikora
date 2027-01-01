@@ -119,12 +119,17 @@ describe("the API refuses a cross-site write that carries a cookie (verikora#358
         headers: { host: "www.verikora.com", ...headers },
       }),
     );
-  it("refuses a foreign Origin with a cookie", () => {
+  it("refuses a foreign Origin with the session cookie", () => {
     expect(write({ origin: "https://evil.example", cookie: "verikora_session=x" }).status).toBe(403);
-    expect(write({ origin: "null", cookie: "a=b" }, "DELETE").status).toBe(403);
+    expect(write({ origin: "https://evil.example", cookie: "__cf_bm=x; verikora_session=y" }, "PUT").status).toBe(403);
+    expect(write({ origin: "null", cookie: "verikora_session=x" }, "DELETE").status).toBe(403);
   });
-  it("refuses Sec-Fetch-Site: cross-site with a cookie, with no Origin", () => {
-    expect(write({ "sec-fetch-site": "cross-site", cookie: "a=b" }).status).toBe(403);
+  it("refuses Sec-Fetch-Site: cross-site with the session cookie, with no Origin", () => {
+    expect(write({ "sec-fetch-site": "cross-site", cookie: "verikora_session=x" }).status).toBe(403);
+  });
+  it("lets the Mac app's write through with a third-party cookie", () => {
+    const res = write({ origin: "tauri://localhost", cookie: "__cf_bm=x", authorization: "Bearer session-token" });
+    expect(res.status).toBe(200);
   });
   it("lets the same origin, a read, and a request with no cookie through", () => {
     expect(write({ origin: "https://www.verikora.com", cookie: "a=b" }).status).toBe(200);

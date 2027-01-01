@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
-import { heroFinding } from "./landing";
+import { homeReading } from "./public-home";
 
 /** The ticket's list of words the home never uses (krizaka-internal#2562, krizaka-restricted#220), in both languages. */
 const NEVER =
@@ -29,27 +29,19 @@ describe.each([
     expect(
       [
         m.landing.title,
-        m.publicHome.hero.title1,
-        m.publicHome.hero.title2,
-        m.publicHome.example.title,
+        m.publicHome.hero.title,
+        m.publicHome.limits.title,
         m.publicHome.documents.title,
         m.publicHome.closing.title,
       ].filter((s) => CODE_NAME.test(s)),
     ).toEqual([]);
   });
 
-  it("type neither the article nor the quote of the hero's finding: they are read from the recorded run", () => {
-    const finding = heroFinding();
-    const typed = [finding.citation, finding.evidenceSpan?.quote, finding.title, finding.ruleId].filter(
-      (s): s is string => !!s,
-    );
+  it("type neither an article nor a quote of the recorded findings: they are read from the runs", () => {
+    const findings = homeReading("fr").examples.flatMap((example) => example.findings);
+    const typed = findings.flatMap((f) => [f.reference, f.quote ?? [], f.id].flat());
     expect(typed.length).toBeGreaterThan(0);
-    const all = [
-      ...strings(en.landing),
-      ...strings(fr.landing),
-      ...strings(en.publicHome),
-      ...strings(fr.publicHome),
-    ].join("\n");
+    const all = [en.landing, fr.landing, en.publicHome, fr.publicHome].flatMap(strings).join("\n");
     expect(typed.filter((t) => all.includes(t))).toEqual([]);
     expect(strings(m.publicHome).filter((s) => /\bart(icle|\.)\s*\d/i.test(s))).toEqual([]);
   });

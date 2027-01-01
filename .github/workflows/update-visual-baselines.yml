@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   update:
-    uses: krizaka/.github/.github/workflows/visual-regression.yml@4b949ddf19ec74552ad86c4d583e1ee8fc36589c # main
+    uses: krizaka/.github/.github/workflows/visual-regression.yml@d917d05a492b99e8125098316cd5ee00021960a1 # main
     permissions:
       contents: read
     secrets:

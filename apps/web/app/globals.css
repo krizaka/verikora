@@ -40,7 +40,7 @@ body {
   /* Where an anchor lands (a docs section, a finding): under the fixed bar, which ends 4.5 rem down. */
   --kz-anchor-offset: 6.5rem;
 }
-/* The home alone gives its hero more air (krizaka-internal#8082): 84 px under the bar on a phone, 104 px above 720 px. The bar floats
+/* The home alone gives its hero more air (krizaka-internal#8652): 84 px under the bar on a phone, 60 px above 720 px. The bar floats
    and ends 68 px from the top, so both are counted from there. What follows the hero sets its own space. */
 main[data-landing] {
   --kz-hero-top: 9.5rem;
@@ -48,7 +48,7 @@ main[data-landing] {
 }
 @media (min-width: 721px) {
   main[data-landing] {
-    --kz-hero-top: 10.75rem;
+    --kz-hero-top: 8rem;
   }
 }
 
