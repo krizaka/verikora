@@ -901,6 +901,7 @@
       "RESET_INVALID": "This link is invalid or has expired. Ask for a new one.",
       "VERIFY_INVALID": "This link is invalid or has expired. Sign up again to get another one.",
       "MAIL_OFF": "E-mail sending is not available yet.",
+      "MAIL_TEST_ONLY": "This test site only writes to test addresses. An administrator can add yours.",
       "CANCEL_SUBSCRIPTION_FIRST": "Cancel your subscription in the billing portal first.",
       "EMAIL_MISMATCH": "The address you typed is not the account's.",
       "ENDPOINT_INVALID": "This address is not valid: it must be an https address that answers.",
@@ -1992,6 +1993,12 @@
               "label": "TAL rate: entered on",
               "hint": "The day it was entered (YYYY-MM-DD)."
             }
+          }
+        },
+        "mail": {
+          "testAddresses": {
+            "label": "Test e-mail addresses",
+            "hint": "The only addresses a site that is not production may write to, separated by commas. Production ignores it."
           }
         },
         "pricing": {

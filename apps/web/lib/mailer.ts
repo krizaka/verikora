@@ -7,6 +7,7 @@ import { BRAND_ID, PRODUCT_NAME } from "@/lib/brand";
 import { currentProductName } from "@/lib/settings/display-name";
 
 import { pgIdempotency, pgSuppression } from "./mail/store";
+import { assertMayMail } from "./mail/test-addresses";
 
 /**
  * Verikora's e-mail (verikora#48): every message is a template of `@krizaka/email` in Verikora's brand (never hand-written HTML), sent
@@ -14,6 +15,8 @@ import { pgIdempotency, pgSuppression } from "./mail/store";
  * the recipient and never the address.
  */
 export interface MailConfig {
+  /** Anything but `prod`, unset included, mails the test addresses only (ADR-033, decision 8). */
+  APP_ENVIRONMENT?: string;
   MAIL_PROVIDER?: string;
   MAIL_API_KEY?: string;
   MAIL_DOMAIN?: string;
@@ -129,20 +132,25 @@ export interface MailerDeps {
   log?: Parameters<typeof sendEmail>[2]["log"];
   suppression?: SuppressionList;
   idempotency?: IdempotencyStore;
+  /** The addresses a deployment that is not production may mail. */
+  testAddresses?: () => Promise<string>;
   now?: () => Date;
 }
 
 /**
  * The mailer of this deployment. A delivery that fails throws — sign-up must not pretend a mail left; an address on the suppression
  * list, or a link already mailed, is not an error: nothing is sent and the answer is the same (no disclosure).
+ * Every mail of the app passes here, so here is where a deployment that is not production refuses a real person's address, and names itself a test.
  */
 export const mailerFor =
   (e: MailConfig, deps: MailerDeps = {}): Mailer =>
   async (mail) => {
+    await assertMayMail(e.APP_ENVIRONMENT, mail.to, deps.testAddresses);
+    const name = await currentProductName();
     const options = {
       to: mail.to,
       locale: mail.locale,
-      env: mailEnvOf(e, await currentProductName()),
+      env: mailEnvOf(e, e.APP_ENVIRONMENT === "prod" ? name : `${name} test`),
       idempotencyKey: intentionOf(mail),
       log: deps.log ?? consoleLog(),
       suppression: deps.suppression ?? pgSuppression,
