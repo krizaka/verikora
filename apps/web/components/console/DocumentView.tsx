@@ -22,7 +22,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
-import { startingLaw } from "@/lib/check-catalogue";
+import { leaseLawOf, startingLaw } from "@/lib/check-catalogue";
 import { canRetry } from "@/lib/check-failure";
 import type { RolesByKind } from "@/lib/check-offer";
 import { type DocumentTab } from "@/lib/console-nav";
@@ -215,7 +215,7 @@ export function DocumentView({
       go("document", `?finding=${encodeURIComponent(id)}`);
     },
   };
-  const law = startingLaw(offer.jurisdictions, territory, facts.failure?.inputs.jurisdiction);
+  const law = startingLaw(offer.jurisdictions, territory, leaseLawOf(facts.failure));
   const startProps = { doc, perspective, offer, law, examinable: facts.examinable, running: facts.running };
   const startCards = <StartCards {...startProps} afterFailure={facts.failure !== null && canRetry(facts.failure)} />;
   const placeName = place ? collectionLabel(place.name, place.isDefault, say("organisation.defaultName")) : null;

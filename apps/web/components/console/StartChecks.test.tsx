@@ -45,13 +45,13 @@ const lease = {
   purged: false,
   insight: null,
 };
-const failedUnder = (jurisdiction: string) => ({
+const failedUnder = (jurisdiction: string, ruleset?: string) => ({
   id: "a1",
   studio: "compliance-check",
   status: "failed",
   runId: "run_1",
   blueprintVersion: null,
-  inputs: { jurisdiction },
+  inputs: { jurisdiction, ...(ruleset ? { ruleset } : {}) },
   report: null,
   error: "UPSTREAM_TIMEOUT",
   createdAt: "2026-10-23T12:00:00.000Z",
@@ -138,6 +138,19 @@ describe("the law the new-check form starts on (krizaka-internal#8168)", () => {
   it("a retry keeps the law of the failed check", async () => {
     await open("QC", { analyses: [failedUnder("FR")] });
     expect(law().value).toBe("FR");
+  });
+
+  it("a retry of a Quebec lease check keeps Quebec law", async () => {
+    await open("FR", { analyses: [failedUnder("QC", "qc-residential-lease/2026-10-24")] });
+    expect(law().value).toBe("QC");
+  });
+
+  it.each([
+    ["FR", "FR"],
+    ["ZZ", ""],
+  ])("a failed check of another kind names no law for a lease (%s)", async (territory, expected) => {
+    await open(territory, { analyses: [failedUnder("QC", "qc-visit-notice")] });
+    expect(law().value).toBe(expected);
   });
 
   it("an unknown territory asks for a choice", async () => {

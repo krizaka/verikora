@@ -1,9 +1,9 @@
-import { type Jurisdiction, JURISDICTIONS, type Studio } from "@verikora/core";
+import { type Analysis, type Jurisdiction, JURISDICTIONS, type Studio } from "@verikora/core";
 
 import { CONSOLE_ROUTES } from "./console-nav";
 import type { CreditsFigure } from "./home-b2";
 import { CATALOGUE_GROUPS, type CheckKind, ROUTE_STATES } from "./route-state";
-import { rulesetId } from "./rulesets";
+import { declaredKindOfRuleset, rulesetId } from "./rulesets";
 
 /*
  * « Vérifier un document », B2 (verikora#333, design § 5.4/5.6): the catalogue of the checks Verikora runs, its chips with their
@@ -86,6 +86,15 @@ export function startingLaw(
 ): Jurisdiction | null {
   return offered.find((j) => j === failedUnder) ?? offered.find((j) => j === territory) ?? null;
 }
+
+/**
+ * The law a lease was checked under. Québec's other rulesets (an invoice, a visit notice) also write `QC` in their check, by
+ * themselves: nobody chose that law for a lease, so they name none.
+ */
+export const leaseLawOf = (check: Pick<Analysis, "inputs"> | null): string | null => {
+  const { ruleset, jurisdiction } = check?.inputs ?? {};
+  return !ruleset || declaredKindOfRuleset(ruleset) === "lease" ? (jurisdiction ?? null) : null;
+};
 
 const plain = (text: string) =>
   text
