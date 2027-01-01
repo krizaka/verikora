@@ -899,6 +899,7 @@
       "PASSWORD_TOO_SHORT": "Le mot de passe doit faire au moins 12 caractères.",
       "PASSWORD_TOO_LONG": "Le mot de passe est trop long.",
       "RESET_INVALID": "Ce lien est invalide ou a expiré. Demandez-en un nouveau.",
+      "VERIFY_INVALID": "Ce lien est invalide ou a expiré. Inscrivez-vous de nouveau pour en recevoir un autre.",
       "MAIL_OFF": "L'envoi de courriels n'est pas encore disponible.",
       "CANCEL_SUBSCRIPTION_FIRST": "Annulez d'abord votre abonnement dans le portail de facturation.",
       "EMAIL_MISMATCH": "L'adresse tapée n'est pas celle du compte.",
@@ -1463,7 +1464,7 @@
       "privacyLink": "avis de confidentialité",
       "submit": "Créer mon compte",
       "sentTitle": "Vérifiez vos courriels",
-      "sent": "Si cette adresse peut recevoir un message, un lien de confirmation est en route (valide 24 heures). Ouvrez-le pour activer votre compte.",
+      "sent": "Si cette adresse peut recevoir un message, un lien est en route (valide 24 heures). Ouvrez-le pour choisir votre mot de passe.",
       "closedTitle": "L’inscription n’est pas encore ouverte.",
       "closed": "Verikora n’accepte pas de nouveaux comptes pour le moment.",
       "haveAccount": "Vous avez déjà un compte? Connectez-vous",
@@ -1476,15 +1477,19 @@
       "inviteInvalid": "Le lien a expiré, a déjà servi ou a été remplacé. Demandez une nouvelle invitation.",
       "readyTitle": "Votre compte est prêt",
       "ready": "Votre adresse est confirmée.",
-      "signIn": "Se connecter"
+      "signIn": "Se connecter",
+      "tooShort": "Au moins 12 caractères.",
+      "submitEmail": "Recevoir le lien",
+      "emailUse": "Cette adresse sert à vous envoyer le lien. Le mot de passe se choisit ensuite, sur la page du lien.",
+      "privacyNotice": "Avis de confidentialité"
     },
     "verifyEmail": {
-      "title": "Confirmer votre adresse",
-      "lead": "Un clic pour activer votre compte.",
-      "button": "Confirmer mon adresse",
-      "invalid": "Ce lien est invalide ou a expiré. Inscrivez-vous de nouveau pour en recevoir un autre.",
-      "verified": "Votre adresse est confirmée. Vous pouvez vous connecter.",
-      "invalidBanner": "Ce lien de confirmation est invalide ou a expiré."
+      "title": "Ouvrir votre compte",
+      "lead": "Votre adresse est la bonne. Choisissez votre mot de passe pour ouvrir le compte.",
+      "invalidTitle": "Ce lien ne fonctionne plus",
+      "invalid": "Il est invalide, déjà utilisé ou expiré.",
+      "again": "Recevoir un nouveau lien",
+      "verified": "Votre adresse est confirmée. Vous pouvez vous connecter."
     },
     "paywall": {
       "title": "Votre dossier gratuit est utilisé",

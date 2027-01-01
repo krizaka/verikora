@@ -76,10 +76,10 @@ Moved here from AGENTS.md when it took the org template (krizaka/.github `docs/s
 
 - **Sign-up is open for Verikora only (decision of Oussama, 2026-10-21; every other Krizaka product stays closed).** It is
   still closed server-side unless `AUTH_SIGNUP_ENABLED=true` **and** the verification e-mail can be sent (the `MAIL_`
-  variables, `signupOpen()` in `lib/env.ts`): otherwise `/api/auth/sign-up` answers 403 `SIGNUP_CLOSED`. An account is
-  created unverified; a mailed single-use link (24 h, keyed hash) confirms the address (a button, a POST, so a mail scanner
-  cannot spend it); sign-in is refused (`EMAIL_NOT_VERIFIED`) until then. The terms and the privacy notice (Loi 25) must be
-  accepted; their version and date are kept (`terms_version`). Abuse limits: per client address and per e-mail, one free
+  variables, `signupOpen()` in `lib/env.ts`): otherwise `/api/auth/sign-up` answers 403 `SIGNUP_CLOSED`. The
+  form takes an address only. A mailed single-use link (24 h, keyed hash) proves the mailbox, and its page takes the password
+  and the acceptance of the terms and the privacy notice (Loi 25; version and date kept in `terms_version`), sent by a POST,
+  so a mail scanner cannot spend the link; sign-in is refused (`EMAIL_NOT_VERIFIED`) until then. Abuse limits: per client address and per e-mail, one free
   audit per account. `/terms` and the privacy notice are drafts until a member of the Barreau du Québec has read them; the points
   for that reading (refunds, liability, transfers outside Québec) are listed in the `lawyer-review` issues, not in the copy. Every report and page says
   « Vérification informative, ce n'est pas un avis juridique » and never uses « conforme » as a guarantee. The QA accounts of

@@ -22,10 +22,7 @@ import { SETTINGS } from "./settings/registry";
 const MAIL = { MAIL_PROVIDER: "mailgun", MAIL_API_KEY: "k", MAIL_DOMAIN: "mg.example.test" };
 const body = JSON.stringify({
   email: "eric@example.test",
-  password: "correct horse battery",
   locale: "fr",
-  acceptTerms: true,
-  acceptPrivacy: true,
 });
 const call = () =>
   POST(
