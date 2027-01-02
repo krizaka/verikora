@@ -15,8 +15,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@krizaka/organize": "2.0.0",
-    "@krizaka/storage": "2.0.0",
+    "@krizaka/organize": "2.3.0",
+    "@krizaka/storage": "2.3.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
