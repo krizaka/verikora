@@ -96,7 +96,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
-    uses: krizaka/.github/.github/workflows/mobile-e2e.yml@d917d05a492b99e8125098316cd5ee00021960a1 # main (krizaka/.github#318)
+    uses: krizaka/.github/.github/workflows/mobile-e2e.yml@1b2124d2a6a7f7e454d40ef3611443564493f849 # main (krizaka/.github#318)
     with:
       app-id: com.krizaka.verikora
       app-directory: apps/mobile
@@ -175,7 +175,7 @@ jobs:
     permissions:
       contents: write # commits the generated videos
       pull-requests: write # opens the pull request with the generated videos
-    uses: krizaka/.github/.github/workflows/app-videos.yml@d917d05a492b99e8125098316cd5ee00021960a1 # main (krizaka/.github#374: sites/<product>/download)
+    uses: krizaka/.github/.github/workflows/app-videos.yml@1b2124d2a6a7f7e454d40ef3611443564493f849 # main (krizaka/.github#374: sites/<product>/download)
     with:
       product: verikora
       manifest: apps/web/content/app-videos.json
