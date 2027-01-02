@@ -73,7 +73,7 @@ jobs:
         shell: bash
       - name: Open the issue
         if: failure()
-        uses: krizaka/.github/actions/alert-issue@d917d05a492b99e8125098316cd5ee00021960a1 # main
+        uses: krizaka/.github/actions/alert-issue@1b2124d2a6a7f7e454d40ef3611443564493f849 # main
         with:
           app-id: ${{ vars.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}

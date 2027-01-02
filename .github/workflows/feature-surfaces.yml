@@ -13,4 +13,4 @@ jobs:
     permissions:
       contents: read
       issues: write # this job comments on or opens issues
-    uses: krizaka/.github/.github/workflows/feature-surfaces.yml@d917d05a492b99e8125098316cd5ee00021960a1 # main
+    uses: krizaka/.github/.github/workflows/feature-surfaces.yml@1b2124d2a6a7f7e454d40ef3611443564493f849 # main
